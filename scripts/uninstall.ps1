@@ -1,9 +1,12 @@
 ﻿param(
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$RemoveRuntime
 )
 
 $ErrorActionPreference = "Stop"
 $InstallDir = if ($env:KUBE_FORGE_HOME) { $env:KUBE_FORGE_HOME } else { Join-Path $HOME ".kube-forge" }
+$BinDir = if ($env:KUBE_FORGE_BIN) { $env:KUBE_FORGE_BIN } else { Join-Path $HOME ".local\bin" }
+$ShimPath = Join-Path $BinDir "kube-forge.cmd"
 
 Write-Host @'
   _          _                  __                      
@@ -25,31 +28,36 @@ function Invoke-Step([string]$Label, [scriptblock]$Action) {
 
 # 1. Remove kube-forge Docker containers, volumes, networks, and images
 if (Get-Command docker -ErrorAction SilentlyContinue) {
-  Write-Host "==> Removing kube-forge Docker containers, volumes, network, and images" -ForegroundColor Cyan
-  foreach ($rel in @("deploy\k3s\compose.yaml", "deploy\full\compose.yaml")) {
-    $cfg = Join-Path $InstallDir $rel
-    if (Test-Path $cfg) {
-      Invoke-Step "docker compose -f $cfg down -v --remove-orphans" {
-        docker compose -f $cfg down -v --remove-orphans 2>$null
+  docker info *> $null
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host "==> Removing kube-forge Docker containers, volumes, network, and images" -ForegroundColor Cyan
+    foreach ($rel in @("deploy\k3s\compose.yaml", "deploy\full\compose.yaml")) {
+      $cfg = Join-Path $InstallDir $rel
+      if (Test-Path $cfg) {
+        Invoke-Step "docker compose -f $cfg down -v --remove-orphans" {
+          docker compose -f $cfg down -v --remove-orphans 2>$null
+        }
       }
     }
-  }
-  $ctrs = docker ps -aq --filter "name=^kube-forge-" 2>$null
-  if ($ctrs) { Invoke-Step "docker rm -f $ctrs" { docker rm -f $ctrs | Out-Null } }
+    $ctrs = docker ps -aq --filter "name=^kube-forge-" 2>$null
+    if ($ctrs) { Invoke-Step "docker rm -f $ctrs" { docker rm -f $ctrs | Out-Null } }
 
-  $vols = docker volume ls -q --filter "name=^kube-forge_" 2>$null
-  if ($vols) { Invoke-Step "docker volume rm -f $vols" { docker volume rm -f $vols | Out-Null } }
+    $vols = docker volume ls -q --filter "name=^kube-forge_" 2>$null
+    if ($vols) { Invoke-Step "docker volume rm -f $vols" { docker volume rm -f $vols | Out-Null } }
 
-  $nets = docker network ls -q --filter "name=^kube-forge_" 2>$null
-  if ($nets) { Invoke-Step "docker network rm $nets" { docker network rm $nets | Out-Null } }
+    $nets = docker network ls -q --filter "name=^kube-forge_" 2>$null
+    if ($nets) { Invoke-Step "docker network rm $nets" { docker network rm $nets | Out-Null } }
 
-  foreach ($img in @("kube-forge-kf-server", "kube-forge-kf-proxy", "kube-forge-kf-desktop")) {
-    docker image inspect $img *> $null
-    if ($LASTEXITCODE -eq 0) {
-      Invoke-Step "docker rmi $img" { docker rmi $img | Out-Null }
+    foreach ($img in @("kube-forge-kf-server", "kube-forge-kf-proxy", "kube-forge-kf-desktop")) {
+      docker image inspect $img *> $null
+      if ($LASTEXITCODE -eq 0) {
+        Invoke-Step "docker rmi $img" { docker rmi $img | Out-Null }
+      }
     }
+    Write-Host "  ✓ Docker resources cleaned" -ForegroundColor Green
+  } else {
+    Write-Host "  ! Docker engine not running — skipped container/volume cleanup." -ForegroundColor Yellow
   }
-  Write-Host "  ✓ Docker resources cleaned" -ForegroundColor Green
 } else {
   Write-Host "  ! Docker not found — skipped container/volume cleanup." -ForegroundColor Yellow
 }
@@ -64,18 +72,53 @@ if (Get-Command scoop -ErrorAction SilentlyContinue) {
   }
 }
 
-# 3. Remove install directory
+# 3. Remove CLI shim & install directory
+Write-Host "==> Removing local installation files" -ForegroundColor Cyan
+if (Test-Path $ShimPath) {
+  Invoke-Step "Remove-Item -Force $ShimPath" { Remove-Item -Force $ShimPath }
+  Write-Host "  ✓ Removed $ShimPath" -ForegroundColor Green
+}
 if (Test-Path $InstallDir) {
-  Write-Host "==> Removing $InstallDir" -ForegroundColor Cyan
-  Invoke-Step "Remove-Item -Recurse -Force $InstallDir" {
-    Remove-Item -Recurse -Force $InstallDir
-  }
+  Invoke-Step "Remove-Item -Recurse -Force $InstallDir" { Remove-Item -Recurse -Force $InstallDir }
   Write-Host "  ✓ Removed $InstallDir" -ForegroundColor Green
+}
+
+# 4. Clean $BinDir from User PATH (only if empty or exact entry)
+$userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+if ($userPath -and $userPath -like "*$BinDir*") {
+  Write-Host "==> Cleaning $BinDir from User PATH" -ForegroundColor Cyan
+  Invoke-Step "Remove $BinDir from User PATH" {
+    $parts = $userPath -split ';' | Where-Object { $_ -and ($_ -ne $BinDir) }
+    [System.Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
+  }
+  Write-Host "  ✓ Cleaned User PATH" -ForegroundColor Green
+}
+
+# 5. Optional: remove Docker Desktop / Rancher Desktop / Podman Desktop (-RemoveRuntime)
+if ($RemoveRuntime) {
+  Write-Host "==> Removing container runtimes (-RemoveRuntime)" -ForegroundColor Cyan
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    foreach ($pkg in @("Docker.DockerDesktop", "suse.RancherDesktop", "RedHat.Podman-Desktop")) {
+      $found = winget list --id $pkg 2>$null | Out-String
+      if ($found -match [regex]::Escape($pkg)) {
+        Invoke-Step "winget uninstall --id $pkg" {
+          winget uninstall --id $pkg -e --accept-source-agreements
+        }
+      }
+    }
+  }
+  $dockerCfg = Join-Path $HOME ".docker"
+  if (Test-Path $dockerCfg) {
+    Invoke-Step "Remove-Item -Recurse -Force $dockerCfg" { Remove-Item -Recurse -Force $dockerCfg }
+  }
+  Write-Host "  ✓ Container runtimes cleaned" -ForegroundColor Green
 }
 
 if ($DryRun) {
   Write-Host "`nDry run complete — nothing was deleted." -ForegroundColor Yellow
 } else {
   Write-Host "`nkube-forge has been completely removed from your system." -ForegroundColor Green
-  Write-Host "  (Docker Desktop and unrelated containers were not touched.)"
+  if (-not $RemoveRuntime) {
+    Write-Host "  (Docker Desktop / Rancher / Podman were kept. Re-run with -RemoveRuntime to remove them too.)"
+  }
 }

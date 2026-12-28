@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/WhoisMonesh/kube-forge/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/WhoisMonesh/kube-forge/ci.yml?branch=main&style=flat-square&label=CI" /></a>
-  <a href="https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.3.2"><img alt="Release" src="https://img.shields.io/github/v/release/WhoisMonesh/kube-forge?style=flat-square&label=release&color=2563eb" /></a>
+  <a href="https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.4.0"><img alt="Release" src="https://img.shields.io/github/v/release/WhoisMonesh/kube-forge?style=flat-square&label=release&color=2563eb" /></a>
   <img alt="Go stdlib" src="https://img.shields.io/badge/Go-zero%20external%20deps-00ADD8?style=flat-square&logo=go&logoColor=white" />
   <img alt="Questions" src="https://img.shields.io/badge/questions-220%20original-10b981?style=flat-square" />
   <img alt="Tracks" src="https://img.shields.io/badge/tracks-CKA%20%7C%20CKAD%20%7C%20CKS%20%7C%20KCNA%20%7C%20KCSA-3b82f6?style=flat-square" />
@@ -65,12 +65,13 @@ scoop bucket add whoismonesh https://github.com/WhoisMonesh/scoop-bucket
 scoop install kube-forge
 ```
 
-**Single-URL PowerShell installer — Windows:**
+**Single-URL PowerShell installer — Windows (auto-offers Docker Desktop / Rancher Desktop / Podman Desktop):**
 ```powershell
 irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1 | iex
 ```
+*(Flags: `-AutoUp`, `-Runtime docker|rancher|podman|skip`, `-Ref <tag>`, `-Uninstall`, `-RemoveRuntime`.)*
 
-**Releases & packages:** [Release `v0.3.2`](https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.3.2) · [Homebrew Tap](https://github.com/WhoisMonesh/homebrew-tap) · [Scoop Bucket](https://github.com/WhoisMonesh/scoop-bucket)
+**Releases & packages:** [Release `v0.4.0`](https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.4.0) · [Homebrew Tap](https://github.com/WhoisMonesh/homebrew-tap) · [Scoop Bucket](https://github.com/WhoisMonesh/scoop-bucket)
 
 > Full hands-on labs require Docker or OrbStack (`brew install --cask orbstack` on macOS, `winget install Docker.DockerDesktop` on Windows). **No Node.js or Go needed** — Docker builds both the React UI and Go binaries automatically.
 
@@ -88,6 +89,7 @@ curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts
 ```powershell
 irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninstall.ps1 | iex
 ```
+*(Preview first: `uninstall.ps1 -DryRun` · Also remove Docker Desktop / Rancher / Podman: `uninstall.ps1 -RemoveRuntime`)*
 
 ### 1. Validate banks, run tests & local dev server
 

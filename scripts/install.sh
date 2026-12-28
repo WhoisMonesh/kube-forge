@@ -7,7 +7,7 @@ main() {
   REPO_URL="https://github.com/WhoisMonesh/kube-forge.git"
   INSTALL_DIR="${KUBE_FORGE_HOME:-$HOME/.kube-forge}"
   BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
-  REF="${KUBE_FORGE_REF:-v0.3.2}"
+  REF="${KUBE_FORGE_REF:-v0.4.0}"
   AUTO_UP="${KUBE_FORGE_AUTO_UP:-0}"
   RUNTIME="${KUBE_FORGE_RUNTIME:-}"
   UNINSTALL=0
