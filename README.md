@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/WhoisMonesh/kube-forge/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/WhoisMonesh/kube-forge/ci.yml?branch=main&style=flat-square&label=CI" /></a>
+  <a href="https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.3.0"><img alt="Release" src="https://img.shields.io/github/v/release/WhoisMonesh/kube-forge?style=flat-square&label=release&color=2563eb" /></a>
   <img alt="Go stdlib" src="https://img.shields.io/badge/Go-zero%20external%20deps-00ADD8?style=flat-square&logo=go&logoColor=white" />
   <img alt="Questions" src="https://img.shields.io/badge/questions-220%20original-10b981?style=flat-square" />
   <img alt="Tracks" src="https://img.shields.io/badge/tracks-CKA%20%7C%20CKAD%20%7C%20CKS%20%7C%20KCNA%20%7C%20KCSA-3b82f6?style=flat-square" />
@@ -23,7 +24,8 @@
 - **Internal docs opener (`kf-opener`):** Every single hands-on question includes official `docs[]` links that open straight inside VNC Firefox — blocked domains (`discuss.kubernetes.io`, `slack.k8s.io`, `kubernetes.io/blog/*`, `stackoverflow.com`) are enforced by `kf-proxy`.
 - **Seeded anti-memorization tasks:** Deterministic 6-hex-char seed rendering (`{{.namespace}}`, `{{.app}}`, `{{.replicas}}`, etc.) with replayable seeds and adaptive weak-domain boosting.
 - **Clean per-session & per-task resets:** Automatic wipe of stale non-system namespaces on session start/reset/delete, plus Training-mode **`Reset Task`** (`POST /api/questions/{id}/reset`).
-- **Exam fidelity:** Untimed **Training**, half-time **Mastery**, and full-length **Exam** modes with 5-minute warning, auto-submit/grade at `0:00`, flag-for-review, local scratchpad notes, keyboard shortcuts (`[`, `]`, `f`, `t`, `?`), and **Export / Import JSON** progress history.
+- **Exam fidelity:** Untimed **Training**, half-time **Mastery**, and full-length **Exam** modes with 5-minute warning, auto-submit/grade at `0:00`, flag-for-review, persistent bookmarks, local scratchpad notes, Command Palette (`Cmd/Ctrl+K`), keyboard shortcuts (`[`, `]`, `f`, `t`, `?`), parallel **`Check All`**, and Markdown report export (`.md`).
+- **Live analytics & observability:** Readiness dashboard with inline SVG score trend chart, pass streak, weakest-domain recommendations, **Export / Import JSON** history, live **`kf-proxy` audit feed**, inline **Pod Logs** viewer, **Cluster Nodes** API, and search/namespace filters.
 
 ## What's different from traditional simulators
 
@@ -42,31 +44,33 @@
 
 ### One-line install (macOS / Linux / Windows)
 
-**Homebrew (macOS & Linux):**
+**Homebrew ([`WhoisMonesh/homebrew-tap`](https://github.com/WhoisMonesh/homebrew-tap)) — macOS & Linux:**
 ```bash
 brew install WhoisMonesh/tap/kube-forge
 kube-forge doctor
 kube-forge up
 ```
 
-**Single-URL shell installer (macOS & Linux):**
+**Single-URL shell installer — macOS & Linux:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash
 kube-forge up
 ```
 
-**Windows (Scoop):**
+**Scoop ([`WhoisMonesh/scoop-bucket`](https://github.com/WhoisMonesh/scoop-bucket)) — Windows:**
 ```powershell
 scoop bucket add whoismonesh https://github.com/WhoisMonesh/scoop-bucket
 scoop install kube-forge
 ```
 
-**Windows (PowerShell single-URL installer):**
+**Single-URL PowerShell installer — Windows:**
 ```powershell
 irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1 | iex
 ```
 
-> Full hands-on labs require Docker or OrbStack (`brew install --cask orbstack` on macOS).
+**Releases & packages:** [Release `v0.3.0`](https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.3.0) · [Homebrew Tap](https://github.com/WhoisMonesh/homebrew-tap) · [Scoop Bucket](https://github.com/WhoisMonesh/scoop-bucket)
+
+> Full hands-on labs require Docker or OrbStack (`brew install --cask orbstack` on macOS, `winget install Docker.DockerDesktop` on Windows).
 
 ### 1. Validate banks, run tests & local dev server
 
