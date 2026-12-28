@@ -1,5 +1,6 @@
 ﻿param(
   [switch]$DryRun,
+  [switch]$KeepRuntime,
   [switch]$RemoveRuntime
 )
 
@@ -24,6 +25,16 @@ function Invoke-Step([string]$Label, [scriptblock]$Action) {
   } else {
     & $Action
   }
+}
+
+# Ask interactively when neither -KeepRuntime nor -RemoveRuntime was passed
+if (-not $DryRun -and -not $KeepRuntime -and -not $RemoveRuntime) {
+  Write-Host "  Choose cleanup mode:" -ForegroundColor White
+  Write-Host "    1) Remove kube-forge & keep runtime   (Recommended — keeps Docker / Rancher / Podman)" -ForegroundColor Green
+  Write-Host "    2) Remove EVERYTHING                  (Also uninstalls Docker Desktop / Rancher / Podman)"
+  $pick = Read-Host "  Select [1-2] (default 1)"
+  if ($pick -eq "2") { $RemoveRuntime = $true }
+  Write-Host ""
 }
 
 # 1. Remove kube-forge Docker containers, volumes, networks, and images

@@ -6,13 +6,15 @@ main() {
   BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
   DRY_RUN=0
   REMOVE_RUNTIME=0
+  MODE_SET=0
 
   for arg in "$@"; do
     case "$arg" in
       --dry-run) DRY_RUN=1 ;;
-      --remove-runtime) REMOVE_RUNTIME=1 ;;
+      --remove-runtime) REMOVE_RUNTIME=1; MODE_SET=1 ;;
+      --keep-runtime) REMOVE_RUNTIME=0; MODE_SET=1 ;;
       --help|-h)
-        echo "usage: uninstall.sh [--dry-run] [--remove-runtime]"
+        echo "usage: uninstall.sh [--dry-run] [--keep-runtime|--remove-runtime]"
         exit 0
         ;;
     esac
@@ -55,6 +57,20 @@ ART
 
   step() { printf "%b==>%b %b%s%b\n" "${CYAN}" "${RESET}" "${BOLD}" "$1" "${RESET}"; }
   ok()   { printf "  %b✓%b %s\n" "${GREEN}" "${RESET}" "$1"; }
+
+  # Ask interactively when neither --keep-runtime nor --remove-runtime was passed
+  if [ "$DRY_RUN" -eq 0 ] && [ "$MODE_SET" -eq 0 ] && [ -r /dev/tty ]; then
+    printf "  %bChoose cleanup mode:%b\n" "${BOLD}" "${RESET}"
+    printf "    1) Remove kube-forge & keep runtime   %b(Recommended — keeps OrbStack / Docker / Apple container)%b\n" "${GREEN}" "${RESET}"
+    printf "    2) Remove EVERYTHING                  (Also uninstalls OrbStack / Docker Desktop / Apple container)\n"
+    printf "  Select [1-2] (default 1): "
+    read -r pick </dev/tty || pick="1"
+    case "${pick:-1}" in
+      2) REMOVE_RUNTIME=1 ;;
+      *) REMOVE_RUNTIME=0 ;;
+    esac
+    echo ""
+  fi
 
   # 1. Remove kube-forge Docker containers, volumes, networks, and images
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
