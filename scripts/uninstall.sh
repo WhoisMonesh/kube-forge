@@ -4,12 +4,14 @@ set -euo pipefail
 INSTALL_DIR="${KUBE_FORGE_HOME:-$HOME/.kube-forge}"
 BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
 DRY_RUN=0
+REMOVE_RUNTIME=0
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
+    --remove-runtime) REMOVE_RUNTIME=1 ;;
     --help|-h)
-      echo "usage: uninstall.sh [--dry-run]"
+      echo "usage: uninstall.sh [--dry-run] [--remove-runtime]"
       exit 0
       ;;
   esac
@@ -64,7 +66,6 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     fi
   done
 
-  # Fallback: remove any remaining kube-forge labeled/named resources
   kf_containers=$(docker ps -aq --filter "name=^kube-forge-" || true)
   if [ -n "$kf_containers" ]; then
     run sh -c "docker rm -f $kf_containers" || true
@@ -134,9 +135,29 @@ PY
   fi
 done
 
+# 5. Optional: remove OrbStack / Docker Desktop / Apple container (--remove-runtime)
+if [ "$REMOVE_RUNTIME" -eq 1 ]; then
+  step "Removing container runtimes (--remove-runtime)"
+  if command -v orbctl >/dev/null 2>&1; then
+    run orbctl stop || true
+  fi
+  if command -v brew >/dev/null 2>&1; then
+    brew list --cask orbstack >/dev/null 2>&1 && run brew uninstall --cask orbstack || true
+    brew list --cask docker >/dev/null 2>&1 && run brew uninstall --cask docker || true
+    brew list --formula container >/dev/null 2>&1 && run brew uninstall container || true
+  fi
+  [ -d "/Applications/OrbStack.app" ] && run rm -rf "/Applications/OrbStack.app" || true
+  [ -d "/Applications/Docker.app" ] && run rm -rf "/Applications/Docker.app" || true
+  [ -d "$HOME/.orbstack" ] && run rm -rf "$HOME/.orbstack" || true
+  [ -d "$HOME/.docker" ] && run rm -rf "$HOME/.docker" || true
+  ok "Container runtimes removed"
+fi
+
 if [ "$DRY_RUN" -eq 1 ]; then
   printf "\n%bDry run complete — nothing was deleted.%b\n" "${YELLOW}${BOLD}" "${RESET}"
 else
   printf "\n%bkube-forge has been completely removed from your system.%b\n" "${GREEN}${BOLD}" "${RESET}"
-  printf "  (OrbStack / Docker Desktop and unrelated containers were not touched.)\n"
+  if [ "$REMOVE_RUNTIME" -eq 0 ]; then
+    printf "  (OrbStack / Docker Desktop were kept. Re-run with --remove-runtime to remove them too.)\n"
+  fi
 fi

@@ -1,5 +1,7 @@
 ﻿param(
   [string]$Ref = "v0.3.2",
+  [ValidateSet("", "docker", "skip")]
+  [string]$Runtime = "",
   [switch]$AutoUp,
   [switch]$Uninstall
 )
@@ -21,9 +23,7 @@ Write-Host "  Automated Installer  |  CKA · CKAD · CKS · KCNA · KCSA (220 ta
 Write-Host "  https://github.com/WhoisMonesh/kube-forge`n" -ForegroundColor DarkGray
 
 if ($Uninstall) {
-  Write-Host "==> Removing kube-forge..." -ForegroundColor Cyan
-  if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
-  Write-Host "  ✓ Removed $InstallDir" -ForegroundColor Green
+  & (Join-Path $InstallDir "scripts\uninstall.ps1")
   exit 0
 }
 
@@ -34,8 +34,18 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 Write-Host "  ✓ git found" -ForegroundColor Green
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-  Write-Host "  ! Docker Desktop was not found on PATH." -ForegroundColor Yellow
-  Write-Host "    Install with: winget install Docker.DockerDesktop"
+  $pick = $Runtime
+  if (-not $pick) {
+    $ans = Read-Host "Docker Desktop not found. Install via winget now? [Y/n]"
+    $pick = if ($ans -match "^[nN]") { "skip" } else { "docker" }
+  }
+  if ($pick -eq "docker" -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Host "==> Installing Docker Desktop via winget..." -ForegroundColor Cyan
+    winget install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements
+    Write-Host "  ! Start Docker Desktop after installation completes, then run './kf up'." -ForegroundColor Yellow
+  } else {
+    Write-Host "  ! Install Docker Desktop manually: winget install Docker.DockerDesktop" -ForegroundColor Yellow
+  }
 } else {
   Write-Host "  ✓ docker found" -ForegroundColor Green
 }

@@ -51,12 +51,12 @@ kube-forge doctor
 kube-forge up
 ```
 
-**Single-URL shell installer — macOS & Linux:**
+**Single-URL shell installer — macOS & Linux (auto-offers OrbStack / Docker Desktop / Apple `container`):**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash
 kube-forge up
 ```
-*(Or add `-s -- --auto-up` to install and launch automatically in one command; `--uninstall` removes everything cleanly.)*
+*(Flags: `--auto-up`, `--runtime=orbstack|docker|apple-container|skip`, `--ref=<tag>`, `--uninstall`, `--remove-runtime`.)*
 
 **Scoop ([`WhoisMonesh/scoop-bucket`](https://github.com/WhoisMonesh/scoop-bucket)) — Windows:**
 ```powershell
@@ -81,7 +81,7 @@ Removes all `kube-forge` containers, volumes, networks, images, `~/.kube-forge`,
 ```bash
 curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninstall.sh | bash
 ```
-*(Preview first with `| bash -s -- --dry-run`.)*
+*(Preview first: `-s -- --dry-run` · Also remove OrbStack/Docker/Apple `container`: `-s -- --remove-runtime`)*
 
 **Windows (PowerShell):**
 ```powershell

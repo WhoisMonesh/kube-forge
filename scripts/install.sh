@@ -6,15 +6,26 @@ INSTALL_DIR="${KUBE_FORGE_HOME:-$HOME/.kube-forge}"
 BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
 REF="${KUBE_FORGE_REF:-v0.3.2}"
 AUTO_UP="${KUBE_FORGE_AUTO_UP:-0}"
+RUNTIME="${KUBE_FORGE_RUNTIME:-}"
 UNINSTALL=0
+REMOVE_RUNTIME=0
 
 for arg in "$@"; do
   case "$arg" in
     --auto-up) AUTO_UP=1 ;;
     --uninstall) UNINSTALL=1 ;;
+    --remove-runtime) REMOVE_RUNTIME=1 ;;
+    --runtime=*) RUNTIME="${arg#--runtime=}" ;;
     --ref=*) REF="${arg#--ref=}" ;;
     --help|-h)
-      echo "usage: install.sh [--auto-up] [--ref=<tag>] [--uninstall]"
+      cat <<'USAGE'
+usage: install.sh [options]
+  --runtime=orbstack|docker|apple-container|skip   Container runtime to install if missing
+  --auto-up                                         Start kube-forge immediately after install
+  --ref=<tag>                                       Git ref/tag to install (default: v0.3.2)
+  --uninstall                                       Remove kube-forge cleanly
+  --remove-runtime                                  With --uninstall, also remove OrbStack/Docker/Apple container
+USAGE
       exit 0
       ;;
   esac
@@ -47,20 +58,97 @@ ok()   { printf "  %b✓%b %s\n" "${GREEN}" "${RESET}" "$1"; }
 warn() { printf "  %b!%b %s\n" "${YELLOW}" "${RESET}" "$1"; }
 fail() { printf "  %b✗%b %s\n" "${RED}" "${RESET}" "$1" >&2; exit 1; }
 
+wait_for_docker() {
+  local tries="${1:-45}"
+  for _ in $(seq 1 "$tries"); do
+    docker info >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
+ensure_brew() {
+  if command -v brew >/dev/null 2>&1; then
+    return 0
+  fi
+  step "Installing Homebrew..."
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  for b in /opt/homebrew/bin /usr/local/bin; do
+    [ -x "$b/brew" ] && export PATH="$b:$PATH"
+  done
+}
+
+install_runtime_choice() {
+  local os="$1"
+  local arch="$2"
+  local choice="$3"
+
+  case "$choice" in
+    orbstack)
+      [ "$os" = "Darwin" ] || fail "OrbStack is macOS-only. Use --runtime=docker on Linux."
+      ensure_brew
+      step "Installing OrbStack (lightweight, best for 8 GB Macs)..."
+      brew install --cask orbstack
+      export PATH="$HOME/.orbstack/bin:$PATH"
+      step "Launching OrbStack..."
+      orbctl start >/dev/null 2>&1 || open -a OrbStack >/dev/null 2>&1 || true
+      if wait_for_docker 45; then
+        ok "OrbStack & Docker engine ready"
+      else
+        warn "OrbStack installed. Finish first-run setup in the OrbStack window, then run 'kube-forge up'."
+      fi
+      ;;
+    docker)
+      if [ "$os" = "Darwin" ]; then
+        ensure_brew
+        step "Installing Docker Desktop..."
+        brew install --cask docker
+        step "Launching Docker Desktop..."
+        open -a Docker >/dev/null 2>&1 || true
+        if wait_for_docker 60; then
+          ok "Docker Desktop engine ready"
+        else
+          warn "Docker Desktop installed. Finish first-run setup in Docker Desktop, then run 'kube-forge up'."
+        fi
+      elif [ "$os" = "Linux" ]; then
+        step "Installing Docker Engine via get.docker.com..."
+        curl -fsSL https://get.docker.com | sh
+        ok "Docker Engine installed (you may need to log out/in or run: sudo usermod -aG docker \$USER)"
+      else
+        fail "Unsupported OS for --runtime=docker: $os"
+      fi
+      ;;
+    apple-container)
+      [ "$os" = "Darwin" ] || fail "Apple container is macOS 26+ (arm64) only."
+      [ "$arch" = "arm64" ] || fail "Apple container requires Apple Silicon (arm64)."
+      ensure_brew
+      step "Installing Apple container CLI (macOS 26+ native)..."
+      brew install container
+      container system start >/dev/null 2>&1 || true
+      ok "Apple container installed ($(container --version 2>/dev/null || echo 'ok'))"
+      warn "Note: Apple container runs standalone Linux containers without 'docker compose' yet."
+      warn "For full k3s + noVNC Compose labs, install OrbStack (--runtime=orbstack) or Docker Desktop (--runtime=docker)."
+      ;;
+    skip|"")
+      warn "Skipping container runtime install. You can install OrbStack/Docker later anytime."
+      ;;
+    *)
+      fail "Unknown --runtime value: $choice (expected: orbstack, docker, apple-container, skip)"
+      ;;
+  esac
+}
+
 print_banner
 
 if [ "$UNINSTALL" -eq 1 ]; then
-  step "Uninstalling kube-forge"
-  if [ -x "$INSTALL_DIR/kf" ]; then
-    "$INSTALL_DIR/kf" uninstall || true
+  if [ "$REMOVE_RUNTIME" -eq 1 ]; then
+    exec bash "$INSTALL_DIR/scripts/uninstall.sh" --remove-runtime
+  else
+    exec bash "$INSTALL_DIR/scripts/uninstall.sh"
   fi
-  rm -f "$BIN_DIR/kube-forge"
-  rm -rf "$INSTALL_DIR"
-  ok "Removed ${INSTALL_DIR} and ${BIN_DIR}/kube-forge"
-  exit 0
 fi
 
-# Ensure common paths (OrbStack, Homebrew, ~/.local/bin) are available immediately.
+# Ensure common paths are available immediately.
 for p in "$HOME/.orbstack/bin" "/opt/homebrew/bin" "/usr/local/bin" "$BIN_DIR"; do
   if [ -d "$p" ]; then
     case ":$PATH:" in
@@ -72,7 +160,16 @@ done
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
-step "Detected system: ${OS} (${ARCH})"
+RAM_GB="?"
+if [ "$OS" = "Darwin" ]; then
+  BYTES=$(sysctl -n hw.memsize 2>/dev/null || echo 0)
+  [ "$BYTES" -gt 0 ] && RAM_GB=$((BYTES / 1024 / 1024 / 1024))
+elif [ -r /proc/meminfo ]; then
+  KB=$(awk '/MemTotal:/ {print $2}' /proc/meminfo)
+  [ "${KB:-0}" -gt 0 ] && RAM_GB=$((KB / 1024 / 1024))
+fi
+
+step "Detected system: ${OS} (${ARCH}, ~${RAM_GB} GB RAM)"
 
 # Check git
 if ! command -v git >/dev/null 2>&1; then
@@ -80,27 +177,54 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 ok "git found: $(git --version)"
 
-# Check Docker / OrbStack
+# Check or install container runtime
+HAS_DOCKER=0
 if command -v docker >/dev/null 2>&1; then
+  HAS_DOCKER=1
   if ! docker info >/dev/null 2>&1 && command -v orbctl >/dev/null 2>&1; then
     step "Starting OrbStack..."
     orbctl start >/dev/null 2>&1 || true
-    for _ in $(seq 1 20); do
-      docker info >/dev/null 2>&1 && break
-      sleep 1
-    done
+    wait_for_docker 20 || true
   fi
-  if docker info >/dev/null 2>&1; then
-    ok "Docker reachable: $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'ok')"
-  else
-    warn "Docker CLI found, but daemon is not running yet. Start OrbStack or Docker Desktop before running 'kube-forge up'."
-  fi
+fi
+
+if [ "$HAS_DOCKER" -eq 1 ] && docker info >/dev/null 2>&1; then
+  ok "Docker reachable: $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'ok')"
+elif [ -n "$RUNTIME" ]; then
+  install_runtime_choice "$OS" "$ARCH" "$RUNTIME"
+elif [ "$HAS_DOCKER" -eq 1 ]; then
+  warn "Docker CLI found, but daemon is not running yet. Start OrbStack or Docker Desktop before running 'kube-forge up'."
 else
-  warn "Docker / OrbStack not found."
-  if [ "$OS" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
-    warn "Recommended on macOS: brew install --cask orbstack"
-  elif [ "$OS" = "Linux" ]; then
-    warn "Install Docker Engine: https://docs.docker.com/engine/install/"
+  # Interactive prompt when /dev/tty is readable (works even under curl | bash!)
+  if [ -r /dev/tty ]; then
+    echo ""
+    if [ "$OS" = "Darwin" ]; then
+      printf "  %bChoose a container runtime to install:%b\n" "${BOLD}" "${RESET}"
+      printf "    1) OrbStack         %b(Recommended — fastest & leanest on %s GB Mac)%b\n" "${GREEN}" "$RAM_GB" "${RESET}"
+      printf "    2) Docker Desktop   (Standard Docker UI)\n"
+      if [ "$ARCH" = "arm64" ]; then
+        printf "    3) Apple container  (macOS 26+ native CLI; no docker compose yet)\n"
+      fi
+      printf "    4) Skip for now     (CLI + MCQ/local Go mode only)\n"
+      printf "  Select [1-4] (default 1): "
+      read -r pick </dev/tty || pick="4"
+      case "${pick:-1}" in
+        1) install_runtime_choice "$OS" "$ARCH" "orbstack" ;;
+        2) install_runtime_choice "$OS" "$ARCH" "docker" ;;
+        3) install_runtime_choice "$OS" "$ARCH" "apple-container" ;;
+        *) install_runtime_choice "$OS" "$ARCH" "skip" ;;
+      esac
+    elif [ "$OS" = "Linux" ]; then
+      printf "  %bNo Docker engine detected.%b Install Docker Engine via get.docker.com? [Y/n]: " "${BOLD}" "${RESET}"
+      read -r pick </dev/tty || pick="n"
+      case "${pick:-y}" in
+        y|Y|yes|YES) install_runtime_choice "$OS" "$ARCH" "docker" ;;
+        *) install_runtime_choice "$OS" "$ARCH" "skip" ;;
+      esac
+    fi
+  else
+    warn "No Docker runtime detected (non-interactive shell)."
+    warn "Re-run with --runtime=orbstack (macOS), --runtime=docker, or --runtime=apple-container."
   fi
 fi
 
@@ -116,7 +240,7 @@ else
   ok "Cloned repository"
 fi
 
-chmod +x "$INSTALL_DIR/kf"
+chmod +x "$INSTALL_DIR/kf" "$INSTALL_DIR/scripts/uninstall.sh" 2>/dev/null || true
 mkdir -p "$BIN_DIR"
 ln -sf "$INSTALL_DIR/kf" "$BIN_DIR/kube-forge"
 ok "Linked ${BIN_DIR}/kube-forge -> ${INSTALL_DIR}/kf"
@@ -145,12 +269,18 @@ if command -v python3 >/dev/null 2>&1; then
 fi
 
 if [ "$AUTO_UP" -eq 1 ]; then
-  step "Auto-starting kube-forge stack (--auto-up)"
-  "$BIN_DIR/kube-forge" up
-  if [ "$OS" = "Darwin" ]; then
-    open "http://localhost:8090" >/dev/null 2>&1 || true
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    step "Auto-starting kube-forge stack (--auto-up)"
+    "$BIN_DIR/kube-forge" up
+    if [ "$OS" = "Darwin" ]; then
+      open "http://localhost:8090" >/dev/null 2>&1 || true
+    elif command -v xdg-open >/dev/null 2>&1; then
+      xdg-open "http://localhost:8090" >/dev/null 2>&1 || true
+    fi
+    exit 0
+  else
+    warn "Skipping --auto-up because Docker daemon is not ready yet."
   fi
-  exit 0
 fi
 
 printf "\n%bInstallation complete!%b\n\n" "${GREEN}${BOLD}" "${RESET}"
