@@ -1,12 +1,30 @@
 [
   {
-    "id": "no-auto",
-    "desc": "Token automount disabled",
+    "id": "off",
+    "desc": "automountServiceAccountToken is false",
     "kind": "k8s_jsonpath",
-    "points": 5,
+    "points": 3,
     "namespace": "{{.namespace}}",
-    "resource": "serviceaccount/{{.sa}}",
+    "resource": "sa/{{.sa}}",
     "jsonpath": "{.automountServiceAccountToken}",
     "equals": "false"
+  },
+  {
+    "id": "no-true",
+    "desc": "automountServiceAccountToken: true removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q10-{{.sa}}.yaml",
+    "contains": "automountServiceAccountToken: true",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps ServiceAccount structure",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q10-{{.sa}}.yaml",
+    "contains": "kind: ServiceAccount",
+    "minLines": 8
   }
 ]

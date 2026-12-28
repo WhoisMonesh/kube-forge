@@ -1,12 +1,30 @@
 [
   {
-    "id": "lbl",
-    "desc": "Label tier matches",
+    "id": "tier",
+    "desc": "Pod tier label matches",
     "kind": "k8s_jsonpath",
-    "points": 5,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.metadata.labels.tier}",
     "equals": "{{.tier}}"
+  },
+  {
+    "id": "no-unclass",
+    "desc": "Placeholder unclassified label removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q13-{{.pod}}.yaml",
+    "contains": "tier: unclassified",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full Pod spec",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q13-{{.pod}}.yaml",
+    "contains": "kind: Pod",
+    "minLines": 10
   }
 ]

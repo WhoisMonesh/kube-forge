@@ -1,12 +1,39 @@
 [
   {
-    "id": "np-role",
-    "desc": "Ingress rule allows expected role label",
+    "id": "role",
+    "desc": "Ingress allows required role label",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "networkpolicy/{{.policy}}",
     "jsonpath": "{.spec.ingress[0].from[0].podSelector.matchLabels.role}",
     "equals": "{{.role}}"
+  },
+  {
+    "id": "no-bad",
+    "desc": "Untrusted role selector removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q16-{{.policy}}.yaml",
+    "contains": "role: untrusted",
+    "absent": true
+  },
+  {
+    "id": "np",
+    "desc": "Policy enforces Ingress",
+    "kind": "k8s_netpol_exists",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "{{.policy}}",
+    "contains": "Ingress"
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full NetworkPolicy structure",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q16-{{.policy}}.yaml",
+    "contains": "kind: NetworkPolicy",
+    "minLines": 15
   }
 ]

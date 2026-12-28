@@ -1,10 +1,40 @@
 [
   {
-    "id": "sec-exists",
-    "desc": "Secret exists",
-    "kind": "k8s_exists",
-    "points": 5,
+    "id": "type",
+    "desc": "Secret is Opaque",
+    "kind": "k8s_jsonpath",
+    "points": 1,
     "namespace": "{{.namespace}}",
-    "resource": "secret/{{.secret}}"
+    "resource": "secret/{{.secret}}",
+    "jsonpath": "{.type}",
+    "equals": "Opaque"
+  },
+  {
+    "id": "key-in-file",
+    "desc": "Staged Secret manifest defines required key",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/ckad-q03-{{.secret}}.yaml",
+    "contains": "{{.key}}:",
+    "minLines": 9
+  },
+  {
+    "id": "no-legacy-file",
+    "desc": "LEGACY_TOKEN removed from staged manifest",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q03-{{.secret}}.yaml",
+    "contains": "LEGACY_TOKEN",
+    "absent": true
+  },
+  {
+    "id": "no-legacy-live",
+    "desc": "LEGACY_TOKEN absent from live Secret",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "secret/{{.secret}}",
+    "jsonpath": "{.data.LEGACY_TOKEN}",
+    "absent": true
   }
 ]

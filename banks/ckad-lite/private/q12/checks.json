@@ -1,12 +1,30 @@
 [
   {
     "id": "mu",
-    "desc": "maxUnavailable matches",
+    "desc": "maxUnavailable matches required setting",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "deployment/{{.deploy}}",
     "jsonpath": "{.spec.strategy.rollingUpdate.maxUnavailable}",
     "equals": "{{.maxUnavail}}"
+  },
+  {
+    "id": "no-100",
+    "desc": "Aggressive 100% setting removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q12-{{.deploy}}.yaml",
+    "contains": "maxUnavailable: 100%",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full Deployment spec",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q12-{{.deploy}}.yaml",
+    "contains": "kind: Deployment",
+    "minLines": 18
   }
 ]

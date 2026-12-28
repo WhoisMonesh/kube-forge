@@ -1,12 +1,30 @@
 [
   {
     "id": "init-name",
-    "desc": "initContainer name matches",
+    "desc": "initContainer renamed to required name",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.initContainers[0].name}",
     "equals": "{{.initName}}"
+  },
+  {
+    "id": "no-legacy",
+    "desc": "legacy-init removed from manifest",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q08-{{.pod}}.yaml",
+    "contains": "legacy-init",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps initContainers and volumes",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q08-{{.pod}}.yaml",
+    "contains": "initContainers:",
+    "minLines": 15
   }
 ]

@@ -1,12 +1,30 @@
 [
   {
     "id": "sidecar",
-    "desc": "initContainer uses restartPolicy Always",
+    "desc": "initContainer configured as native sidecar",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.initContainers[0].restartPolicy}",
     "equals": "Always"
+  },
+  {
+    "id": "no-never",
+    "desc": "Blocking restartPolicy: Never removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q09-{{.pod}}.yaml",
+    "contains": "restartPolicy: Never",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full Pod structure",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q09-{{.pod}}.yaml",
+    "contains": "log-shipper",
+    "minLines": 15
   }
 ]

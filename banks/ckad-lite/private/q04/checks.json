@@ -1,12 +1,30 @@
 [
   {
     "id": "probe-path",
-    "desc": "Liveness probe path matches",
+    "desc": "livenessProbe path matches required endpoint",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].livenessProbe.httpGet.path}",
     "equals": "{{.path}}"
+  },
+  {
+    "id": "no-bad-path",
+    "desc": "Broken probe path removed from manifest",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q04-{{.pod}}.yaml",
+    "contains": "/wrong-health-endpoint",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest retains full Pod structure",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q04-{{.pod}}.yaml",
+    "contains": "kind: Pod",
+    "minLines": 15
   }
 ]

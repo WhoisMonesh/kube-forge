@@ -1,12 +1,30 @@
 [
   {
-    "id": "rdelay",
+    "id": "delay",
     "desc": "initialDelaySeconds matches",
     "kind": "k8s_jsonpath",
-    "points": 5,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].readinessProbe.initialDelaySeconds}",
     "equals": "{{.delay}}"
+  },
+  {
+    "id": "no-zero",
+    "desc": "initialDelaySeconds: 0 removed from manifest",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q05-{{.pod}}.yaml",
+    "contains": "initialDelaySeconds: 0",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full Pod spec",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q05-{{.pod}}.yaml",
+    "contains": "readinessProbe:",
+    "minLines": 15
   }
 ]

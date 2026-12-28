@@ -1,12 +1,31 @@
 [
   {
-    "id": "mem-lim",
-    "desc": "Memory limit matches",
+    "id": "lim",
+    "desc": "Memory limit updated",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].resources.limits.memory}",
     "equals": "{{.memLim}}"
+  },
+  {
+    "id": "req",
+    "desc": "Memory request preserved at 32Mi",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].resources.requests.memory}",
+    "equals": "32Mi"
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full Pod spec",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q11-{{.pod}}.yaml",
+    "contains": "resources:",
+    "minLines": 14
   }
 ]

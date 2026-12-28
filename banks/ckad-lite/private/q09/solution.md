@@ -1,18 +1,17 @@
+### 1. Diagnose / inspect
 ```bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: {{.pod}}
-  namespace: {{.namespace}}
-spec:
-  initContainers:
-    - name: log-sidecar
-      image: busybox:1.37
-      restartPolicy: Always
-      command: ["sh", "-c", "sleep 3600"]
-  containers:
-    - name: app
-      image: nginx:1.27-alpine
-EOF
+kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.initContainers[0]}'
 ```
+
+### 2. Apply surgical fix
+```bash
+sed -i.bak 's|restartPolicy: Never|restartPolicy: Always|' /opt/course/ckad-q09-{{.pod}}.yaml && rm -f /opt/course/ckad-q09-{{.pod}}.yaml.bak
+kubectl -n {{.namespace}} replace --force -f /opt/course/ckad-q09-{{.pod}}.yaml
+```
+
+### 3. Verify
+```bash
+kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.initContainers[0].restartPolicy}'
+```
+
+**Root cause & fix:** A long-running initContainer without `restartPolicy: Always` blocks main container startup indefinitely. Setting `restartPolicy: Always` on `log-shipper` turns it into a native Kubernetes sidecar container.

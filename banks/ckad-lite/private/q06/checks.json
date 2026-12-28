@@ -1,12 +1,30 @@
 [
   {
-    "id": "job-comp",
-    "desc": "Job completions matches",
+    "id": "comp",
+    "desc": "Job completions matches required count",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "job/{{.job}}",
     "jsonpath": "{.spec.completions}",
     "equals": "{{.completions}}"
+  },
+  {
+    "id": "no-one",
+    "desc": "Old completions: 1 removed from manifest",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q06-{{.job}}.yaml",
+    "contains": "completions: 1",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full Job spec",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q06-{{.job}}.yaml",
+    "contains": "kind: Job",
+    "minLines": 15
   }
 ]

@@ -342,7 +342,7 @@
     },
     {
       "id": "q10",
-      "title": "Disable ServiceAccount Token Automount",
+      "title": "Harden App ServiceAccount Token Mounting",
       "domain": "Application Environment, Configuration and Security",
       "difficulty": "quick",
       "weight": 5,
@@ -404,7 +404,7 @@
     },
     {
       "id": "q12",
-      "title": "RollingUpdate Strategy Tuning",
+      "title": "Zero-Downtime Deployment Rollout Tuning",
       "domain": "Application Deployment",
       "difficulty": "core",
       "weight": 7,

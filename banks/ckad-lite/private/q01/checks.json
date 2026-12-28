@@ -1,12 +1,41 @@
 [
   {
-    "id": "cm",
-    "desc": "ConfigMap key matches",
+    "id": "cm-val",
+    "desc": "ConfigMap key set to expected value",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "configmap/{{.configmap}}",
     "jsonpath": "{.data.{{.envKey}}}",
     "equals": "{{.envVal}}"
+  },
+  {
+    "id": "no-legacy",
+    "desc": "Legacy drifted value removed from live ConfigMap",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.configmap}}",
+    "jsonpath": "{.data.{{.envKey}}}",
+    "equals": "debug-legacy",
+    "absent": true
+  },
+  {
+    "id": "file-struct",
+    "desc": "Staged manifest keeps full structure",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q01-{{.configmap}}.yaml",
+    "contains": "kind: ConfigMap",
+    "minLines": 10
+  },
+  {
+    "id": "file-clean",
+    "desc": "Staged manifest no longer has debug-legacy",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q01-{{.configmap}}.yaml",
+    "contains": "debug-legacy",
+    "absent": true
   }
 ]

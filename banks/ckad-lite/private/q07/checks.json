@@ -1,12 +1,30 @@
 [
   {
-    "id": "cj-sched",
-    "desc": "CronJob schedule matches",
+    "id": "sched",
+    "desc": "CronJob schedule updated",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "cronjob/{{.cron}}",
     "jsonpath": "{.spec.schedule}",
     "equals": "{{.schedule}}"
+  },
+  {
+    "id": "no-old",
+    "desc": "Stale yearly schedule removed from manifest",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q07-{{.cron}}.yaml",
+    "contains": "0 0 1 1 *",
+    "absent": true
+  },
+  {
+    "id": "struct",
+    "desc": "Manifest keeps full CronJob spec",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/ckad-q07-{{.cron}}.yaml",
+    "contains": "kind: CronJob",
+    "minLines": 15
   }
 ]
