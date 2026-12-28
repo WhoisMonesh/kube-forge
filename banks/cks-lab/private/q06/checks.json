@@ -1,0 +1,12 @@
+[
+  {
+    "id": "tok",
+    "desc": "Token automount disabled",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.automountServiceAccountToken}",
+    "equals": "false"
+  }
+]

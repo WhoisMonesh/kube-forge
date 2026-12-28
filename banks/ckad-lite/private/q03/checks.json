@@ -1,0 +1,10 @@
+[
+  {
+    "id": "sec-exists",
+    "desc": "Secret exists",
+    "kind": "k8s_exists",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "secret/{{.secret}}"
+  }
+]

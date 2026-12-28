@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+cmd=${1:-help}
+profile="lite"
+if [ "${2:-}" = "--profile" ] && [ -n "${3:-}" ]; then
+  profile="$3"
+fi
+
+case "$cmd" in
+  doctor)
+    echo "kube-forge preflight"
+    echo "go      : $(go version 2>/dev/null || echo MISSING)"
+    echo "node    : $(node --version 2>/dev/null || echo MISSING)"
+    echo "docker  : $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'NOT REACHABLE')"
+    echo "python3 : $(python3 --version 2>/dev/null || echo 'MISSING (needed for PTY bridge)')"
+    echo "profile : ${profile} (lite=k3s+xterm.js ~2-3GB RAM, full=kind ~12GB RAM)"
+    ;;
+  test)
+    go test -v ./...
+    ;;
+  validate)
+    python3 - <<'PY'
+import json, sys
+from pathlib import Path
+root = Path("banks")
+errs = []
+total = 0
+for bdir in sorted(p for p in root.iterdir() if p.is_dir() and (p / "exam.json").exists()):
+    bid = bdir.name
+    exam = json.loads((bdir / "exam.json").read_text())
+    if sum(exam.get("domainWeights", {}).values()) != 100:
+        errs.append(f"{bid}: domainWeights must sum to 100")
+    if not (bdir / "tips.md").exists():
+        errs.append(f"{bid}: missing tips.md")
+    for q in exam["questions"]:
+        total += 1
+        qid = q["id"]
+        if not (bdir / "runtime" / qid / "question.md").exists():
+            errs.append(f"{bid}/{qid}: missing runtime/question.md")
+        if not (bdir / "private" / qid / "solution.md").exists():
+            errs.append(f"{bid}/{qid}: missing private/solution.md")
+        if exam["examType"] == "hands-on":
+            if not (bdir / "private" / qid / "checks.json").exists():
+                errs.append(f"{bid}/{qid}: missing private/checks.json")
+            if not q.get("docs"):
+                errs.append(f"{bid}/{qid}: missing docs[] links")
+if errs:
+    print("VALIDATION FAILED:", *errs, sep="\n  - ")
+    sys.exit(1)
+print(f"VALIDATION OK: all 5 banks ({total} questions) passed")
+PY
+    ;;
+  build)
+    mkdir -p bin
+    go build -o bin/kf-server ./cmd/kf-server
+    go build -o bin/kf-proxy ./cmd/kf-proxy
+    echo "Built bin/kf-server and bin/kf-proxy"
+    ;;
+  dev)
+    exec go run ./cmd/kf-server
+    ;;
+  up)
+    if [ "$profile" = "full" ]; then
+      docker compose -f deploy/full/compose.yaml up -d --build
+    else
+      docker compose -f deploy/k3s/compose.yaml up -d --build
+    fi
+    echo "kube-forge (${profile}) starting at http://localhost:8090"
+    ;;
+  down)
+    docker compose -f deploy/k3s/compose.yaml down --remove-orphans 2>/dev/null || true
+    docker compose -f deploy/full/compose.yaml down --remove-orphans 2>/dev/null || true
+    ;;
+  *)
+    echo "usage: ./kf {doctor|validate|test|build|dev|up [--profile lite|full]|down}"
+    exit 1
+    ;;
+esac

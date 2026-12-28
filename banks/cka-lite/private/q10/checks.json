@@ -1,0 +1,11 @@
+[
+  {
+    "id": "pc-val",
+    "desc": "PriorityClass value matches",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "resource": "priorityclass/{{.pc}}",
+    "jsonpath": "{.value}",
+    "equals": "{{.value}}"
+  }
+]

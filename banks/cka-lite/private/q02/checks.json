@@ -1,0 +1,21 @@
+[
+  {
+    "id": "gw",
+    "desc": "Attached to forge-gw",
+    "kind": "k8s_gateway_route",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "{{.routeName}}",
+    "equals": "forge-gw"
+  },
+  {
+    "id": "svc",
+    "desc": "Targets expected backend Service",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.routeName}}",
+    "jsonpath": "{.spec.rules[0].backendRefs[0].name}",
+    "equals": "{{.service}}"
+  }
+]

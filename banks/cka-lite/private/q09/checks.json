@@ -1,0 +1,12 @@
+[
+  {
+    "id": "rq-pods",
+    "desc": "Hard pod quota set",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "resourcequota/{{.quota}}",
+    "jsonpath": "{.spec.hard.pods}",
+    "equals": "{{.pods}}"
+  }
+]

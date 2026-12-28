@@ -1,0 +1,12 @@
+[
+  {
+    "id": "job-comp",
+    "desc": "Job completions matches",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "job/{{.job}}",
+    "jsonpath": "{.spec.completions}",
+    "equals": "{{.completions}}"
+  }
+]

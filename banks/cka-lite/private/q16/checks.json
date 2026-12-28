@@ -1,0 +1,18 @@
+[
+  {
+    "id": "has-etcdutl",
+    "desc": "Uses etcdutl snapshot restore",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "{{.outFile}}",
+    "contains": "etcdutl snapshot restore"
+  },
+  {
+    "id": "has-snap",
+    "desc": "References expected snapshot path",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "{{.outFile}}",
+    "contains": "{{.snapshot}}"
+  }
+]

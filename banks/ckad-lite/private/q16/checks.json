@@ -1,0 +1,12 @@
+[
+  {
+    "id": "np-role",
+    "desc": "Ingress rule allows expected role label",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/{{.policy}}",
+    "jsonpath": "{.spec.ingress[0].from[0].podSelector.matchLabels.role}",
+    "equals": "{{.role}}"
+  }
+]

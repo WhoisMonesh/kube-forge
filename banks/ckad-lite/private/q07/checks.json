@@ -1,0 +1,12 @@
+[
+  {
+    "id": "cj-sched",
+    "desc": "CronJob schedule matches",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "cronjob/{{.cron}}",
+    "jsonpath": "{.spec.schedule}",
+    "equals": "{{.schedule}}"
+  }
+]

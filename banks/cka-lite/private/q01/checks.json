@@ -1,0 +1,39 @@
+[
+  {
+    "id": "ns",
+    "desc": "Namespace exists",
+    "kind": "k8s_exists",
+    "points": 2,
+    "resource": "namespace/{{.namespace}}"
+  },
+  {
+    "id": "sa",
+    "desc": "ServiceAccount exists",
+    "kind": "k8s_exists",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}"
+  },
+  {
+    "id": "allow-list",
+    "desc": "Can list pods",
+    "kind": "k8s_rbac",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "verb": "list",
+    "resource": "pods",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "deny-del",
+    "desc": "Cannot delete pods",
+    "kind": "k8s_rbac",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "verb": "delete",
+    "resource": "pods",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "tol-key",
+    "desc": "Toleration key matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.tolerations[0].key}",
+    "equals": "{{.taintKey}}"
+  },
+  {
+    "id": "tol-eff",
+    "desc": "Toleration effect is NoSchedule",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.tolerations[0].effect}",
+    "equals": "NoSchedule"
+  }
+]

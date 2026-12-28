@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ek",
+    "desc": "EncryptionConfiguration kind",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "{{.cfgPath}}",
+    "contains": "EncryptionConfiguration"
+  },
+  {
+    "id": "ae",
+    "desc": "Uses aescbc provider",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "{{.cfgPath}}",
+    "contains": "aescbc"
+  }
+]

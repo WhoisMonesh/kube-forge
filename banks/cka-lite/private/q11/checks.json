@@ -1,0 +1,18 @@
+[
+  {
+    "id": "crd-exists",
+    "desc": "CRD registered",
+    "kind": "k8s_exists",
+    "points": 4,
+    "resource": "crd/{{.plural}}.{{.group}}"
+  },
+  {
+    "id": "crd-scope",
+    "desc": "CRD scope is Namespaced",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "resource": "crd/{{.plural}}.{{.group}}",
+    "jsonpath": "{.spec.scope}",
+    "equals": "Namespaced"
+  }
+]

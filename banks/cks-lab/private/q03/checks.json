@@ -1,0 +1,22 @@
+[
+  {
+    "id": "uid",
+    "desc": "runAsUser set",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.runAsUser}",
+    "equals": "{{.uid}}"
+  },
+  {
+    "id": "sec",
+    "desc": "seccomp RuntimeDefault",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.seccompProfile.type}",
+    "equals": "RuntimeDefault"
+  }
+]

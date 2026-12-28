@@ -1,0 +1,23 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+# Default baseline audit policy for kube-forge CKS labs.
+# Never logs secret payloads (uses Metadata level for secrets).
+omitStages:
+  - RequestReceived
+rules:
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps"]
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "rbac.authorization.k8s.io"
+        resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["pods", "pods/exec", "pods/attach"]
+  - level: None
+    users: ["system:kube-proxy"]
+    verbs: ["watch"]

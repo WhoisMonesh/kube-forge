@@ -1,0 +1,233 @@
+export interface BankSummary {
+  id: string;
+  title: string;
+  certification: string;
+  description?: string;
+  examType: "hands-on" | "mcq";
+  durationSeconds: number;
+  masterySeconds: number;
+  passingScore: number;
+  kubernetesVersion?: string;
+  poolSize: number;
+  examLength: number;
+  provider: string;
+  addons?: string[];
+  parameterized: boolean;
+  domains: string[];
+  domainWeights?: Record<string, number>;
+  poolDigest: string;
+}
+
+export interface QuestionMeta {
+  id: string;
+  title: string;
+  domain: string;
+  weight: number;
+  targetSeconds?: number;
+  multi?: boolean;
+  params?: Record<string, string>;
+  hintCount: number;
+}
+
+export interface SessionSnapshot {
+  state: "idle" | "running" | "ended";
+  bankId?: string;
+  bankTitle?: string;
+  certification?: string;
+  examType?: "hands-on" | "mcq";
+  mode?: "training" | "mastery" | "exam";
+  seed?: string;
+  startedAt?: string;
+  durationSeconds: number;
+  answers?: Record<string, number[]>;
+  questions?: QuestionMeta[];
+  helpAllowed?: boolean;
+  gradesPerTask?: boolean;
+}
+
+export interface QuestionDetail {
+  id: string;
+  title: string;
+  domain: string;
+  weight: number;
+  markdown: string;
+  params?: Record<string, string>;
+  options?: string[];
+  multi?: boolean;
+  docs?: { label: string; url: string }[];
+}
+
+export interface CheckResult {
+  id: string;
+  desc: string;
+  kind: string;
+  points: number;
+  earned: number;
+  passed: boolean;
+  message: string;
+  actual?: string;
+  expect?: string;
+  why?: string;
+}
+
+export interface QuestionResult {
+  id: string;
+  title: string;
+  domain: string;
+  earned: number;
+  total: number;
+  verdict: "correct" | "partial" | "failed";
+  checks?: CheckResult[];
+  solution?: string;
+  selected?: number[];
+  correct?: number[];
+  options?: string[];
+  timeSpentSeconds?: number;
+}
+
+export interface Results {
+  bankId: string;
+  certification: string;
+  mode: string;
+  seed: string;
+  earned: number;
+  total: number;
+  percent: number;
+  passingScore: number;
+  passed: boolean;
+  durationMs: number;
+  elapsedSeconds: number;
+  questions: QuestionResult[];
+  domains: { domain: string; earned: number; total: number; weightPct: number; questionCount: number }[];
+}
+
+export interface Attempt {
+  id: string;
+  bankId: string;
+  certification: string;
+  mode: string;
+  seed: string;
+  date: string;
+  elapsedSeconds: number;
+  percent: number;
+  passingScore: number;
+  passed: boolean;
+  domains?: { domain: string; earned: number; total: number }[];
+}
+
+async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(body.error || res.statusText);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export interface SystemInfo {
+  os: string;
+  arch: string;
+  cpus: number;
+  hostRamMB: number;
+  processAllocMB: number;
+  dockerVersion?: string;
+  dockerRamMB: number;
+  orbstackLimitMB: number;
+  totalQuestions: number;
+  profile: string;
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  profile: string;
+  gradeWorkers: number;
+  desktopEnabled: boolean;
+  proxyAddr?: string;
+  clusterReady: boolean;
+}
+
+export interface LabHealth {
+  clusterReady: boolean;
+  gatewayCRDs: number;
+  desktopReady: boolean;
+  openerReady: boolean;
+  proxyAddr?: string;
+}
+
+export interface LabOverview {
+  ready: boolean;
+  pods: { namespace: string; name: string; status: string; ready: string }[];
+  services: { namespace: string; name: string; type: string; clusterIP: string; ports: string }[];
+  events: { namespace: string; reason: string; object: string; message: string }[];
+}
+
+export interface BankDetail {
+  id: string;
+  title: string;
+  hasTips: boolean;
+  tips?: string;
+}
+
+export const api = {
+  info: () => req<AppInfo>("/api/info"),
+  system: () => req<SystemInfo>("/api/system"),
+  labHealth: () => req<LabHealth>("/api/lab/health"),
+  labOverview: () => req<LabOverview>("/api/lab/overview"),
+  bankDetail: (id: string) => req<BankDetail>(`/api/banks/${id}`),
+  seedLab: () => req<{ seeded: { id: string; ok: boolean; output?: string }[] }>("/api/lab/seed", { method: "POST" }),
+  resetLab: () => req<{ reset: boolean; seeded: { id: string; ok: boolean }[] }>("/api/lab/reset", { method: "POST" }),
+  resetOne: (id: string) =>
+    req<{ id: string; seeded: { id: string; ok: boolean; output?: string }[] }>(`/api/questions/${id}/reset`, {
+      method: "POST",
+    }),
+  openDoc: (url: string) =>
+    req<void>("/api/docs/open", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    }),
+  banks: () => req<{ banks: BankSummary[] }>("/api/banks"),
+  session: () => req<SessionSnapshot>("/api/session"),
+  start: (bankId: string, mode: string, seed: string, domains: string[], adaptiveWeak: boolean) =>
+    req<SessionSnapshot>("/api/session/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bankId,
+        mode,
+        seed: seed || undefined,
+        domains: domains.length > 0 ? domains : undefined,
+        adaptiveWeak,
+      }),
+    }),
+  end: () => req<Results>("/api/session/end", { method: "POST" }),
+  reset: () => req<void>("/api/session", { method: "DELETE" }),
+  focus: (question: string) =>
+    req("/api/session/focus", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    }),
+  question: (id: string) => req<QuestionDetail>(`/api/questions/${id}`),
+  hint: (id: string, tier: number) =>
+    req<{ markdown: string; tier: number; total: number }>(`/api/questions/${id}/hints/${tier}`),
+  solution: (id: string) => req<{ markdown: string }>(`/api/questions/${id}/solution`),
+  answer: (id: string, selected: number[]) =>
+    req(`/api/questions/${id}/answer`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selected }),
+    }),
+  checkOne: (id: string) => req<QuestionResult>(`/api/questions/${id}/check`, { method: "POST" }),
+  results: () => req<Results>("/api/results"),
+  history: () => req<{ attempts: Attempt[] }>("/api/history"),
+  importHistory: (attempts: Attempt[]) =>
+    req<{ added: number }>("/api/history/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(attempts),
+    }),
+  clearHistory: () => req<void>("/api/history", { method: "DELETE" }),
+};

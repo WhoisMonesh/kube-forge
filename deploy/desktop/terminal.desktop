@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Exam Terminal
+Exec=xfce4-terminal --maximize
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

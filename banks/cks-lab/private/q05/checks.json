@@ -1,0 +1,24 @@
+[
+  {
+    "id": "ok-cm",
+    "desc": "Can get configmaps",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "configmaps",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "no-sec",
+    "desc": "Cannot get secrets",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "secrets",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

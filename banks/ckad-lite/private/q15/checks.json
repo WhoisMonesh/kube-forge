@@ -1,0 +1,12 @@
+[
+  {
+    "id": "hl",
+    "desc": "Service is headless (clusterIP None)",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.clusterIP}",
+    "equals": "None"
+  }
+]

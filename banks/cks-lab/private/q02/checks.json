@@ -1,0 +1,26 @@
+[
+  {
+    "id": "av",
+    "desc": "Uses audit.k8s.io/v1",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.auditPath}}",
+    "contains": "audit.k8s.io/v1"
+  },
+  {
+    "id": "lv",
+    "desc": "Uses Metadata level",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.auditPath}}",
+    "contains": "level: Metadata"
+  },
+  {
+    "id": "sr",
+    "desc": "Targets secrets",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.auditPath}}",
+    "contains": "secrets"
+  }
+]

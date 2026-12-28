@@ -1,0 +1,10 @@
+[
+  {
+    "id": "psa",
+    "desc": "PSA enforce=restricted",
+    "kind": "k8s_psa_enforced",
+    "points": 8,
+    "namespace": "{{.namespace}}",
+    "equals": "restricted"
+  }
+]

@@ -1,0 +1,22 @@
+# Custom Falco rule bundle for kube-forge CKS runtime security labs.
+- rule: Shell Spawned Inside Sensitive Pod
+  desc: Detect interactive shell execution in containers labeled forge.security=monitored
+  condition: >
+    spawned_process and container and
+    proc.name in (sh, bash, ash, dash) and
+    k8s.ns.name != "kube-system"
+  output: >
+    Interactive shell spawned (user=%user.name ns=%k8s.ns.name pod=%k8s.pod.name cmd=%proc.cmdline)
+  priority: WARNING
+  tags: [container, shell, cks-lab]
+
+- rule: Read Kubernetes ServiceAccount Token
+  desc: Alert when a process reads the mounted ServiceAccount token unexpectedly
+  condition: >
+    open_read and container and
+    fd.name startswith /var/run/secrets/kubernetes.io/serviceaccount/token and
+    not proc.name in (kubectl, kube-apiserver)
+  output: >
+    ServiceAccount token read (ns=%k8s.ns.name pod=%k8s.pod.name proc=%proc.name file=%fd.name)
+  priority: NOTICE
+  tags: [credentials, cks-lab]

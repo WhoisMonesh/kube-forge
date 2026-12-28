@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Kubernetes Docs (Restricted)
+Exec=firefox-esr https://kubernetes.io/docs/
+Icon=web-browser
+Terminal=false

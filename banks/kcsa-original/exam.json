@@ -1,0 +1,706 @@
+{
+  "id": "kcsa-original",
+  "title": "KCSA Security Practice (40 Original Qs)",
+  "certification": "KCSA",
+  "description": "40 original security multiple-choice questions covering 4Cs, Cluster Component Security, Supply Chain Security, Threat Model, and Compliance/Frameworks.",
+  "examType": "mcq",
+  "duration": "60m",
+  "masteryDuration": "30m",
+  "passingScore": 75,
+  "examLength": 40,
+  "domainWeights": {
+    "Kubernetes Security Fundamentals": 20,
+    "Kubernetes Cluster Component Security": 25,
+    "Software Supply Chain Security": 20,
+    "Kubernetes Threat Model": 20,
+    "Compliance and Security Frameworks": 15
+  },
+  "environment": {
+    "provider": "none",
+    "nodes": 0
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "title": "4Cs Outside-In Order",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Code, Container, Cluster, Cloud",
+        "Cloud, Cluster, Container, Code",
+        "Cluster, Cloud, Code, Container",
+        "Container, Code, Cloud, Cluster"
+      ],
+      "correct": [
+        1
+      ],
+      "multi": false
+    },
+    {
+      "id": "q02",
+      "title": "Supply Chain Controls",
+      "domain": "Software Supply Chain Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Pin image digests",
+        "Verify SBOMs & signatures",
+        "Scan for CVEs before deploy",
+        "Run as UID 0 with latest tag"
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ],
+      "multi": true
+    },
+    {
+      "id": "q03",
+      "title": "Runtime Syscall Detection",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "CoreDNS",
+        "Falco",
+        "Helm",
+        "Kustomize"
+      ],
+      "correct": [
+        1
+      ],
+      "multi": false
+    },
+    {
+      "id": "q04",
+      "title": "Pod Security Admission",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Pod Security Admission (PSA)",
+        "HPA",
+        "Service",
+        "kube-proxy"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q05",
+      "title": "Principle of Least Privilege",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Grant only the minimum permissions needed",
+        "Use cluster-admin for all apps",
+        "Share one SA token globally",
+        "Disable RBAC"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q06",
+      "title": "Authentication vs Authorization",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "AuthN verifies identity; AuthZ checks allowed actions",
+        "AuthZ verifies password only",
+        "Identical steps",
+        "AuthN runs only on Nodes"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q07",
+      "title": "Encrypting Secrets at Rest",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Configure `EncryptionConfiguration` on kube-apiserver",
+        "Base64 encoding alone encrypts Secrets",
+        "Set Pod label encrypted=true",
+        "Use ClusterIP"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q08",
+      "title": "SBOM Definition",
+      "domain": "Software Supply Chain Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Software Bill of Materials listing dependencies",
+        "System Boot Order Map",
+        "Security Bucket Object Mode",
+        "Static Build Output Metric"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q09",
+      "title": "Image Signing Tool",
+      "domain": "Software Supply Chain Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Sigstore / Cosign",
+        "CoreDNS",
+        "kube-flannel",
+        "busybox"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q10",
+      "title": "CVE Scanner",
+      "domain": "Software Supply Chain Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Trivy",
+        "curl",
+        "etcdctl",
+        "kubectl drain"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q11",
+      "title": "Admission Controller Sequence",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Mutating controllers run before Validating controllers",
+        "Validating runs before AuthN",
+        "All skip schema validation",
+        "Only Mutating can reject"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q12",
+      "title": "Seccomp Purpose",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Restricts Linux syscalls a container can invoke",
+        "Encrypts etcd",
+        "Routes HTTP traffic",
+        "Manages Helm releases"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q13",
+      "title": "AppArmor Purpose",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Mandatory Access Control restricting file/network/cap access per program",
+        "Cluster DNS",
+        "Image registry",
+        "Log shipper"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q14",
+      "title": "Mutual TLS (mTLS)",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Both client and server verify each other's certificates",
+        "Only client uses HTTP",
+        "Disables encryption",
+        "Uses plaintext passwords"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q15",
+      "title": "STRIDE Threat Model",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Spoofing, Tampering, Repudiation, Info Disclosure, DoS, Elevation of Privilege",
+        "Storage, Tracing, Routing, Ingress, DNS, Etcd",
+        "Only checks passwords",
+        "Cloud pricing model"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q16",
+      "title": "Lateral Movement Mitigation",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Enforce default-deny NetworkPolicies and mTLS",
+        "Grant hostNetwork to all pods",
+        "Mount docker.sock everywhere",
+        "Run privileged pods"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q17",
+      "title": "ServiceAccount Token Risk",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Set `automountServiceAccountToken: false` when API access isn't needed",
+        "Mount cluster-admin token in public web pods",
+        "Commit tokens to Git",
+        "Share tokens across namespaces"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q18",
+      "title": "API Audit Log Levels",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "None, Metadata, Request, RequestResponse",
+        "Debug, Warn, Fatal",
+        "Read, Write, Exec",
+        "Low, Medium, High"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q19",
+      "title": "Why Avoid RequestResponse for Secrets",
+      "domain": "Compliance and Security Frameworks",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "It records secret payloads in plaintext audit logs",
+        "It crashes CoreDNS",
+        "It blocks reads",
+        "It skips timestamps"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q20",
+      "title": "HostPath Volume Risk",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Allows container escape / access to sensitive host files",
+        "Encrypts disk automatically",
+        "Reduces memory",
+        "Enables HPA"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q21",
+      "title": "allowPrivilegeEscalation: false",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Prevents child processes gaining more privileges than parent",
+        "Disables TCP networking",
+        "Deletes logs",
+        "Forces root user"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q22",
+      "title": "Read-Only Root Filesystem",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Blocks runtime binary/config tampering inside containers",
+        "Stops stdout logging",
+        "Prevents image pulls",
+        "Replaces RBAC"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q23",
+      "title": "CIS Kubernetes Benchmark",
+      "domain": "Compliance and Security Frameworks",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Hardening checklist for control plane, etcd, kubelet, and policies",
+        "Container registry",
+        "Service mesh",
+        "DNS server"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q24",
+      "title": "SLSA Framework",
+      "domain": "Software Supply Chain Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Levels certifying tamper-resistant software build provenance",
+        "Ingress routing spec",
+        "Database query language",
+        "Node OS"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q25",
+      "title": "Distroless Container Images",
+      "domain": "Software Supply Chain Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Contain only app + runtime deps, omitting shells and package managers",
+        "Run Windows kernels",
+        "Include gcc and curl",
+        "Always run as root"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q26",
+      "title": "ETCD Access Control",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Only kube-apiserver should hold client certs to reach etcd",
+        "Expose etcd publicly on 0.0.0.0",
+        "Allow anonymous writes",
+        "Share etcd certs with developers"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q27",
+      "title": "Anonymous Auth Flag",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "`--anonymous-auth=false` blocks unauthenticated API calls",
+        "`--anonymous-auth=true` encrypts traffic",
+        "Controls DNS",
+        "Scales pods"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q28",
+      "title": "NodeRestriction Admission",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Limits kubelets to modifying only their own Node and assigned Pods",
+        "Encrypts images",
+        "Blocks egress",
+        "Creates backups"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q29",
+      "title": "Docker Socket Mount Danger",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Mounting `/var/run/docker.sock` effectively grants root on the host",
+        "Only exposes read-only metrics",
+        "Improves security",
+        "Required for nginx"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q30",
+      "title": "Kubelet Read-Only Port",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Disable legacy port `10255` (`--read-only-port=0`)",
+        "Open port 10255 to internet",
+        "Port 10255 is encrypted TLS",
+        "Required for CoreDNS"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q31",
+      "title": "OPA / Gatekeeper",
+      "domain": "Compliance and Security Frameworks",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Policy-as-code admission control using Rego",
+        "Container runtime",
+        "Load balancer",
+        "Log shipper"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q32",
+      "title": "Kyverno",
+      "domain": "Compliance and Security Frameworks",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Kubernetes-native policy engine using YAML rules",
+        "CNI plugin",
+        "Storage driver",
+        "Image builder"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q33",
+      "title": "Cloud Metadata SSRF Risk",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Block Pod egress to `169.254.169.254/32` via NetworkPolicy",
+        "Allow all Pods to query IMDSv1",
+        "Store cloud root keys in ConfigMaps",
+        "Disable firewalls"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q34",
+      "title": "Container Breakout Root Cause",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Excessive privileges (e.g., `privileged: true`, hostPID, dangerous caps)",
+        "Setting memory limits",
+        "Using ClusterIP",
+        "Adding liveness probes"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q35",
+      "title": "Drop NET_RAW Capability",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Prevents ARP spoofing and raw packet crafting inside Pods",
+        "Breaks HTTP GET requests",
+        "Stops stdout",
+        "Disables TLS"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q36",
+      "title": "Short-Lived Credentials",
+      "domain": "Kubernetes Security Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Projected ServiceAccount tokens rotate automatically and expire",
+        "Static tokens never expire",
+        "Passwords last 10 years",
+        "Disables AuthN"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q37",
+      "title": "NIST Zero Trust Core Idea",
+      "domain": "Compliance and Security Frameworks",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Never trust implicitly based on network location; always verify",
+        "Trust everything inside LAN",
+        "Disable TLS internally",
+        "Use one shared password"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q38",
+      "title": "Vulnerability Remediation Priority",
+      "domain": "Compliance and Security Frameworks",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Prioritize exploitable, internet-facing Critical/High CVEs first",
+        "Patch lowest-severity docs first",
+        "Ignore CVSS and reachability",
+        "Disable scanning"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q39",
+      "title": "RBAC Wildcard Risk",
+      "domain": "Kubernetes Cluster Component Security",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Avoid `verbs: [\"*\"]` and `resources: [\"*\"]` in Roles",
+        "Wildcards improve least privilege",
+        "Wildcards encrypt etcd",
+        "Required for read-only access"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q40",
+      "title": "Incident Containment Step",
+      "domain": "Kubernetes Threat Model",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Cordon/isolate compromised Pod (NetworkPolicy/label) while preserving forensics",
+        "Immediately wipe all logs first",
+        "Grant more privileges",
+        "Ignore alerts"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    }
+  ]
+}

@@ -1,0 +1,1108 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"kube-forge/internal/bank"
+	"kube-forge/internal/docsproxy"
+	"kube-forge/internal/draw"
+	"kube-forge/internal/grader"
+	"kube-forge/internal/history"
+	"kube-forge/internal/session"
+	"kube-forge/internal/terminal"
+)
+
+type Config struct {
+	BanksDir     string
+	StateDir     string
+	StaticDir    string
+	StaticFS     fs.FS
+	Kubeconfig   string
+	DesktopAddr  string
+	OpenerAddr   string
+	ProxyAddr    string
+	ShellCmd     []string
+	GradeWorkers int
+	Profile      string // lite | full | lite+desktop
+}
+
+type Server struct {
+	mu       sync.RWMutex
+	cfg      Config
+	banks    map[string]*bank.Bank
+	order    []string
+	sessions *session.Manager
+	history  *history.Store
+	mux      *http.ServeMux
+}
+
+func New(cfg Config) (*Server, error) {
+	if cfg.StateDir == "" {
+		cfg.StateDir = ".data"
+	}
+	if cfg.GradeWorkers <= 0 {
+		cfg.GradeWorkers = 4
+	}
+	if cfg.Profile == "" {
+		cfg.Profile = "lite"
+	}
+	list, err := bank.LoadCatalog(cfg.BanksDir)
+	if err != nil {
+		return nil, err
+	}
+	sm, err := session.NewManager(filepath.Join(cfg.StateDir, "session.json"), time.Now)
+	if err != nil {
+		return nil, err
+	}
+	hs, err := history.Open(filepath.Join(cfg.StateDir, "history.json"))
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{
+		cfg:      cfg,
+		banks:    map[string]*bank.Bank{},
+		sessions: sm,
+		history:  hs,
+		mux:      http.NewServeMux(),
+	}
+	for _, b := range list {
+		s.banks[b.ID] = b
+		s.order = append(s.order, b.ID)
+	}
+	s.routes()
+	return s, nil
+}
+
+// Handler wraps all routes with a cross-site origin guard on mutating requests.
+func (s *Server) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isMutating(r.Method) && crossSite(r) {
+			writeErr(w, http.StatusForbidden, "cross-origin state-changing request refused")
+			return
+		}
+		s.mux.ServeHTTP(w, r)
+	})
+}
+
+func isMutating(method string) bool {
+	return method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions
+}
+
+func crossSite(r *http.Request) bool {
+	if sfs := r.Header.Get("Sec-Fetch-Site"); sfs != "" && sfs != "same-origin" && sfs != "none" {
+		return true
+	}
+	if orig := r.Header.Get("Origin"); orig != "" {
+		u, err := url.Parse(orig)
+		if err != nil || !strings.EqualFold(u.Host, r.Host) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = w.Write([]byte("ok"))
+	})
+	s.mux.HandleFunc("GET /api/info", s.handleInfo)
+	s.mux.HandleFunc("GET /api/system", s.handleSystem)
+	s.mux.HandleFunc("GET /api/banks", s.handleBanks)
+	s.mux.HandleFunc("GET /api/banks/{id}", s.handleBankDetail)
+	s.mux.HandleFunc("GET /api/session", s.handleGetSession)
+	s.mux.HandleFunc("POST /api/session/start", s.handleStart)
+	s.mux.HandleFunc("POST /api/session/end", s.handleEnd)
+	s.mux.HandleFunc("DELETE /api/session", s.handleReset)
+	s.mux.HandleFunc("PUT /api/session/focus", s.handleFocus)
+	s.mux.HandleFunc("GET /api/questions/{id}", s.handleQuestion)
+	s.mux.HandleFunc("GET /api/questions/{id}/hints/{n}", s.handleHint)
+	s.mux.HandleFunc("GET /api/questions/{id}/solution", s.handleSolution)
+	s.mux.HandleFunc("PUT /api/questions/{id}/answer", s.handleAnswer)
+	s.mux.HandleFunc("POST /api/questions/{id}/check", s.handleCheckOne)
+	s.mux.HandleFunc("POST /api/questions/{id}/reset", s.handleResetOne)
+	s.mux.HandleFunc("GET /api/results", s.handleResults)
+	s.mux.HandleFunc("GET /api/history", s.handleHistory)
+	s.mux.HandleFunc("GET /api/history/export", s.handleHistoryExport)
+	s.mux.HandleFunc("POST /api/history/import", s.handleHistoryImport)
+	s.mux.HandleFunc("DELETE /api/history", s.handleHistoryClear)
+	s.mux.Handle("GET /api/terminal", terminal.Handler(s.cfg.ShellCmd, s.cfg.Kubeconfig, func() bool {
+		return s.sessions.Snapshot().Status == session.StateRunning
+	}))
+	if s.cfg.DesktopAddr != "" {
+		s.mux.Handle("/desktop", newDesktopProxy(s.cfg.DesktopAddr, func() bool {
+			return s.sessions.Snapshot().Status == session.StateRunning
+		}))
+		s.mux.Handle("/desktop/", newDesktopProxy(s.cfg.DesktopAddr, func() bool {
+			return s.sessions.Snapshot().Status == session.StateRunning
+		}))
+	}
+	s.mux.HandleFunc("POST /api/lab/seed", s.handleSeedLab)
+	s.mux.HandleFunc("POST /api/lab/reset", s.handleResetLab)
+	s.mux.HandleFunc("GET /api/lab/health", s.handleLabHealth)
+	s.mux.HandleFunc("GET /api/lab/overview", s.handleLabOverview)
+	s.mux.HandleFunc("POST /api/docs/open", s.handleDocsOpen)
+	s.mux.HandleFunc("/", s.handleStatic)
+}
+
+func (s *Server) handleInfo(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"name":           "kube-forge",
+		"version":        "0.2.0",
+		"profile":        s.cfg.Profile,
+		"gradeWorkers":   s.cfg.GradeWorkers,
+		"desktopEnabled": s.cfg.DesktopAddr != "",
+		"proxyAddr":      s.cfg.ProxyAddr,
+		"clusterReady":   s.clusterReady(),
+		"features": []string{
+			"k3s-lite-mode",
+			"xfce-novnc-desktop",
+			"firefox-docs-browser",
+			"xterm-pty-terminal",
+			"parameterized-questions",
+			"parallel-declarative-grader",
+			"answer-key-separation",
+			"adaptive-weak-domain-draw",
+			"gateway-api",
+			"cks-security-labs",
+			"docs-proxy-deny-overrides",
+		},
+	})
+}
+
+func (s *Server) clusterReady() bool {
+	if s.cfg.Kubeconfig == "" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "get", "--raw", "/readyz")
+	return cmd.Run() == nil
+}
+
+type seedResult struct {
+	ID     string `json:"id"`
+	OK     bool   `json:"ok"`
+	Output string `json:"output,omitempty"`
+}
+
+// wipeLabNamespaces deletes all non-system namespaces so every session starts with a clean,
+// scenario-focused cluster (no leftover pods/namespaces from previous exams).
+func (s *Server) wipeLabNamespaces(ctx context.Context) {
+	if !s.clusterReady() {
+		return
+	}
+	wctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(wctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig,
+		"get", "ns", "-o", "jsonpath={.items[*].metadata.name}").Output()
+	if err != nil {
+		return
+	}
+	keep := map[string]bool{
+		"default": true, "kube-system": true, "kube-public": true, "kube-node-lease": true,
+	}
+	var toDelete []string
+	for _, ns := range strings.Fields(string(out)) {
+		if !keep[ns] {
+			toDelete = append(toDelete, ns)
+		}
+	}
+	if len(toDelete) == 0 {
+		return
+	}
+	args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "ns", "--ignore-not-found", "--wait=true", "--timeout=20s"}, toDelete...)
+	_ = exec.CommandContext(wctx, "kubectl", args...).Run()
+}
+
+func (s *Server) runSeedAll(ctx context.Context, b *bank.Bank, qids []string, params map[string]map[string]string) []seedResult {
+	var out []seedResult
+	for _, qid := range qids {
+		p := b.RuntimePath(qid, "setup.sh")
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		rendered, err := bank.RenderText(string(raw), params[qid])
+		if err != nil {
+			out = append(out, seedResult{ID: qid, OK: false, Output: err.Error()})
+			continue
+		}
+		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		cmd := exec.CommandContext(cctx, "bash", "-c", rendered)
+		env := os.Environ()
+		if s.cfg.Kubeconfig != "" {
+			env = append(env, "KUBECONFIG="+s.cfg.Kubeconfig)
+		}
+		cmd.Env = env
+		bOut, runErr := cmd.CombinedOutput()
+		cancel()
+		out = append(out, seedResult{ID: qid, OK: runErr == nil, Output: strings.TrimSpace(string(bOut))})
+	}
+	// Ensure files created by setup.sh are writable by the non-root `candidate` user (UID 1000) in kf-desktop.
+	_ = exec.CommandContext(ctx, "sh", "-c", "chown -R 1000:1000 /opt/course /opt/backup 2>/dev/null || true").Run()
+	return out
+}
+
+// handleSeedLab runs every drawn question's runtime/<qid>/setup.sh (rendered with seed params)
+// against the active Kubernetes cluster so broken scenarios are created live.
+func (s *Server) handleSeedLab(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateRunning {
+		writeErr(w, http.StatusConflict, "start a hands-on session first")
+		return
+	}
+	b, ok := s.getBank(snap.BankID)
+	if !ok || b.ExamType != bank.TypeHandsOn {
+		writeErr(w, http.StatusBadRequest, "seeding applies to hands-on banks only")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"seeded": s.runSeedAll(r.Context(), b, snap.QuestionIDs, snap.Params)})
+}
+
+// handleResetLab wipes all non-system namespaces + /opt/course/kf-* and re-seeds ONLY the active draw cleanly.
+func (s *Server) handleResetLab(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateRunning {
+		writeErr(w, http.StatusConflict, "start a hands-on session first")
+		return
+	}
+	b, ok := s.getBank(snap.BankID)
+	if !ok || b.ExamType != bank.TypeHandsOn {
+		writeErr(w, http.StatusBadRequest, "reset applies to hands-on banks only")
+		return
+	}
+	s.wipeLabNamespaces(r.Context())
+	_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
+	seeded := s.runSeedAll(r.Context(), b, snap.QuestionIDs, snap.Params)
+	writeJSON(w, http.StatusOK, map[string]any{"reset": true, "seeded": seeded})
+}
+
+// handleResetOne re-seeds a single task cleanly (Training mode only).
+func (s *Server) handleResetOne(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateRunning || !session.HelpAllowed(snap.Mode) {
+		writeErr(w, http.StatusForbidden, "per-task reset is only available in training mode")
+		return
+	}
+	qid := r.PathValue("id")
+	b, ok := s.getBank(snap.BankID)
+	if !ok || !slices.Contains(snap.QuestionIDs, qid) {
+		writeErr(w, http.StatusNotFound, "question not in active session")
+		return
+	}
+	res := s.runSeedAll(r.Context(), b, []string{qid}, snap.Params)
+	writeJSON(w, http.StatusOK, map[string]any{"id": qid, "seeded": res})
+}
+
+// handleLabOverview returns live non-system Pods, Services, and Warning Events from k3s.
+func (s *Server) handleLabOverview(w http.ResponseWriter, r *http.Request) {
+	type podInfo struct {
+		Namespace string `json:"namespace"`
+		Name      string `json:"name"`
+		Status    string `json:"status"`
+		Ready     string `json:"ready"`
+	}
+	type svcInfo struct {
+		Namespace string `json:"namespace"`
+		Name      string `json:"name"`
+		Type      string `json:"type"`
+		ClusterIP string `json:"clusterIP"`
+		Ports     string `json:"ports"`
+	}
+	type evtInfo struct {
+		Namespace string `json:"namespace"`
+		Reason    string `json:"reason"`
+		Object    string `json:"object"`
+		Message   string `json:"message"`
+	}
+	if !s.clusterReady() {
+		writeJSON(w, http.StatusOK, map[string]any{"ready": false, "pods": []podInfo{}, "services": []svcInfo{}, "events": []evtInfo{}})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	skipNS := map[string]bool{"kube-system": true, "kube-public": true, "kube-node-lease": true}
+
+	pods := []podInfo{}
+	if out, err := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "get", "pods", "-A", "-o", "json").Output(); err == nil {
+		var doc struct {
+			Items []struct {
+				Metadata struct {
+					Namespace string `json:"namespace"`
+					Name      string `json:"name"`
+				} `json:"metadata"`
+				Status struct {
+					Phase             string `json:"phase"`
+					ContainerStatuses []struct {
+						Ready bool `json:"ready"`
+						State struct {
+							Waiting *struct {
+								Reason string `json:"reason"`
+							} `json:"waiting"`
+						} `json:"state"`
+					} `json:"containerStatuses"`
+				} `json:"status"`
+			} `json:"items"`
+		}
+		if json.Unmarshal(out, &doc) == nil {
+			for _, it := range doc.Items {
+				if skipNS[it.Metadata.Namespace] {
+					continue
+				}
+				ready := 0
+				status := it.Status.Phase
+				for _, cs := range it.Status.ContainerStatuses {
+					if cs.Ready {
+						ready++
+					}
+					if cs.State.Waiting != nil && cs.State.Waiting.Reason != "" {
+						status = cs.State.Waiting.Reason
+					}
+				}
+				pods = append(pods, podInfo{
+					Namespace: it.Metadata.Namespace,
+					Name:      it.Metadata.Name,
+					Status:    status,
+					Ready:     strconv.Itoa(ready) + "/" + strconv.Itoa(len(it.Status.ContainerStatuses)),
+				})
+			}
+		}
+	}
+
+	svcs := []svcInfo{}
+	if out, err := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "get", "svc", "-A", "-o", "json").Output(); err == nil {
+		var doc struct {
+			Items []struct {
+				Metadata struct {
+					Namespace string `json:"namespace"`
+					Name      string `json:"name"`
+				} `json:"metadata"`
+				Spec struct {
+					Type      string `json:"type"`
+					ClusterIP string `json:"clusterIP"`
+					Ports     []struct {
+						Port     int    `json:"port"`
+						Protocol string `json:"protocol"`
+					} `json:"ports"`
+				} `json:"spec"`
+			} `json:"items"`
+		}
+		if json.Unmarshal(out, &doc) == nil {
+			for _, it := range doc.Items {
+				if skipNS[it.Metadata.Namespace] || (it.Metadata.Namespace == "default" && it.Metadata.Name == "kubernetes") {
+					continue
+				}
+				var ps []string
+				for _, p := range it.Spec.Ports {
+					ps = append(ps, strconv.Itoa(p.Port)+"/"+p.Protocol)
+				}
+				svcs = append(svcs, svcInfo{
+					Namespace: it.Metadata.Namespace,
+					Name:      it.Metadata.Name,
+					Type:      it.Spec.Type,
+					ClusterIP: it.Spec.ClusterIP,
+					Ports:     strings.Join(ps, ", "),
+				})
+			}
+		}
+	}
+
+	evts := []evtInfo{}
+	if out, err := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "get", "events", "-A", "--field-selector=type=Warning", "-o", "json").Output(); err == nil {
+		var doc struct {
+			Items []struct {
+				Metadata struct {
+					Namespace string `json:"namespace"`
+				} `json:"metadata"`
+				Reason         string `json:"reason"`
+				Message        string `json:"message"`
+				InvolvedObject struct {
+					Kind string `json:"kind"`
+					Name string `json:"name"`
+				} `json:"involvedObject"`
+			} `json:"items"`
+		}
+		if json.Unmarshal(out, &doc) == nil {
+			for _, it := range doc.Items {
+				if skipNS[it.Metadata.Namespace] {
+					continue
+				}
+				evts = append(evts, evtInfo{
+					Namespace: it.Metadata.Namespace,
+					Reason:    it.Reason,
+					Object:    it.InvolvedObject.Kind + "/" + it.InvolvedObject.Name,
+					Message:   it.Message,
+				})
+				if len(evts) >= 20 {
+					break
+				}
+			}
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ready":    true,
+		"pods":     pods,
+		"services": svcs,
+		"events":   evts,
+	})
+}
+
+// handleLabHealth reports live readiness of k3s, Gateway API CRDs, kf-proxy, and kf-desktop.
+func (s *Server) handleLabHealth(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+
+	gatewayCRDs := 0
+	if s.cfg.Kubeconfig != "" {
+		if out, err := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "get", "crd", "-o", "name").Output(); err == nil {
+			for _, line := range strings.Split(string(out), "\n") {
+				if strings.Contains(line, "gateway.networking.k8s.io") {
+					gatewayCRDs++
+				}
+			}
+		}
+	}
+
+	desktopOK := false
+	if s.cfg.DesktopAddr != "" {
+		if resp, err := http.Get("http://" + s.cfg.DesktopAddr + "/vnc.html"); err == nil {
+			desktopOK = resp.StatusCode == http.StatusOK
+			_ = resp.Body.Close()
+		}
+	}
+	openerOK := false
+	if s.cfg.OpenerAddr != "" {
+		if resp, err := http.Get("http://" + s.cfg.OpenerAddr + "/healthz"); err == nil {
+			openerOK = resp.StatusCode == http.StatusOK
+			_ = resp.Body.Close()
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"clusterReady": s.clusterReady(),
+		"gatewayCRDs":  gatewayCRDs,
+		"desktopReady": desktopOK,
+		"openerReady":  openerOK,
+		"proxyAddr":    s.cfg.ProxyAddr,
+	})
+}
+
+// handleDocsOpen opens an allowlisted official docs URL inside the VNC desktop's Firefox ESR.
+func (s *Server) handleDocsOpen(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.OpenerAddr == "" {
+		writeErr(w, http.StatusServiceUnavailable, "desktop browser opener is not enabled")
+		return
+	}
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateRunning {
+		writeErr(w, http.StatusForbidden, "start an exam session to open docs inside the desktop browser")
+		return
+	}
+	var req struct {
+		URL string `json:"url"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	u, err := url.Parse(strings.TrimSpace(req.URL))
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		writeErr(w, http.StatusBadRequest, "only valid https URLs are allowed")
+		return
+	}
+	if !docsproxy.DefaultRules().AllowedURL(u.Host, u.Path) {
+		writeErr(w, http.StatusForbidden, "blocked by kube-forge docs allowlist policy")
+		return
+	}
+	payload, _ := json.Marshal(map[string]string{"url": u.String()})
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	oReq, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+s.cfg.OpenerAddr+"/open", strings.NewReader(string(payload)))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	oReq.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(oReq)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, "could not reach desktop browser opener")
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		writeErr(w, http.StatusBadGateway, "desktop browser opener refused request")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+
+	var hostTotalMB int64
+	if out, err := exec.CommandContext(r.Context(), "sysctl", "-n", "hw.memsize").Output(); err == nil {
+		if b, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64); err == nil {
+			hostTotalMB = b / (1024 * 1024)
+		}
+	}
+	if hostTotalMB == 0 {
+		if raw, err := os.ReadFile("/proc/meminfo"); err == nil {
+			for _, line := range strings.Split(string(raw), "\n") {
+				if strings.HasPrefix(line, "MemTotal:") {
+					fields := strings.Fields(line)
+					if len(fields) >= 2 {
+						if kb, err := strconv.ParseInt(fields[1], 10, 64); err == nil {
+							hostTotalMB = kb / 1024
+						}
+					}
+					break
+				}
+			}
+		}
+	}
+
+	var dockerMemMB int64
+	var dockerVer string
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if out, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{.MemTotal}}").Output(); err == nil {
+		if b, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64); err == nil {
+			dockerMemMB = b / (1024 * 1024)
+		}
+	}
+	if out, err := exec.CommandContext(ctx, "docker", "version", "--format", "{{.Server.Version}}").Output(); err == nil {
+		dockerVer = strings.TrimSpace(string(out))
+	}
+
+	var orbMemMB int64
+	if out, err := exec.CommandContext(ctx, "orbctl", "config", "get", "memory_mib").Output(); err == nil {
+		if mb, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64); err == nil {
+			orbMemMB = mb
+		}
+	}
+
+	totalQ := 0
+	for _, b := range s.banks {
+		totalQ += len(b.Questions)
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"os":              runtime.GOOS,
+		"arch":            runtime.GOARCH,
+		"cpus":            runtime.NumCPU(),
+		"hostRamMB":       hostTotalMB,
+		"processAllocMB":  float64(ms.Alloc) / (1024 * 1024),
+		"dockerVersion":   dockerVer,
+		"dockerRamMB":     dockerMemMB,
+		"orbstackLimitMB": orbMemMB,
+		"totalQuestions":  totalQ,
+		"profile":         s.cfg.Profile,
+	})
+}
+
+func (s *Server) handleBanks(w http.ResponseWriter, _ *http.Request) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	type summary struct {
+		ID            string         `json:"id"`
+		Title         string         `json:"title"`
+		Certification string         `json:"certification"`
+		Description   string         `json:"description,omitempty"`
+		ExamType      string         `json:"examType"`
+		DurationSec   int            `json:"durationSeconds"`
+		MasterySec    int            `json:"masterySeconds"`
+		PassingScore  int            `json:"passingScore"`
+		K8sVersion    string         `json:"kubernetesVersion,omitempty"`
+		PoolSize      int            `json:"poolSize"`
+		ExamLength    int            `json:"examLength"`
+		Provider      string         `json:"provider"`
+		Addons        []string       `json:"addons,omitempty"`
+		Parameterized bool           `json:"parameterized"`
+		Domains       []string       `json:"domains"`
+		DomainWeights map[string]int `json:"domainWeights,omitempty"`
+		PoolDigest    string         `json:"poolDigest"`
+	}
+	out := make([]summary, 0, len(s.order))
+	for _, id := range s.order {
+		b := s.banks[id]
+		param := false
+		domSeen := map[string]bool{}
+		var doms []string
+		for _, q := range b.Questions {
+			if len(q.Params) > 0 {
+				param = true
+			}
+			if !domSeen[q.Domain] {
+				domSeen[q.Domain] = true
+				doms = append(doms, q.Domain)
+			}
+		}
+		el := b.ExamLength
+		if el <= 0 || el > len(b.Questions) {
+			el = len(b.Questions)
+		}
+		out = append(out, summary{
+			ID:            b.ID,
+			Title:         b.Title,
+			Certification: b.Certification,
+			Description:   b.Description,
+			ExamType:      b.ExamType,
+			DurationSec:   int(b.Duration.Seconds()),
+			MasterySec:    int(b.MasteryDur.Seconds()),
+			PassingScore:  b.PassingScore,
+			K8sVersion:    b.K8sVersion,
+			PoolSize:      len(b.Questions),
+			ExamLength:    el,
+			Provider:      b.Environment.Provider,
+			Addons:        b.Environment.Addons,
+			Parameterized: param,
+			Domains:       doms,
+			DomainWeights: b.DomainWeights,
+			PoolDigest:    b.PoolDigest(),
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"banks": out})
+}
+
+func (s *Server) handleBankDetail(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	b, ok := s.getBank(id)
+	if !ok {
+		writeErr(w, http.StatusNotFound, "unknown bank")
+		return
+	}
+	tips, hasTips := b.ReadTips()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":            b.ID,
+		"title":         b.Title,
+		"certification": b.Certification,
+		"examType":      b.ExamType,
+		"durationSec":   int(b.Duration.Seconds()),
+		"masterySec":    int(b.MasteryDur.Seconds()),
+		"passingScore":  b.PassingScore,
+		"domainWeights": b.DomainWeights,
+		"environment":   b.Environment,
+		"poolDigest":    b.PoolDigest(),
+		"hasTips":       hasTips,
+		"tips":          tips,
+	})
+}
+
+func (s *Server) handleGetSession(w http.ResponseWriter, _ *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status == session.StateIdle {
+		writeJSON(w, http.StatusOK, snap)
+		return
+	}
+	b, ok := s.getBank(snap.BankID)
+	if !ok {
+		writeJSON(w, http.StatusOK, snap)
+		return
+	}
+	type qMeta struct {
+		ID            string            `json:"id"`
+		Title         string            `json:"title"`
+		Domain        string            `json:"domain"`
+		Weight        int               `json:"weight"`
+		TargetSeconds int               `json:"targetSeconds,omitempty"`
+		Multi         bool              `json:"multi,omitempty"`
+		Params        map[string]string `json:"params,omitempty"`
+		HintCount     int               `json:"hintCount"`
+	}
+	var qs []qMeta
+	for _, qid := range snap.QuestionIDs {
+		q, ok := b.FindQuestion(qid)
+		if !ok {
+			continue
+		}
+		hints, _ := b.ReadHints(qid, snap.Params[qid])
+		qs = append(qs, qMeta{
+			ID:            q.ID,
+			Title:         q.Title,
+			Domain:        q.Domain,
+			Weight:        q.Weight,
+			TargetSeconds: q.TargetSeconds,
+			Multi:         q.Multi,
+			Params:        snap.Params[qid],
+			HintCount:     len(hints),
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"state":           snap.Status,
+		"bankId":          snap.BankID,
+		"bankTitle":       b.Title,
+		"certification":   b.Certification,
+		"examType":        b.ExamType,
+		"mode":            snap.Mode,
+		"seed":            snap.Seed,
+		"poolDigest":      snap.PoolDigest,
+		"startedAt":       snap.StartedAt,
+		"endedAt":         snap.EndedAt,
+		"durationSeconds": snap.DurationSeconds,
+		"answers":         snap.Answers,
+		"questions":       qs,
+		"helpAllowed":     session.HelpAllowed(snap.Mode),
+		"gradesPerTask":   session.GradesPerTask(snap.Mode),
+	})
+}
+
+func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BankID       string   `json:"bankId"`
+		Mode         string   `json:"mode"`
+		Seed         string   `json:"seed"`
+		Domains      []string `json:"domains"`
+		AdaptiveWeak bool     `json:"adaptiveWeak"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if req.Mode == "" {
+		req.Mode = session.ModeExam
+	}
+	if !session.ValidMode(req.Mode) {
+		writeErr(w, http.StatusBadRequest, "mode must be training, mastery, or exam")
+		return
+	}
+	b, ok := s.getBank(req.BankID)
+	if !ok {
+		writeErr(w, http.StatusNotFound, "unknown bank")
+		return
+	}
+	// UX pointer gate for hands-on exams.
+	if b.ExamType == bank.TypeHandsOn && r.Header.Get("X-Sim-Pointer") == "coarse" {
+		writeJSON(w, http.StatusConflict, map[string]string{
+			"code":  "desktop_required",
+			"error": "hands-on labs require a keyboard and desktop viewport",
+		})
+		return
+	}
+	var weak map[string]float64
+	if req.AdaptiveWeak {
+		weak = s.history.WeakBoost(b.ID)
+	}
+	dr, err := draw.Draw(b, draw.Options{
+		Seed:         req.Seed,
+		DomainFilter: req.Domains,
+		WeakBoost:    weak,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	dur := b.Duration
+	if req.Mode == session.ModeMastery {
+		dur = b.MasteryDur
+	}
+	st, err := s.sessions.Start(b.ID, req.Mode, dr.Seed, dr.PoolDigest, req.Domains, dr.QuestionIDs, dr.Params, dur)
+	if err != nil {
+		writeErr(w, http.StatusConflict, err.Error())
+		return
+	}
+	var seeded []seedResult
+	if b.ExamType == bank.TypeHandsOn && s.clusterReady() {
+		s.wipeLabNamespaces(r.Context())
+		_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
+		seeded = s.runSeedAll(r.Context(), b, dr.QuestionIDs, dr.Params)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"state":           st.Status,
+		"bankId":          st.BankID,
+		"mode":            st.Mode,
+		"seed":            st.Seed,
+		"poolDigest":      st.PoolDigest,
+		"questionIds":     st.QuestionIDs,
+		"params":          st.Params,
+		"startedAt":       st.StartedAt,
+		"durationSeconds": st.DurationSeconds,
+		"seeded":          seeded,
+	})
+}
+
+func (s *Server) handleEnd(w http.ResponseWriter, r *http.Request) {
+	snap, err := s.sessions.End()
+	if err != nil {
+		writeErr(w, http.StatusConflict, err.Error())
+		return
+	}
+	b, ok := s.getBank(snap.BankID)
+	if !ok {
+		writeErr(w, http.StatusInternalServerError, "active bank missing")
+		return
+	}
+	elapsed := int(snap.EndedAt.Sub(snap.StartedAt).Seconds())
+	res := grader.Grade(r.Context(), b, snap.QuestionIDs, grader.Options{
+		Workers:     s.cfg.GradeWorkers,
+		Runner:      grader.LocalRunner{Kubeconfig: s.cfg.Kubeconfig},
+		Params:      snap.Params,
+		Answers:     snap.Answers,
+		TimeSpent:   snap.TimeSpent,
+		Mode:        snap.Mode,
+		Seed:        snap.Seed,
+		DurationSec: snap.DurationSeconds,
+		ElapsedSec:  elapsed,
+	})
+	s.sessions.SetResults(res)
+	if session.Recorded(snap.Mode) {
+		doms := make([]history.DomainScore, 0, len(res.Domains))
+		for _, d := range res.Domains {
+			doms = append(doms, history.DomainScore{Domain: d.Domain, Earned: d.Earned, Total: d.Total})
+		}
+		_, _ = s.history.Record(history.Attempt{
+			BankID:         b.ID,
+			Certification:  b.Certification,
+			Mode:           snap.Mode,
+			Seed:           snap.Seed,
+			Date:           res.GradedAt,
+			ElapsedSeconds: elapsed,
+			Percent:        res.Percent,
+			PassingScore:   res.PassingScore,
+			Passed:         res.Passed,
+			Domains:        doms,
+		})
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleReset(w http.ResponseWriter, r *http.Request) {
+	if err := s.sessions.Reset(); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+		defer cancel()
+		s.wipeLabNamespaces(ctx)
+		_ = exec.CommandContext(ctx, "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
+	}()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleFocus(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Question string `json:"question"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Question == "" {
+		writeErr(w, http.StatusBadRequest, "question required")
+		return
+	}
+	if err := s.sessions.Focus(req.Question); err != nil {
+		writeErr(w, http.StatusConflict, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleQuestion(w http.ResponseWriter, r *http.Request) {
+	qid := r.PathValue("id")
+	snap := s.sessions.Snapshot()
+	if snap.Status == session.StateIdle || !slices.Contains(snap.QuestionIDs, qid) {
+		writeErr(w, http.StatusNotFound, "question not in active session")
+		return
+	}
+	b, _ := s.getBank(snap.BankID)
+	q, ok := b.FindQuestion(qid)
+	if !ok {
+		writeErr(w, http.StatusNotFound, "unknown question")
+		return
+	}
+	md, err := b.ReadQuestionMarkdown(qid, snap.Params[qid])
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":       q.ID,
+		"title":    q.Title,
+		"domain":   q.Domain,
+		"weight":   q.Weight,
+		"markdown": md,
+		"params":   snap.Params[qid],
+		"options":  q.Options,
+		"multi":    q.Multi,
+		"docs":     q.Docs,
+	})
+}
+
+func (s *Server) handleHint(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if !session.HelpAllowed(snap.Mode) || snap.Status == session.StateIdle {
+		writeErr(w, http.StatusForbidden, "hints are only available in training mode")
+		return
+	}
+	qid := r.PathValue("id")
+	n, err := strconv.Atoi(r.PathValue("n"))
+	if err != nil || n < 1 {
+		writeErr(w, http.StatusBadRequest, "invalid hint tier")
+		return
+	}
+	b, _ := s.getBank(snap.BankID)
+	hints, err := b.ReadHints(qid, snap.Params[qid])
+	if err != nil || n > len(hints) {
+		writeErr(w, http.StatusNotFound, "hint not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": qid, "tier": n, "total": len(hints), "markdown": hints[n-1]})
+}
+
+func (s *Server) handleSolution(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateEnded && !session.HelpAllowed(snap.Mode) {
+		writeErr(w, http.StatusForbidden, "solutions unlock after ending the attempt (or in training mode)")
+		return
+	}
+	qid := r.PathValue("id")
+	b, _ := s.getBank(snap.BankID)
+	if b == nil {
+		writeErr(w, http.StatusNotFound, "no active bank")
+		return
+	}
+	q, ok := b.FindQuestion(qid)
+	if !ok || !slices.Contains(snap.QuestionIDs, qid) {
+		writeErr(w, http.StatusNotFound, "question not found")
+		return
+	}
+	md, err := b.ReadSolution(qid, snap.Params[qid])
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "solution not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": qid, "markdown": md, "docs": q.Docs})
+}
+
+func (s *Server) handleAnswer(w http.ResponseWriter, r *http.Request) {
+	qid := r.PathValue("id")
+	var req struct {
+		Selected []int `json:"selected"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if err := s.sessions.SetAnswer(qid, req.Selected); err != nil {
+		writeErr(w, http.StatusConflict, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": qid, "selected": req.Selected})
+}
+
+func (s *Server) handleCheckOne(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateRunning || !session.GradesPerTask(snap.Mode) {
+		writeErr(w, http.StatusForbidden, "mid-attempt grading is only available in training mode")
+		return
+	}
+	qid := r.PathValue("id")
+	b, _ := s.getBank(snap.BankID)
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	res := grader.Grade(ctx, b, []string{qid}, grader.Options{
+		Workers: 1,
+		Runner:  grader.LocalRunner{Kubeconfig: s.cfg.Kubeconfig},
+		Params:  snap.Params,
+		Answers: snap.Answers,
+		Mode:    snap.Mode,
+		Seed:    snap.Seed,
+	})
+	if len(res.Questions) == 0 {
+		writeErr(w, http.StatusNotFound, "question not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, res.Questions[0])
+}
+
+func (s *Server) handleResults(w http.ResponseWriter, _ *http.Request) {
+	res := s.sessions.Results()
+	if res == nil {
+		writeErr(w, http.StatusNotFound, "no results yet")
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleHistory(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"attempts": s.history.List()})
+}
+
+func (s *Server) handleHistoryExport(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Disposition", `attachment; filename="kube-forge-history.json"`)
+	writeJSON(w, http.StatusOK, s.history.List())
+}
+
+func (s *Server) handleHistoryImport(w http.ResponseWriter, r *http.Request) {
+	var incoming []history.Attempt
+	if err := json.NewDecoder(r.Body).Decode(&incoming); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON array")
+		return
+	}
+	added, err := s.history.MergeImport(incoming)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"added": added})
+}
+
+func (s *Server) handleHistoryClear(w http.ResponseWriter, _ *http.Request) {
+	if err := s.history.Clear(); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.StaticDir != "" {
+		clean := filepath.Clean(strings.TrimPrefix(r.URL.Path, "/"))
+		target := filepath.Join(s.cfg.StaticDir, clean)
+		if info, err := os.Stat(target); err == nil && !info.IsDir() {
+			http.ServeFile(w, r, target)
+			return
+		}
+		index := filepath.Join(s.cfg.StaticDir, "index.html")
+		if _, err := os.Stat(index); err == nil {
+			http.ServeFile(w, r, index)
+			return
+		}
+	}
+	if s.cfg.StaticFS != nil {
+		http.FileServer(http.FS(s.cfg.StaticFS)).ServeHTTP(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(`<!doctype html><html><body style="font-family:system-ui;padding:2rem"><h1>kube-forge API is running</h1><p>Build the UI with <code>cd web &amp;&amp; npm install &amp;&amp; npm run build</code>, or inspect <a href="/api/banks">/api/banks</a>.</p></body></html>`))
+}
+
+func (s *Server) getBank(id string) (*bank.Bank, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	b, ok := s.banks[id]
+	return b, ok
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}

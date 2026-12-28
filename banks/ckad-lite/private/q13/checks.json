@@ -1,0 +1,12 @@
+[
+  {
+    "id": "lbl",
+    "desc": "Label tier matches",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.metadata.labels.tier}",
+    "equals": "{{.tier}}"
+  }
+]

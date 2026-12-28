@@ -1,0 +1,12 @@
+[
+  {
+    "id": "hpa-max",
+    "desc": "maxReplicas configured",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "hpa/{{.deploy}}",
+    "jsonpath": "{.spec.maxReplicas}",
+    "equals": "{{.maxRep}}"
+  }
+]

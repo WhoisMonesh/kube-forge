@@ -1,0 +1,12 @@
+[
+  {
+    "id": "img-ok",
+    "desc": "Pod uses expected image",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].image}",
+    "equals": "{{.image}}"
+  }
+]

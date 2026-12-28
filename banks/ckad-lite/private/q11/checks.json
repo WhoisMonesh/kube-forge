@@ -1,0 +1,12 @@
+[
+  {
+    "id": "mem-lim",
+    "desc": "Memory limit matches",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].resources.limits.memory}",
+    "equals": "{{.memLim}}"
+  }
+]

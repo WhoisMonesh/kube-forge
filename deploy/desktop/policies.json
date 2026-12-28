@@ -1,0 +1,49 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "Homepage": {
+      "URL": "https://kubernetes.io/docs/",
+      "StartPage": "homepage"
+    },
+    "Proxy": {
+      "Mode": "manual",
+      "HTTPProxy": "kf-proxy:3128",
+      "SSLProxy": "kf-proxy:3128",
+      "UseHTTPProxyForAllProtocols": true,
+      "Passthrough": "localhost, 127.0.0.1, k3s",
+      "Locked": true
+    },
+    "Bookmarks": [
+      {
+        "Title": "Kubernetes Docs",
+        "URL": "https://kubernetes.io/docs/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Gateway API",
+        "URL": "https://gateway-api.sigs.k8s.io/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Helm Docs",
+        "URL": "https://helm.sh/docs/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Falco Docs",
+        "URL": "https://falco.org/docs/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Trivy Docs",
+        "URL": "https://aquasecurity.github.io/trivy/",
+        "Placement": "toolbar"
+      }
+    ]
+  }
+}

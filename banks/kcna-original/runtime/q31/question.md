@@ -1,0 +1,1 @@
+What characterizes immutable infrastructure?

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "init-name",
+    "desc": "initContainer name matches",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.initContainers[0].name}",
+    "equals": "{{.initName}}"
+  }
+]

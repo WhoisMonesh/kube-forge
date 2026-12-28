@@ -1,0 +1,1452 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  api,
+  type AppInfo,
+  type Attempt,
+  type BankSummary,
+  type LabHealth,
+  type LabOverview,
+  type QuestionDetail,
+  type QuestionResult,
+  type Results,
+  type SessionSnapshot,
+  type SystemInfo,
+} from "./api";
+import { Markdown } from "./components/Markdown";
+import { TerminalPane } from "./TerminalPane";
+
+type Screen = "exams" | "mode" | "progress";
+type Theme = "system" | "light" | "dark";
+
+const CERT_NAMES: Record<string, string> = {
+  CKA: "Certified Kubernetes Administrator",
+  CKAD: "Certified Kubernetes Application Developer",
+  CKS: "Certified Kubernetes Security Specialist",
+  KCNA: "Kubernetes and Cloud Native Associate",
+  KCSA: "Kubernetes and Cloud Native Security Associate",
+};
+
+function fmtDuration(sec: number): string {
+  const m = Math.round(sec / 60);
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return rem ? `${h}h ${rem}m` : `${h}h`;
+  }
+  return `${m} min`;
+}
+
+function fmtClock(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function App() {
+  const [screen, setScreen] = useState<Screen>("exams");
+  const [selectedBankId, setSelectedBankId] = useState<string | null>(null);
+  const [banks, setBanks] = useState<BankSummary[]>([]);
+  const [session, setSession] = useState<SessionSnapshot>({ state: "idle", durationSeconds: 0 });
+  const [results, setResults] = useState<Results | null>(null);
+  const [history, setHistory] = useState<Attempt[]>([]);
+  const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [labHealth, setLabHealth] = useState<LabHealth | null>(null);
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const [tipsMd, setTipsMd] = useState("");
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster">("terminal");
+  const [overview, setOverview] = useState<LabOverview | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [importMsg, setImportMsg] = useState("");
+  const [seedMsg, setSeedMsg] = useState("");
+  const [error, setError] = useState("");
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("kf.theme") as Theme) || "system");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoEndedRef = useRef(false);
+
+  // Mode screen controls
+  const [pickedDomains, setPickedDomains] = useState<string[]>([]);
+  const [seed, setSeed] = useState("");
+  const [adaptive, setAdaptive] = useState(true);
+  const [starting, setStarting] = useState(false);
+
+  // Active exam controls
+  const [activeQ, setActiveQ] = useState(0);
+  const [qDetail, setQDetail] = useState<QuestionDetail | null>(null);
+  const [viewed, setViewed] = useState<Set<string>>(new Set());
+  const [flagged, setFlagged] = useState<Set<string>>(new Set());
+  const [hint, setHint] = useState("");
+  const [solution, setSolution] = useState("");
+  const [liveCheck, setLiveCheck] = useState<QuestionResult | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [paneWidth, setPaneWidth] = useState(440);
+  const dragging = useRef(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+    localStorage.setItem("kf.theme", theme);
+  }, [theme]);
+
+  const cycleTheme = () => {
+    setTheme((t) => (t === "system" ? "light" : t === "light" ? "dark" : "system"));
+  };
+
+  const refresh = async () => {
+    const [b, s, h, sy, inf, lh] = await Promise.all([
+      api.banks(),
+      api.session(),
+      api.history(),
+      api.system().catch(() => null),
+      api.info().catch(() => null),
+      api.labHealth().catch(() => null),
+    ]);
+    setBanks(b.banks);
+    setSession(s);
+    setHistory(h.attempts);
+    if (sy) setSysInfo(sy);
+    if (inf) setAppInfo(inf);
+    if (lh) setLabHealth(lh);
+    if (s.state === "ended") {
+      api.results().then(setResults).catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    refresh().catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (session.state !== "running") return;
+    const t = setInterval(() => setTick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [session.state]);
+
+  useEffect(() => {
+    if (session.state !== "running") return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest(".terminal-pane, input, textarea")) return;
+      if (e.key === "?") {
+        setHelpOpen((v) => !v);
+      } else if (e.key === "[") {
+        setActiveQ((x) => Math.max(0, x - 1));
+      } else if (e.key === "]") {
+        setActiveQ((x) => Math.min((session.questions?.length || 1) - 1, x + 1));
+      } else if (e.key === "f" && session.questions?.[activeQ]) {
+        toggleFlag(session.questions[activeQ].id);
+      } else if (e.key === "t" && session.bankId) {
+        openTips(session.bankId);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [session.state, session.questions, activeQ, session.bankId]);
+
+  const currentMeta = session.questions?.[activeQ];
+
+  useEffect(() => {
+    if (session.state !== "running" || !currentMeta) return;
+    setHint("");
+    setSolution("");
+    setLiveCheck(null);
+    setViewed((prev) => new Set(prev).add(currentMeta.id));
+    setNoteText(localStorage.getItem(`kf.note.${session.seed}.${currentMeta.id}`) || "");
+    api.question(currentMeta.id).then(setQDetail).catch((e) => setError(e.message));
+    api.focus(currentMeta.id).catch(() => {});
+  }, [session.state, currentMeta?.id, session.seed]);
+
+  const openTips = async (bankId: string) => {
+    try {
+      const d = await api.bankDetail(bankId);
+      setTipsMd(d.tips || "No tips available for this bank yet.");
+      setTipsOpen(true);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const replaySeed = async (bankId: string, replay: string) => {
+    setSelectedBankId(bankId);
+    setSeed(replay);
+    setPickedDomains([]);
+    await api.reset();
+    setResults(null);
+    setQDetail(null);
+    setScreen("mode");
+    await refresh();
+  };
+
+  // Drag resizer for hands-on split pane
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!dragging.current) return;
+      setPaneWidth(Math.min(720, Math.max(300, e.clientX)));
+    };
+    const onUp = () => {
+      dragging.current = false;
+      document.body.style.cursor = "";
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, []);
+
+  const selectedBank = useMemo(
+    () => banks.find((b) => b.id === selectedBankId) || null,
+    [banks, selectedBankId]
+  );
+
+  const bestByBank = useMemo(() => {
+    const map: Record<string, { count: number; best: number; passed: boolean }> = {};
+    for (const a of history) {
+      const cur = map[a.bankId] || { count: 0, best: 0, passed: false };
+      cur.count++;
+      if (a.percent > cur.best) cur.best = a.percent;
+      if (a.passed) cur.passed = true;
+      map[a.bankId] = cur;
+    }
+    return map;
+  }, [history]);
+
+  const weakestDomains = useMemo(() => {
+    const agg: Record<string, { earned: number; total: number }> = {};
+    for (const a of history) {
+      for (const d of a.domains || []) {
+        const cur = agg[d.domain] || { earned: 0, total: 0 };
+        cur.earned += d.earned;
+        cur.total += d.total;
+        agg[d.domain] = cur;
+      }
+    }
+    return Object.entries(agg)
+      .map(([domain, v]) => ({ domain, pct: v.total ? Math.round((v.earned * 100) / v.total) : 0, ...v }))
+      .sort((a, b) => a.pct - b.pct);
+  }, [history]);
+
+  const loadOverview = async () => {
+    setOverviewLoading(true);
+    try {
+      setOverview(await api.labOverview());
+    } catch {
+      // keep previous overview if transient error
+    } finally {
+      setOverviewLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (session.state === "running" && rightTab === "cluster") {
+      loadOverview();
+    }
+  }, [session.state, rightTab]);
+
+  const startSession = async (mode: "training" | "mastery" | "exam") => {
+    if (!selectedBank) return;
+    setError("");
+    setStarting(true);
+    autoEndedRef.current = false;
+    try {
+      await api.start(selectedBank.id, mode, seed.trim(), pickedDomains, adaptive);
+      setActiveQ(0);
+      setViewed(new Set());
+      setFlagged(new Set());
+      setResults(null);
+      await refresh();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const endExam = async () => {
+    setConfirmEnd(false);
+    setError("");
+    try {
+      const r = await api.end();
+      setResults(r);
+      await refresh();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setImportMsg("");
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed)) {
+        throw new Error("Expected a JSON array of attempts");
+      }
+      const res = await api.importHistory(parsed as Attempt[]);
+      setImportMsg(`Imported ${res.added} new attempt${res.added === 1 ? "" : "s"}`);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const backToLobby = async () => {
+    await api.reset();
+    setResults(null);
+    setQDetail(null);
+    setScreen("exams");
+    await refresh();
+  };
+
+  const toggleFlag = (qid: string) => {
+    setFlagged((prev) => {
+      const next = new Set(prev);
+      if (next.has(qid)) next.delete(qid);
+      else next.add(qid);
+      return next;
+    });
+  };
+
+  const toggleDomain = (d: string) => {
+    setPickedDomains((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
+  };
+
+  const openDocLink = async (url: string) => {
+    if (appInfo?.desktopEnabled) {
+      setRightTab("desktop");
+      try {
+        await api.openDoc(url);
+        setSeedMsg(`Opened in VNC Firefox: ${url}`);
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const toggleOption = async (idx: number) => {
+    if (!qDetail) return;
+    const prev = session.answers?.[qDetail.id] || [];
+    const next = qDetail.multi
+      ? prev.includes(idx)
+        ? prev.filter((x) => x !== idx)
+        : [...prev, idx].sort((a, b) => a - b)
+      : [idx];
+    await api.answer(qDetail.id, next);
+    setSession((s) => ({ ...s, answers: { ...(s.answers || {}), [qDetail.id]: next } }));
+  };
+
+  // Timer computation
+  let clockText = "Untimed";
+  let timerClass = "timer-readout";
+  let remSec: number | null = null;
+  if (session.state === "running" && session.durationSeconds > 0 && session.startedAt) {
+    const elapsed = Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000) + tick * 0;
+    remSec = Math.max(0, session.durationSeconds - elapsed);
+    clockText = fmtClock(remSec);
+    if (remSec <= 300) timerClass += " danger";
+    else if (remSec <= 900) timerClass += " warn";
+  }
+
+  useEffect(() => {
+    if (session.state === "running" && session.durationSeconds > 0 && remSec === 0 && !autoEndedRef.current) {
+      autoEndedRef.current = true;
+      endExam();
+    }
+  }, [session.state, session.durationSeconds, remSec]);
+
+  // RUNNING: HANDS-ON OR MCQ
+  if (session.state === "running") {
+    const totalQ = session.questions?.length || 0;
+    const viewedCount = session.questions?.filter((q) => viewed.has(q.id)).length || 0;
+    const flaggedCount = flagged.size;
+    const pct = totalQ ? Math.round((viewedCount * 100) / totalQ) : 0;
+
+    return (
+      <div className="exam-layout">
+        <header className="timer-bar">
+          <div className="row" style={{ gap: "0.75rem" }}>
+            <span className="brand-mark">KF</span>
+            <strong style={{ fontSize: "0.94rem" }}>{session.bankTitle}</strong>
+            <span className="pill pill-blue">{session.mode}</span>
+            <span className="pill pill-warn">seed: {session.seed}</span>
+          </div>
+          <div className="row" style={{ gap: "0.8rem" }}>
+            <div className="exam-progress">
+              <span>{viewedCount}/{totalQ} viewed{flaggedCount > 0 ? ` · ${flaggedCount} flagged` : ""}</span>
+              <div className="exam-progress-track">
+                <div className="exam-progress-fill" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+            <span className={timerClass} role="timer">{clockText}</span>
+            {session.bankId && (
+              <button className="btn btn-ghost btn-sm" onClick={() => openTips(session.bankId!)} title="Exam tips (t)">Tips</button>
+            )}
+            <button className="btn btn-ghost btn-sm" onClick={() => setNotesOpen((v) => !v)} title="Task scratchpad">Notes</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setHelpOpen(true)} title="Shortcuts (?)">?</button>
+            <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title="Toggle theme">
+              {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
+            </button>
+            <button className="btn btn-danger btn-sm" onClick={() => setConfirmEnd(true)}>
+              End &amp; Grade
+            </button>
+          </div>
+        </header>
+
+        {error && <div className="callout callout-danger" style={{ borderRadius: 0 }}>{error}</div>}
+        {remSec !== null && remSec <= 300 && remSec > 0 && (
+          <div className="callout callout-warn" style={{ borderRadius: 0, padding: "0.45rem 1rem", fontSize: "0.84rem" }}>
+            <strong>5 minutes or less remaining ({clockText})</strong> — this attempt will automatically end and grade at 0:00.
+          </div>
+        )}
+
+        {session.examType === "hands-on" ? (
+          <div className="exam-body">
+            <aside className="question-pane" style={{ width: paneWidth }}>
+              <div className="q-strip">
+                {session.questions?.map((q, i) => {
+                  const cls = [
+                    "q-num",
+                    i === activeQ ? "active" : "",
+                    viewed.has(q.id) ? "viewed" : "",
+                    flagged.has(q.id) ? "flagged" : "",
+                  ].join(" ");
+                  return (
+                    <button key={q.id} className={cls} onClick={() => setActiveQ(i)}>
+                      {i + 1}
+                    </button>
+                  );
+                })}
+                <div className="spacer" />
+                {currentMeta && (
+                  <button
+                    className={`btn btn-sm ${flagged.has(currentMeta.id) ? "btn-warn" : ""}`}
+                    onClick={() => toggleFlag(currentMeta.id)}
+                  >
+                    {flagged.has(currentMeta.id) ? "★ Flagged" : "☆ Flag"}
+                  </button>
+                )}
+              </div>
+
+              {qDetail && (
+                <div className="q-scroll">
+                  <div>
+                    <div className="row">
+                      <span className="pill pill-blue">{qDetail.domain}</span>
+                      <span className="pill">{qDetail.weight} pts</span>
+                    </div>
+                    <h2 className="q-title">{qDetail.title}</h2>
+                  </div>
+
+                  {qDetail.params && Object.keys(qDetail.params).length > 0 && (
+                    <div className="params-strip" style={{ alignItems: "center" }}>
+                      <span><strong>Seeded:</strong></span>
+                      {Object.entries(qDetail.params).map(([k, v]) => (
+                        <span key={k}>{k}=<strong>{v}</strong></span>
+                      ))}
+                      <button
+                        type="button"
+                        className="copy-btn"
+                        style={{ marginLeft: "auto", color: "inherit", borderColor: "currentColor" }}
+                        onClick={() => {
+                          const exports = Object.entries(qDetail.params || {}).map(([k, v]) => `export ${k}="${v}"`).join("; ");
+                          navigator.clipboard?.writeText(exports);
+                          setSeedMsg("Copied shell exports to clipboard");
+                        }}
+                      >
+                        Copy exports
+                      </button>
+                    </div>
+                  )}
+
+                  {notesOpen && currentMeta && (
+                    <div className="callout">
+                      <div className="row" style={{ marginBottom: "0.35rem" }}>
+                        <strong style={{ fontSize: "0.8rem" }}>Scratchpad ({currentMeta.id})</strong>
+                        <span className="muted" style={{ fontSize: "0.74rem" }}>saved locally</span>
+                      </div>
+                      <textarea
+                        value={noteText}
+                        onChange={(e) => {
+                          setNoteText(e.target.value);
+                          localStorage.setItem(`kf.note.${session.seed}.${currentMeta.id}`, e.target.value);
+                        }}
+                        placeholder="Jot IPs, pod names, or YAML drafts..."
+                        rows={3}
+                        className="input"
+                        style={{ width: "100%", resize: "vertical" }}
+                      />
+                    </div>
+                  )}
+
+                  <Markdown content={qDetail.markdown} />
+
+                  {qDetail.docs && qDetail.docs.length > 0 && (
+                    <div className="docs-list">
+                      {qDetail.docs.map((d) => (
+                        <button
+                          key={d.url}
+                          type="button"
+                          className="docs-link"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => openDocLink(d.url)}
+                        >
+                          {d.label} {appInfo?.desktopEnabled ? "→ Firefox" : "↗"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {session.helpAllowed && (
+                    <div className="row" style={{ paddingTop: "0.4rem" }}>
+                      {currentMeta && currentMeta.hintCount > 0 && (
+                        <button className="btn btn-sm" onClick={() => api.hint(qDetail.id, 1).then((h) => setHint(h.markdown))}>
+                          Hint
+                        </button>
+                      )}
+                      <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
+                        Solution
+                      </button>
+                      <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then(setLiveCheck)}>
+                        Check Task
+                      </button>
+                      {appInfo?.clusterReady && session.examType === "hands-on" && (
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            setSeedMsg(`Resetting ${qDetail.id}...`);
+                            setLiveCheck(null);
+                            api.resetOne(qDetail.id)
+                              .then((r) => {
+                                const ok = r.seeded?.every((x) => x.ok) ?? true;
+                                setSeedMsg(ok ? `Task ${qDetail.id} re-seeded cleanly` : `Task ${qDetail.id} reset reported an error`);
+                                if (rightTab === "cluster") loadOverview();
+                              })
+                              .catch((e) => setSeedMsg(`Reset failed: ${e.message}`));
+                          }}
+                        >
+                          Reset Task
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {hint && (
+                    <div className="callout callout-warn">
+                      <strong>Hint</strong>
+                      <Markdown content={hint} />
+                    </div>
+                  )}
+                  {solution && (
+                    <div className="callout callout-success">
+                      <strong>Reference Solution</strong>
+                      <Markdown content={solution} />
+                    </div>
+                  )}
+                  {liveCheck && (
+                    <div className={`callout ${liveCheck.verdict === "correct" ? "callout-success" : "callout-warn"}`}>
+                      <strong>{liveCheck.verdict.toUpperCase()} — {liveCheck.earned}/{liveCheck.total} pts</strong>
+                      {liveCheck.checks?.map((c) => (
+                        <div key={c.id} className={`check-row ${c.passed ? "check-pass" : "check-fail"}`}>
+                          <span>{c.passed ? "✓" : "✗"}</span>
+                          <span><strong>{c.desc}:</strong> {c.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </aside>
+            <div
+              className="resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize task and terminal panes"
+              onMouseDown={() => {
+                dragging.current = true;
+                document.body.style.cursor = "col-resize";
+              }}
+            />
+            <section className="terminal-pane" style={{ display: "flex", flexDirection: "column" }}>
+              <div className="terminal-chrome" style={{ gap: "0.4rem" }}>
+                <div className="row" style={{ gap: "0.3rem" }}>
+                  <button
+                    className={`btn btn-sm ${rightTab === "terminal" ? "btn-primary" : "btn-ghost"}`}
+                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                    onClick={() => setRightTab("terminal")}
+                  >
+                    Terminal (xterm.js)
+                  </button>
+                  <button
+                    className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
+                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                    onClick={() => setRightTab("desktop")}
+                  >
+                    Desktop + Firefox (noVNC)
+                  </button>
+                  <button
+                    className={`btn btn-sm ${rightTab === "docs" ? "btn-primary" : "btn-ghost"}`}
+                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                    onClick={() => setRightTab("docs")}
+                  >
+                    Docs &amp; Proxy
+                  </button>
+                  <button
+                    className={`btn btn-sm ${rightTab === "cluster" ? "btn-primary" : "btn-ghost"}`}
+                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                    onClick={() => setRightTab("cluster")}
+                  >
+                    Cluster
+                  </button>
+                </div>
+                <div className="row" style={{ gap: "0.4rem" }}>
+                  {appInfo?.clusterReady && (
+                    <>
+                      <button
+                        className="btn btn-sm"
+                        style={{ padding: "0.2rem 0.5rem", fontSize: "0.72rem" }}
+                        onClick={() => {
+                          setSeedMsg("Seeding...");
+                          api.seedLab()
+                            .then((r) => {
+                              setSeedMsg(`Seeded ${r.seeded.filter((x) => x.ok).length}/${r.seeded.length} scenarios`);
+                              if (rightTab === "cluster") loadOverview();
+                            })
+                            .catch((e) => setSeedMsg(`Seed failed: ${e.message}`));
+                        }}
+                      >
+                        Seed Lab
+                      </button>
+                      <button
+                        className="btn btn-sm"
+                        style={{ padding: "0.2rem 0.5rem", fontSize: "0.72rem" }}
+                        onClick={() => {
+                          setSeedMsg("Resetting lab namespaces...");
+                          api.resetLab()
+                            .then((r) => {
+                              setSeedMsg(`Reset & re-seeded ${r.seeded.filter((x) => x.ok).length}/${r.seeded.length} scenarios`);
+                              if (rightTab === "cluster") loadOverview();
+                            })
+                            .catch((e) => setSeedMsg(`Reset failed: ${e.message}`));
+                        }}
+                      >
+                        Reset Lab
+                      </button>
+                    </>
+                  )}
+                  <span style={{ fontSize: "0.72rem", color: appInfo?.clusterReady ? "#63d68a" : "#e8c46a" }}>
+                    {appInfo?.clusterReady ? "● k3s live" : "○ local mode"}
+                  </span>
+                </div>
+              </div>
+              {seedMsg && (
+                <div style={{ padding: "0.3rem 0.85rem", fontSize: "0.76rem", background: "#1b2a4c", color: "#a8c4fc" }}>
+                  {seedMsg}
+                </div>
+              )}
+              {rightTab === "terminal" && <TerminalPane />}
+              {rightTab === "desktop" && (
+                appInfo?.desktopEnabled ? (
+                  <iframe
+                    src="/desktop/vnc.html?autoconnect=1&resize=scale"
+                    title="kube-forge Linux desktop with restricted Firefox browser"
+                    style={{ flex: 1, width: "100%", border: 0, background: "#0b0f16" }}
+                  />
+                ) : (
+                  <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem", color: "#c3ccd9" }}>
+                    <div style={{ maxWidth: 460, textAlign: "center", lineHeight: 1.6 }}>
+                      <h3 style={{ marginTop: 0, color: "#fff" }}>Full Linux Desktop + Restricted Firefox</h3>
+                      <p>
+                        Start the full containerized stack (<code>k3s</code> + <code>kf-proxy</code> + <code>kf-desktop</code> + <code>kf-server</code>) to unlock the live XFCE4 desktop, terminal, and allowlisted Firefox docs browser right inside this pane:
+                      </p>
+                      <pre style={{ background: "#161d2b", padding: "0.75rem", borderRadius: 8, textAlign: "left", overflowX: "auto" }}>
+{`cd kube-forge
+./kf up`}
+                      </pre>
+                    </div>
+                  </div>
+                )
+              )}
+              {rightTab === "docs" && (
+                <div style={{ flex: 1, overflowY: "auto", padding: "1.25rem", color: "#dfe5ee" }}>
+                  <h3 style={{ marginTop: 0 }}>Allowlisted Documentation &amp; Proxy Policy</h3>
+                  <p style={{ fontSize: "0.86rem", color: "#9aa7ba" }}>
+                    Inside the <code>kf-desktop</code> Firefox browser, traffic routes through <code>kf-proxy:3128</code> with both allowlists and deny-overrides enabled.
+                  </p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.75rem" }}>
+                    {[
+                      ["Kubernetes Documentation", "https://kubernetes.io/docs/"],
+                      ["Gateway API Reference", "https://gateway-api.sigs.k8s.io/"],
+                      ["Helm Docs", "https://helm.sh/docs/"],
+                      ["Falco Runtime Security", "https://falco.org/docs/"],
+                      ["Trivy Scanner Docs", "https://aquasecurity.github.io/trivy/"],
+                    ].map(([label, url]) => (
+                      <button
+                        key={url}
+                        type="button"
+                        className="docs-link"
+                        style={{ padding: "0.55rem 0.8rem", justifyContent: "space-between", cursor: "pointer", width: "100%" }}
+                        onClick={() => openDocLink(url)}
+                      >
+                        <span>{label}</span>
+                        <span>{appInfo?.desktopEnabled ? "Open in VNC Firefox →" : "↗"}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="callout callout-danger" style={{ marginTop: "1rem", color: "#fca5a5" }}>
+                    <strong>Blocked by kf-proxy deny-override:</strong> <code>discuss.kubernetes.io</code>, <code>slack.k8s.io</code>, <code>kubernetes.io/blog/*</code>, <code>stackoverflow.com</code>.
+                  </div>
+                  {labHealth && (
+                    <div className="row" style={{ marginTop: "1rem" }}>
+                      <span className={`pill ${labHealth.clusterReady ? "pill-green" : "pill-danger"}`}>k3s: {labHealth.clusterReady ? "ready" : "down"}</span>
+                      <span className={`pill ${labHealth.gatewayCRDs >= 5 ? "pill-green" : "pill-warn"}`}>Gateway CRDs: {labHealth.gatewayCRDs}</span>
+                      <span className={`pill ${labHealth.desktopReady ? "pill-green" : "pill-warn"}`}>noVNC: {labHealth.desktopReady ? "ready" : "off"}</span>
+                      <span className={`pill ${labHealth.openerReady ? "pill-green" : "pill-warn"}`}>Firefox opener: {labHealth.openerReady ? "ready" : "off"}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+              {rightTab === "cluster" && (
+                <div style={{ flex: 1, overflowY: "auto", padding: "1.25rem", color: "#dfe5ee" }}>
+                  <div className="row" style={{ marginBottom: "0.85rem" }}>
+                    <h3 style={{ margin: 0 }}>Live Lab Cluster Overview</h3>
+                    <span className="pill" style={{ background: "#1b2434", color: "#cbd5e1", borderColor: "#2c3a52" }}>non-system only</span>
+                    <span className="spacer" />
+                    <button className="btn btn-sm" onClick={loadOverview} disabled={overviewLoading}>
+                      {overviewLoading ? "Refreshing..." : "Refresh"}
+                    </button>
+                  </div>
+
+                  {!overview || !overview.ready ? (
+                    <p style={{ color: "#9aa7ba", fontSize: "0.88rem" }}>
+                      {overviewLoading ? "Querying k3s cluster..." : "Cluster is not reachable right now. Start k3s to inspect live scenario resources."}
+                    </p>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}>
+                      <div className="row">
+                        <span className="pill pill-blue">{overview.pods.length} pods</span>
+                        <span className="pill pill-teal">{overview.services.length} services</span>
+                        <span className={`pill ${overview.events.length > 0 ? "pill-warn" : "pill-green"}`}>
+                          {overview.events.length} warning{overview.events.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Pods</h4>
+                        {overview.pods.length === 0 ? (
+                          <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No non-system pods running yet.</p>
+                        ) : (
+                          <table>
+                            <thead>
+                              <tr><th>Namespace</th><th>Name</th><th>Ready</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                              {overview.pods.map((p) => {
+                                const bad = /CrashLoop|ErrImage|ImagePull|Error|Failed|OOMKilled/i.test(p.status);
+                                const good = p.status === "Running" || p.status === "Succeeded" || p.status === "Completed";
+                                const pillCls = bad ? "pill-danger" : good ? "pill-green" : "pill-warn";
+                                return (
+                                  <tr key={`${p.namespace}/${p.name}`}>
+                                    <td><code>{p.namespace}</code></td>
+                                    <td><code>{p.name}</code></td>
+                                    <td>{p.ready}</td>
+                                    <td><span className={`pill ${pillCls}`}>{p.status}</span></td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+
+                      <div>
+                        <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Services</h4>
+                        {overview.services.length === 0 ? (
+                          <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No non-system services present.</p>
+                        ) : (
+                          <table>
+                            <thead>
+                              <tr><th>Namespace</th><th>Name</th><th>Type</th><th>ClusterIP</th><th>Ports</th></tr>
+                            </thead>
+                            <tbody>
+                              {overview.services.map((svc) => (
+                                <tr key={`${svc.namespace}/${svc.name}`}>
+                                  <td><code>{svc.namespace}</code></td>
+                                  <td><code>{svc.name}</code></td>
+                                  <td>{svc.type}</td>
+                                  <td><code>{svc.clusterIP}</code></td>
+                                  <td>{svc.ports || "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+
+                      <div>
+                        <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Warning Events</h4>
+                        {overview.events.length === 0 ? (
+                          <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No warning events in lab namespaces.</p>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                            {overview.events.map((ev, i) => (
+                              <div key={`${ev.namespace}-${ev.object}-${i}`} className="callout callout-warn" style={{ fontSize: "0.8rem", padding: "0.5rem 0.7rem" }}>
+                                <strong>[{ev.namespace}] {ev.reason}</strong> · <code>{ev.object}</code>
+                                <div style={{ marginTop: "0.2rem" }}>{ev.message}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        ) : (
+          <div className="mcq-container">
+            <div className="q-strip" style={{ borderRadius: "var(--radius-l)", border: "1px solid var(--border)", marginBottom: "1rem" }}>
+              {session.questions?.map((q, i) => {
+                const answered = (session.answers?.[q.id] || []).length > 0;
+                const cls = [
+                  "q-num",
+                  i === activeQ ? "active" : "",
+                  answered ? "answered" : "",
+                  flagged.has(q.id) ? "flagged" : "",
+                ].join(" ");
+                return (
+                  <button key={q.id} className={cls} onClick={() => setActiveQ(i)}>
+                    {i + 1}
+                  </button>
+                );
+              })}
+              <div className="spacer" />
+              {currentMeta && (
+                <button
+                  className={`btn btn-sm ${flagged.has(currentMeta.id) ? "btn-warn" : ""}`}
+                  onClick={() => toggleFlag(currentMeta.id)}
+                >
+                  {flagged.has(currentMeta.id) ? "★ Flagged" : "☆ Flag"}
+                </button>
+              )}
+            </div>
+
+            {qDetail && (
+              <div className="mcq-card">
+                <div className="row">
+                  <span className="pill pill-teal">{qDetail.domain}</span>
+                  {qDetail.multi && <span className="pill pill-warn">Select all that apply</span>}
+                  <span className="pill">{qDetail.weight} pts</span>
+                </div>
+                <h2 className="q-title" style={{ marginTop: 0 }}>{qDetail.title}</h2>
+                <Markdown content={qDetail.markdown} />
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+                  {qDetail.options?.map((opt, idx) => {
+                    const selected = (session.answers?.[qDetail.id] || []).includes(idx);
+                    return (
+                      <div key={idx} className={`mcq-option ${selected ? "selected" : ""}`} onClick={() => toggleOption(idx)}>
+                        <input type={qDetail.multi ? "checkbox" : "radio"} checked={selected} readOnly style={{ marginTop: 3 }} />
+                        <span>{opt}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {session.helpAllowed && (
+                  <div className="row">
+                    <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
+                      Show Explanation
+                    </button>
+                  </div>
+                )}
+                {solution && (
+                  <div className="callout callout-success">
+                    <Markdown content={solution} />
+                  </div>
+                )}
+
+                <div className="row" style={{ paddingTop: "0.5rem", borderTop: "1px solid var(--border)" }}>
+                  <button className="btn" disabled={activeQ === 0} onClick={() => setActiveQ((x) => x - 1)}>
+                    ← Previous
+                  </button>
+                  <span className="spacer" />
+                  <button
+                    className="btn btn-primary"
+                    disabled={!session.questions || activeQ >= session.questions.length - 1}
+                    onClick={() => setActiveQ((x) => x + 1)}
+                  >
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {confirmEnd && (
+          <div className="dialog-backdrop" onClick={() => setConfirmEnd(false)}>
+            <div className="dialog" role="dialog" onClick={(e) => e.stopPropagation()}>
+              <h2>End and grade this attempt?</h2>
+              <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
+                Your answers and cluster state will be graded in parallel using the server-side verifier.
+              </p>
+              {flagged.size > 0 && (
+                <div className="callout callout-warn">
+                  <strong>{flagged.size} flagged question(s):</strong>{" "}
+                  {session.questions?.map((q, i) => (flagged.has(q.id) ? (
+                    <button key={q.id} className="btn btn-sm" style={{ margin: "0 0.25rem" }} onClick={() => { setActiveQ(i); setConfirmEnd(false); }}>
+                      #{i + 1}
+                    </button>
+                  ) : null))}
+                </div>
+              )}
+              {session.questions && session.questions.some((q) => !viewed.has(q.id)) && (
+                <div className="callout">
+                  <strong>Unseen tasks:</strong>{" "}
+                  {session.questions.map((q, i) => (!viewed.has(q.id) ? (
+                    <button key={q.id} className="btn btn-sm" style={{ margin: "0 0.25rem" }} onClick={() => { setActiveQ(i); setConfirmEnd(false); }}>
+                      #{i + 1}
+                    </button>
+                  ) : null))}
+                </div>
+              )}
+              <div className="dialog-actions">
+                <button className="btn" onClick={() => setConfirmEnd(false)}>Cancel</button>
+                <button className="btn btn-danger" onClick={endExam}>End &amp; Grade</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {helpOpen && (
+          <div className="dialog-backdrop" onClick={() => setHelpOpen(false)}>
+            <div className="dialog" role="dialog" onClick={(e) => e.stopPropagation()}>
+              <h2>Shortcuts &amp; Controls</h2>
+              <ul style={{ margin: 0, paddingLeft: "1.2rem", lineHeight: 1.8, fontSize: "0.9rem" }}>
+                <li><code>[</code> / <code>]</code> — Previous / Next task</li>
+                <li><code>f</code> — Flag / unflag current task for review</li>
+                <li><code>t</code> — Open exam cheat-sheet &amp; tips</li>
+                <li><code>?</code> — Toggle this help dialog</li>
+                <li>Drag the vertical divider between the task pane and terminal to resize</li>
+                <li>Click <strong>Copy exports</strong> on seeded values to paste shell variables straight into the terminal</li>
+                <li>Click <strong>Copy</strong> on any fenced code block to copy directly</li>
+              </ul>
+              <div className="dialog-actions">
+                <button className="btn btn-primary" onClick={() => setHelpOpen(false)}>Close</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tipsOpen && (
+          <div className="dialog-backdrop" onClick={() => setTipsOpen(false)}>
+            <div className="dialog" role="dialog" style={{ maxWidth: 680, maxHeight: "82vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+              <div className="row">
+                <h2 style={{ margin: 0 }}>Exam Cheat Sheet &amp; Tips</h2>
+                <span className="spacer" />
+                <button className="btn btn-sm" onClick={() => setTipsOpen(false)}>Close</button>
+              </div>
+              <Markdown content={tipsMd} />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ENDED: SCORE SCREEN
+  if (session.state === "ended" && results) {
+    const sortedDomains = [...results.domains].sort(
+      (a, b) => (a.total ? a.earned / a.total : 0) - (b.total ? b.earned / b.total : 0)
+    );
+    return (
+      <div className="app-shell">
+        <header className="navbar">
+          <div className="navbar-left">
+            <button className="brand-btn" onClick={backToLobby}>
+              <span className="brand-mark">KF</span>
+              <span>kube-forge</span>
+            </button>
+            <div className="nav-crumbs">
+              <span>/</span>
+              <span className="nav-crumb-current">{results.certification} Results</span>
+            </div>
+          </div>
+          <div className="navbar-right">
+            <button className="btn btn-ghost btn-sm" onClick={cycleTheme}>{theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}</button>
+            <button className="btn btn-primary btn-sm" onClick={backToLobby}>New Attempt</button>
+          </div>
+        </header>
+
+        <main className="page">
+          <div className={`score-banner ${results.passed ? "passed" : "failed"}`}>
+            <div>
+              <div className="row" style={{ marginBottom: "0.4rem" }}>
+                <span className={`pill ${results.passed ? "pill-green" : "pill-danger"}`}>
+                  {results.passed ? "PASSED" : "BELOW THRESHOLD"}
+                </span>
+                <span className="pill">{results.mode}</span>
+                <span className="pill pill-warn">seed: {results.seed}</span>
+              </div>
+              <div className="score-figure">{results.percent}%</div>
+              <p className="muted" style={{ margin: "0.35rem 0 0", fontSize: "0.88rem" }}>
+                Passing score: {results.passingScore}% · Earned {results.earned}/{results.total} pts · Graded in {results.durationMs}ms
+              </p>
+            </div>
+            <div className="row">
+              <button className="btn" onClick={() => replaySeed(results.bankId, results.seed)}>Replay seed {results.seed}</button>
+              <button className="btn btn-primary" onClick={backToLobby}>Back to Exams</button>
+            </div>
+          </div>
+
+          <div className="score-grid">
+            <section className="panel">
+              <h2>Domain Breakdown (weakest first)</h2>
+              {sortedDomains.map((d) => {
+                const p = d.total ? Math.round((d.earned * 100) / d.total) : 0;
+                const fill = p >= results.passingScore ? "pass" : p >= 40 ? "warn" : "danger";
+                return (
+                  <div key={d.domain} className="domain-row">
+                    <div className="domain-row-head">
+                      <span>{d.domain}</span>
+                      <strong>{p}%</strong>
+                    </div>
+                    <div className="bar-track">
+                      <div className={`bar-fill ${fill}`} style={{ width: `${p}%` }} />
+                    </div>
+                    <span className="muted" style={{ fontSize: "0.75rem" }}>
+                      {d.earned}/{d.total} pts · {Math.round(d.weightPct)}% exam weight
+                    </span>
+                  </div>
+                );
+              })}
+            </section>
+
+            <section className="panel">
+              <h2>Per-Task Verdicts &amp; Explanations</h2>
+              {results.questions.map((q) => (
+                <details key={q.id} className="verdict-item" open={q.verdict !== "correct"}>
+                  <summary>
+                    <div className="row">
+                      <span className={`pill ${q.verdict === "correct" ? "pill-green" : q.verdict === "partial" ? "pill-warn" : "pill-danger"}`}>
+                        {q.verdict}
+                      </span>
+                      <span>{q.id}: {q.title}</span>
+                    </div>
+                    <span className="mono-dim">
+                      {q.timeSpentSeconds ? `${q.timeSpentSeconds}s · ` : ""}{q.earned}/{q.total} pts
+                    </span>
+                  </summary>
+                  <div className="verdict-body">
+                    {q.checks?.map((c) => (
+                      <div key={c.id} className={`check-row ${c.passed ? "check-pass" : "check-fail"}`}>
+                        <span>{c.passed ? "✓" : "✗"}</span>
+                        <div>
+                          <strong>{c.desc}</strong> ({c.earned}/{c.points} pts) — {c.message}
+                          {c.why && <div className="muted" style={{ fontSize: "0.78rem" }}>{c.why}</div>}
+                        </div>
+                      </div>
+                    ))}
+                    {q.options && (
+                      <div style={{ fontSize: "0.84rem" }}>
+                        {q.options.map((opt, idx) => {
+                          const isCorrect = q.correct?.includes(idx);
+                          const isSel = q.selected?.includes(idx);
+                          return (
+                            <div key={idx} style={{ color: isCorrect ? "var(--success)" : isSel ? "var(--danger)" : "var(--text-secondary)", margin: "0.2rem 0" }}>
+                              {isCorrect ? "✓" : isSel ? "✗" : "·"} {opt}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {q.solution && (
+                      <div className="callout">
+                        <strong style={{ fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Solution</strong>
+                        <Markdown content={q.solution} />
+                      </div>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </section>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // IDLE SHELL: EXAMS / MODE / PROGRESS
+  const passedTracks = banks.filter((b) => bestByBank[b.id]?.passed).length;
+
+  return (
+    <div className="app-shell">
+      <header className="navbar">
+        <div className="navbar-left">
+          <button className="brand-btn" onClick={() => setScreen("exams")}>
+            <span className="brand-mark">KF</span>
+            <span>kube-forge</span>
+          </button>
+          <nav className="nav-links">
+            <button className={`nav-link ${screen === "exams" || screen === "mode" ? "active" : ""}`} onClick={() => setScreen("exams")}>
+              Exams
+            </button>
+            <button className={`nav-link ${screen === "progress" ? "active" : ""}`} onClick={() => setScreen("progress")}>
+              Progress
+            </button>
+          </nav>
+        </div>
+        <div className="navbar-right">
+          <span className="pill pill-blue">k3s lite + xterm.js</span>
+          <span className="pill pill-green">answer-key isolated</span>
+          <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title={`Theme: ${theme}`}>
+            {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
+          </button>
+        </div>
+      </header>
+
+      {error && <div className="callout callout-danger" style={{ borderRadius: 0 }}>{error}</div>}
+
+      {screen === "exams" && (
+        <main className="page">
+          <div className="page-head">
+            <div>
+              <h1>Exams</h1>
+              <p className="page-lead">
+                Timed Kubernetes practice built on lightweight <code>k3s</code>, browser-native <code>xterm.js</code>,
+                seeded randomized tasks, Gateway API, and true answer-key isolation.
+              </p>
+              {sysInfo && (
+                <div className="row" style={{ marginTop: "0.75rem" }}>
+                  <span className="pill pill-blue">{sysInfo.totalQuestions} original questions</span>
+                  <span className="pill">
+                    Host RAM: {(sysInfo.hostRamMB / 1024).toFixed(1)} GB · {sysInfo.cpus} CPUs ({sysInfo.arch})
+                  </span>
+                  {sysInfo.orbstackLimitMB > 0 && (
+                    <span className="pill pill-green">
+                      OrbStack cap: {(sysInfo.orbstackLimitMB / 1024).toFixed(1)} GB dynamic
+                    </span>
+                  )}
+                  <span className="pill pill-teal">
+                    Server RAM: {sysInfo.processAllocMB.toFixed(1)} MB
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="coverage">
+              <div className="coverage-head">
+                <span className="coverage-label">Track coverage</span>
+                <span className="coverage-value">{passedTracks} of {banks.length} passed</span>
+              </div>
+              <div className="coverage-bar">
+                {banks.map((b) => {
+                  const st = bestByBank[b.id];
+                  return <span key={b.id} className={`coverage-seg ${st?.passed ? "passed" : st?.count ? "attempted" : ""}`} />;
+                })}
+              </div>
+            </div>
+          </div>
+
+          <ul className="exam-grid">
+            {banks.map((b) => {
+              const st = bestByBank[b.id];
+              return (
+                <li key={b.id}>
+                  <article className="exam-card" data-engine={b.examType}>
+                    <div className="exam-card-head">
+                      <span className="exam-avatar">{b.certification}</span>
+                      <div>
+                        <div className="exam-card-title">
+                          <h2>{b.certification}</h2>
+                          <span className={`pill ${b.examType === "mcq" ? "pill-teal" : "pill-blue"}`}>
+                            {b.examType === "mcq" ? "Multiple choice" : "Hands-on"}
+                          </span>
+                          {b.parameterized && <span className="pill pill-warn">Randomized</span>}
+                        </div>
+                        <p className="exam-subtitle">{CERT_NAMES[b.certification] || b.title}</p>
+                      </div>
+                    </div>
+
+                    <dl className="exam-stats">
+                      <div>
+                        <dt>Duration</dt>
+                        <dd>{fmtDuration(b.durationSeconds)}</dd>
+                      </div>
+                      <div>
+                        <dt>{b.examType === "mcq" ? "Questions" : "Tasks"}</dt>
+                        <dd>{b.examLength}</dd>
+                      </div>
+                      <div>
+                        <dt>Passing</dt>
+                        <dd>{b.passingScore}%</dd>
+                      </div>
+                    </dl>
+
+                    {st ? (
+                      <div className="exam-best">
+                        <div className="exam-best-head">
+                          <span>{st.passed ? "Best (Passed)" : `Best (${st.count} attempt${st.count > 1 ? "s" : ""})`}</span>
+                          <strong>{st.best}%</strong>
+                        </div>
+                        <div className="bar-track">
+                          <div className={`bar-fill ${st.passed ? "pass" : "warn"}`} style={{ width: `${st.best}%` }} />
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="exam-desc">{b.description}</p>
+                    )}
+
+                    <div className="exam-card-actions">
+                      <button
+                        className="btn btn-primary"
+                        onClick={() => {
+                          setSelectedBankId(b.id);
+                          setPickedDomains([]);
+                          setScreen("mode");
+                        }}
+                      >
+                        Choose {b.certification}
+                      </button>
+                      <span className="mono-dim">{b.provider === "none" ? "no cluster" : b.provider} · #{b.poolDigest}</span>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+
+          <footer className="page-footer">
+            kube-forge · Independent open-source simulator (original banks &amp; zero external Go dependencies) · Not affiliated with CNCF, The Linux Foundation, or PSI.
+          </footer>
+        </main>
+      )}
+
+      {screen === "mode" && selectedBank && (
+        <main className="page">
+          <div className="row" style={{ marginBottom: "0.75rem" }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => setScreen("exams")}>← All Exams</button>
+            <span className="muted">/</span>
+            <span className="pill pill-blue">{selectedBank.certification}</span>
+          </div>
+          <div className="page-head">
+            <div>
+              <h1>Choose a mode for {selectedBank.title}</h1>
+              <p className="page-lead">
+                Training lets you inspect hints, solutions, and run per-task checks mid-attempt.
+                Mastery and Exam lock all help and record your score to Progress.
+              </p>
+            </div>
+            <div className="row">
+              <button className="btn" onClick={() => openTips(selectedBank.id)}>Exam Tips &amp; Cheat Sheet</button>
+            </div>
+          </div>
+
+          <ul className="mode-grid">
+            <li className="mode-card">
+              <div className="mode-card-head">
+                <h2>Training</h2>
+                <span className="pill pill-green">Practice</span>
+              </div>
+              <p className="mode-clock">Untimed</p>
+              <p className="mode-blurb">Learn at your own pace with live task checks, tiered hints, and reference solutions.</p>
+              <ul className="mode-caps">
+                <li className="mode-cap on"><span className="mode-cap-icon">✓</span> Hints &amp; solutions allowed</li>
+                <li className="mode-cap on"><span className="mode-cap-icon">✓</span> Check individual tasks live</li>
+                <li className="mode-cap"><span className="mode-cap-icon">×</span> Recorded in attempt history</li>
+              </ul>
+              <button className="btn" disabled={starting} onClick={() => startSession("training")} style={{ marginTop: "auto" }}>
+                {starting ? "Starting..." : "Start Training"}
+              </button>
+            </li>
+
+            <li className="mode-card recommended">
+              <div className="mode-card-head">
+                <h2>Mastery</h2>
+                <span className="pill pill-blue">Recommended</span>
+              </div>
+              <p className="mode-clock">
+                {fmtDuration(selectedBank.masterySeconds)}
+                <span className="mode-clock-sub">half of {fmtDuration(selectedBank.durationSeconds)}</span>
+              </p>
+              <p className="mode-blurb">Build real exam speed under tighter time pressure with no hints or mid-run grading.</p>
+              <ul className="mode-caps">
+                <li className="mode-cap"><span className="mode-cap-icon">×</span> Hints &amp; solutions allowed</li>
+                <li className="mode-cap"><span className="mode-cap-icon">×</span> Check individual tasks live</li>
+                <li className="mode-cap on"><span className="mode-cap-icon">✓</span> Recorded in attempt history</li>
+              </ul>
+              <button className="btn btn-primary" disabled={starting} onClick={() => startSession("mastery")} style={{ marginTop: "auto" }}>
+                {starting ? "Starting..." : "Start Mastery"}
+              </button>
+            </li>
+
+            <li className="mode-card">
+              <div className="mode-card-head">
+                <h2>Exam</h2>
+                <span className="pill">Full dress</span>
+              </div>
+              <p className="mode-clock">{fmtDuration(selectedBank.durationSeconds)}</p>
+              <p className="mode-blurb">Full-length rehearsal at the published passing threshold ({selectedBank.passingScore}%).</p>
+              <ul className="mode-caps">
+                <li className="mode-cap"><span className="mode-cap-icon">×</span> Hints &amp; solutions allowed</li>
+                <li className="mode-cap"><span className="mode-cap-icon">×</span> Check individual tasks live</li>
+                <li className="mode-cap on"><span className="mode-cap-icon">✓</span> Recorded in attempt history</li>
+              </ul>
+              <button className="btn" disabled={starting} onClick={() => startSession("exam")} style={{ marginTop: "auto" }}>
+                {starting ? "Starting..." : "Start Exam"}
+              </button>
+            </li>
+          </ul>
+
+          <section className="draw-panel">
+            <div>
+              <h2>Configure Draw &amp; Randomization</h2>
+              <p className="muted" style={{ margin: "0.2rem 0 0", fontSize: "0.86rem" }}>
+                Narrow the attempt to specific domains, replay a previous seed, or boost weak areas from history.
+              </p>
+            </div>
+            <div className="draw-chips" role="group">
+              <button type="button" className="draw-chip" aria-pressed={pickedDomains.length === 0} onClick={() => setPickedDomains([])}>
+                All domains
+              </button>
+              {selectedBank.domains.map((d) => (
+                <button key={d} type="button" className="draw-chip" aria-pressed={pickedDomains.includes(d)} onClick={() => toggleDomain(d)}>
+                  {d}
+                </button>
+              ))}
+            </div>
+            <div className="draw-options">
+              <label className="row">
+                <span>Replay seed:</span>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="6 hex (optional)"
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                  style={{ width: 150 }}
+                />
+              </label>
+              <label className="row" style={{ cursor: "pointer" }}>
+                <input type="checkbox" checked={adaptive} onChange={(e) => setAdaptive(e.target.checked)} />
+                <span>Adaptive weak-domain boost</span>
+              </label>
+            </div>
+          </section>
+        </main>
+      )}
+
+      {screen === "progress" && (
+        <main className="page">
+          <div className="page-head">
+            <div>
+              <h1>Progress</h1>
+              <p className="page-lead">Every recorded Mastery and Exam attempt is stored locally on your machine.</p>
+            </div>
+            <div className="row">
+              <a className="btn btn-sm" href="/api/history/export" download="kube-forge-history.json">Export JSON</a>
+              <button className="btn btn-sm" onClick={() => fileInputRef.current?.click()}>Import JSON</button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={handleImportFile}
+              />
+              {history.length > 0 && (
+                <button
+                  className="btn btn-danger btn-sm"
+                  onClick={async () => {
+                    await api.clearHistory();
+                    await refresh();
+                  }}
+                >
+                  Clear History
+                </button>
+              )}
+            </div>
+          </div>
+
+          {importMsg && (
+            <div className="callout callout-success" style={{ marginBottom: "1rem" }}>
+              {importMsg}
+            </div>
+          )}
+
+          <div className="score-grid">
+            <section className="panel">
+              <h2>Weakest Domains</h2>
+              {weakestDomains.length === 0 ? (
+                <p className="muted" style={{ fontSize: "0.88rem" }}>Complete a Mastery or Exam attempt to populate domain analytics.</p>
+              ) : (
+                weakestDomains.map((d) => (
+                  <div key={d.domain} className="domain-row">
+                    <div className="domain-row-head">
+                      <span>{d.domain}</span>
+                      <strong>{d.pct}%</strong>
+                    </div>
+                    <div className="bar-track">
+                      <div className={`bar-fill ${d.pct >= 75 ? "pass" : d.pct >= 50 ? "warn" : "danger"}`} style={{ width: `${d.pct}%` }} />
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section className="panel">
+              <h2>Attempt History</h2>
+              {history.length === 0 ? (
+                <p className="muted" style={{ fontSize: "0.88rem" }}>No recorded attempts yet. Start a Mastery or Exam run to track progress.</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr><th>Exam</th><th>Mode</th><th>Seed</th><th>Score</th><th>Result</th></tr>
+                  </thead>
+                  <tbody>
+                    {history.map((a) => (
+                      <tr key={a.id}>
+                        <td><strong>{a.certification}</strong> <span className="muted">({a.bankId})</span></td>
+                        <td>{a.mode}</td>
+                        <td>
+                          <code>{a.seed}</code>{" "}
+                          <button className="btn btn-ghost btn-sm" style={{ padding: "0.1rem 0.35rem", fontSize: "0.72rem" }} onClick={() => replaySeed(a.bankId, a.seed)}>
+                            Replay
+                          </button>
+                        </td>
+                        <td>{a.percent}%</td>
+                        <td><span className={`pill ${a.passed ? "pill-green" : "pill-danger"}`}>{a.passed ? "PASS" : "FAIL"}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </div>
+        </main>
+      )}
+      {tipsOpen && (
+        <div className="dialog-backdrop" onClick={() => setTipsOpen(false)}>
+          <div className="dialog" role="dialog" style={{ maxWidth: 680, maxHeight: "82vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+            <div className="row">
+              <h2 style={{ margin: 0 }}>Exam Cheat Sheet &amp; Tips</h2>
+              <span className="spacer" />
+              <button className="btn btn-sm" onClick={() => setTipsOpen(false)}>Close</button>
+            </div>
+            <Markdown content={tipsMd} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

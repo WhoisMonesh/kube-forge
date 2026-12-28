@@ -1,0 +1,34 @@
+# Optional multi-node kind + classic desktop profile (for machines with 12-16 GB RAM).
+# Use: ./kf up --profile full
+name: kube-forge-full
+services:
+  kind-host:
+    image: docker:29-dind
+    privileged: true
+    volumes:
+      - dind-data:/var/lib/docker
+    networks: [examnet]
+
+  kf-server:
+    build:
+      context: ../..
+      dockerfile: deploy/server/Dockerfile
+    environment:
+      KF_LISTEN: "0.0.0.0:8090"
+      KF_PROFILE: "full"
+      KF_GRADE_WORKERS: "8"
+      KF_BANKS_DIR: "/app/banks"
+      KF_STATIC_DIR: "/app/web/dist"
+    volumes:
+      - ../../banks:/app/banks:ro
+      - ../../web/dist:/app/web/dist:ro
+    ports:
+      - "127.0.0.1:8090:8090"
+    networks: [examnet]
+
+volumes:
+  dind-data: {}
+
+networks:
+  examnet:
+    driver: bridge

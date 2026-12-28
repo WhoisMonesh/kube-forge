@@ -1,0 +1,10 @@
+[
+  {
+    "id": "file-ok",
+    "desc": "Report file written",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "{{.outFile}}",
+    "contains": "\n"
+  }
+]

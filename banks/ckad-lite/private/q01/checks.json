@@ -1,0 +1,12 @@
+[
+  {
+    "id": "cm",
+    "desc": "ConfigMap key matches",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.configmap}}",
+    "jsonpath": "{.data.{{.envKey}}}",
+    "equals": "{{.envVal}}"
+  }
+]

@@ -1,0 +1,109 @@
+<p align="center">
+  <img src="assets/banner.png" alt="kube-forge — Kubernetes Certification Simulator" width="100%" />
+</p>
+
+<h1 align="center">kube-forge</h1>
+
+<p align="center">
+  An independent, greenfield Kubernetes certification simulator built for fast local execution (including 8 GB laptops), anti-memorization parameterized exams, true answer-key separation, and declarative parallel grading.
+</p>
+
+<p align="center">
+  <img alt="Go stdlib" src="https://img.shields.io/badge/Go-zero%20external%20deps-00ADD8?style=flat-square&logo=go&logoColor=white" />
+  <img alt="Questions" src="https://img.shields.io/badge/questions-124%20original-10b981?style=flat-square" />
+  <img alt="Tracks" src="https://img.shields.io/badge/tracks-CKA%20%7C%20CKAD%20%7C%20CKS%20%7C%20KCNA%20%7C%20KCSA-3b82f6?style=flat-square" />
+  <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-slate?style=flat-square" />
+</p>
+
+## Highlights
+
+- **5 original exam banks (124 questions):** `cka-lite` (16), `ckad-lite` (16), `cks-lab` (12), `kcna-original` (40 MCQs), and `kcsa-original` (40 MCQs), every bank with domain weights summing to 100% and a built-in exam cheat sheet (`tips.md`).
+- **Full desktop & terminal UX:** Built-in `xterm.js` PTY terminal with resize support, live **`Cluster`** overview tab (non-system Pods, Services, Warning Events), and containerized **XFCE4 + Xvnc + noVNC + Firefox ESR** desktop locked behind `kf-proxy`.
+- **Internal docs opener (`kf-opener`):** Every single hands-on question includes official `docs[]` links that open straight inside VNC Firefox — blocked domains (`discuss.kubernetes.io`, `slack.k8s.io`, `kubernetes.io/blog/*`, `stackoverflow.com`) are enforced by `kf-proxy`.
+- **Seeded anti-memorization tasks:** Deterministic 6-hex-char seed rendering (`{{.namespace}}`, `{{.app}}`, `{{.replicas}}`, etc.) with replayable seeds and adaptive weak-domain boosting.
+- **Clean per-session & per-task resets:** Automatic wipe of stale non-system namespaces on session start/reset/delete, plus Training-mode **`Reset Task`** (`POST /api/questions/{id}/reset`).
+- **Exam fidelity:** Untimed **Training**, half-time **Mastery**, and full-length **Exam** modes with 5-minute warning, auto-submit/grade at `0:00`, flag-for-review, local scratchpad notes, keyboard shortcuts (`[`, `]`, `f`, `t`, `?`), and **Export / Import JSON** progress history.
+
+## What's different from traditional simulators
+
+| Capability | Classic approach | `kube-forge` |
+|---|---|---|
+| **Runtime footprint** | DinD + 2–5 `kind` nodes + desktop (9–16 GB RAM) | **Lite-first:** `k3s` + browser `xterm.js` PTY + optional `noVNC` desktop (~1–3 GB RAM). Optional `full` profile (`kind`). |
+| **Questions** | Static names & namespaces per question | **Seeded parameterized templates** (`{{.namespace}}`, `{{.app}}`, `{{.replicas}}`, `{{.port}}`, etc.) — deterministic from a 6-hex-char seed. |
+| **Answer-key boundary** | Single `/banks` mount (solutions readable inside candidate shell) | **Split layout:** `runtime/` (`setup.sh` + public fixtures only) vs. `private/` (`solution.md`, `hints.md`, `checks.json`) — `private/` is never mounted in candidate containers. |
+| **Grading engine** | Serial Bash scripts over SSH | **Parallel worker-pool grader** supporting **declarative typed assertions** (`checks.json`) with partial credit + Bash fallback. |
+| **Ingress / Routing** | Retired `ingress-nginx` | **Gateway API** (`GatewayClass`, `Gateway`, `HTTPRoute`). |
+| **Security tracks** | CKA/CKAD/KCNA only | Original **CKA, CKAD, CKS, KCNA, and KCSA** banks including PSA, audit policies, Falco, Trivy, seccomp/AppArmor labs. |
+| **Docs proxy** | Suffix allowlist only (leaks `discuss.kubernetes.io`) | **Allow + deny-override rules** (subdomain & path prefix blocks) via `kf-proxy`. |
+| **Go dependencies** | Heavy dependency trees | **Zero external Go dependencies** — compiles offline in ~1 second. |
+
+## Quickstart
+
+### 1. Validate banks, run tests & local dev server
+
+```bash
+./kf validate           # verifies all 5 banks (124 questions), weights, tips, docs[]
+./kf test               # runs Go unit tests
+./kf dev                # starts backend API locally (works without Docker for MCQs/validation)
+```
+
+Or build the binaries directly:
+
+```bash
+./kf build
+./bin/kf-server
+```
+
+Open http://localhost:8090.
+
+### 2. Run with a real cluster (`k3s` + Desktop + Docs Proxy)
+
+```bash
+./kf doctor
+./kf up                 # lite profile (k3s + Gateway API + xterm.js + noVNC Firefox)
+./kf up --profile full  # full profile (kind multi-node + optional noVNC desktop)
+./kf down
+```
+
+### 3. Build the React + xterm.js UI
+
+```bash
+cd web && npm install && npm run build
+```
+
+## Repo layout
+
+```text
+kube-forge/
+├── assets/
+│   └── banner.png     # Repository README banner
+├── cmd/
+│   ├── kf-server/     # HTTP API, session engine, parallel grader, WebSocket PTY, UI server
+│   ├── kf-proxy/      # Allow + deny-override HTTP/HTTPS CONNECT documentation proxy
+│   └── kf-opener/     # Internal Firefox ESR tab opener for noVNC desktop
+├── internal/
+│   ├── bank/          # Bank loader, runtime/ vs private/ split, parameterized template renderer
+│   ├── draw/          # Keyed SHA-256 deterministic stratified + adaptive weak-domain sampler
+│   ├── grader/        # Parallel worker pool + declarative K8s/HTTP/security assertions + script adapter
+│   ├── session/       # State machine, mode gates, countdown clock, focus tracker
+│   ├── history/       # Durable attempt ledger + domain rollups + JSON export/import
+│   ├── docsproxy/     # Allowlist + deny-override rule matcher + HTTP/CONNECT server
+│   ├── terminal/      # Pure-Go RFC 6455 WebSocket + interactive PTY bridge (xterm.js + TIOCSWINSZ)
+│   └── server/        # HTTP routes, origin/CSRF guard, lab overview/reset, desktop proxy
+├── banks/             # 100% original question banks (cka-lite, ckad-lite, cks-lab, kcna-original, kcsa-original)
+├── deploy/
+│   ├── k3s/           # Lite k3s compose profile + Gateway API manifest
+│   ├── desktop/       # XFCE4 + Xvnc + noVNC + Firefox ESR image & policies
+│   ├── proxy/         # kf-proxy container image
+│   ├── server/        # kf-server container image (17 CLI tools incl. kubectl, helm, yq, etcdutl, trivy)
+│   ├── full/          # Optional multi-node kind + noVNC compose profile
+│   └── cks/           # CKS security configs (audit policy, Falco rules)
+├── web/               # React + TypeScript + Vite + xterm.js SPA
+└── kf                 # CLI launcher (doctor, validate, test, build, dev, up, down)
+```
+
+## License & Trademarks
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+All code and question banks in `kube-forge` are written from scratch as an independent open-source project. Not affiliated with CNCF, The Linux Foundation, or PSI. Kubernetes, CKA, CKAD, CKS, KCNA, and KCSA are trademarks of The Linux Foundation.

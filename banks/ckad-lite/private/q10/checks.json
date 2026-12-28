@@ -1,0 +1,12 @@
+[
+  {
+    "id": "no-auto",
+    "desc": "Token automount disabled",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}",
+    "jsonpath": "{.automountServiceAccountToken}",
+    "equals": "false"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sidecar",
+    "desc": "initContainer uses restartPolicy Always",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.initContainers[0].restartPolicy}",
+    "equals": "Always"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "w",
+    "desc": "warn=restricted label",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.pod-security\\.kubernetes\\.io/warn}",
+    "equals": "restricted"
+  },
+  {
+    "id": "a",
+    "desc": "audit=restricted label",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.pod-security\\.kubernetes\\.io/audit}",
+    "equals": "restricted"
+  }
+]

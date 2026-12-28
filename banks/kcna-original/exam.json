@@ -1,0 +1,707 @@
+{
+  "id": "kcna-original",
+  "title": "KCNA Practice Exam (40 Original Qs)",
+  "certification": "KCNA",
+  "description": "40 original multiple-choice questions covering Kubernetes Fundamentals, Container Orchestration, Cloud Native Architecture, Application Delivery, and Observability.",
+  "examType": "mcq",
+  "duration": "60m",
+  "masteryDuration": "30m",
+  "passingScore": 75,
+  "examLength": 40,
+  "domainWeights": {
+    "Kubernetes Fundamentals": 40,
+    "Container Orchestration": 25,
+    "Cloud Native Architecture": 15,
+    "Cloud Native Application Delivery": 10,
+    "Cloud Native Observability": 10
+  },
+  "environment": {
+    "provider": "none",
+    "nodes": 0
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "title": "Control Plane State Store",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "kube-scheduler",
+        "etcd",
+        "kube-proxy",
+        "containerd"
+      ],
+      "correct": [
+        1
+      ],
+      "multi": false
+    },
+    {
+      "id": "q02",
+      "title": "Scheduler Responsibility",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Scales Deployments directly",
+        "Assigns unscheduled Pods to suitable Nodes",
+        "Executes liveness probes",
+        "Pulls images from registries"
+      ],
+      "correct": [
+        1
+      ],
+      "multi": false
+    },
+    {
+      "id": "q03",
+      "title": "Core Observability Pillars",
+      "domain": "Cloud Native Observability",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Logs",
+        "Metrics",
+        "Distributed Traces",
+        "Dockerfiles"
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ],
+      "multi": true
+    },
+    {
+      "id": "q04",
+      "title": "ConfigMap Purpose",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Store non-sensitive config decoupled from images",
+        "Encrypt Secrets at rest",
+        "Provide VM isolation",
+        "Allocate public load balancers"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q05",
+      "title": "Default Service Type",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "NodePort",
+        "LoadBalancer",
+        "ClusterIP",
+        "ExternalName"
+      ],
+      "correct": [
+        2
+      ],
+      "multi": false
+    },
+    {
+      "id": "q06",
+      "title": "OCI Runtime Specification",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Container image & runtime standard",
+        "DNS resolver spec",
+        "GitOps protocol",
+        "Service mesh API"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q07",
+      "title": "DaemonSet Use Case",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Run one Pod per (or matching) Node",
+        "Run a one-shot batch task",
+        "Expose HTTP traffic externally",
+        "Store persistent volumes"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q08",
+      "title": "StatefulSet Guarantees",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Random pod names",
+        "Stable network identity & ordered scaling",
+        "Runs only on control plane",
+        "Disables PVCs"
+      ],
+      "correct": [
+        1
+      ],
+      "multi": false
+    },
+    {
+      "id": "q09",
+      "title": "Kubernetes API Gateway",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "kube-apiserver",
+        "kube-proxy",
+        "coredns",
+        "pause"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q10",
+      "title": "Kubelet Role",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Node agent ensuring containers in Pods are running",
+        "Global cluster database",
+        "Ingress TLS terminator",
+        "Helm chart repo"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q11",
+      "title": "CRI Meaning",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Container Runtime Interface",
+        "Cluster Routing Index",
+        "Cloud Resource Identifier",
+        "Control Plane Registry"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q12",
+      "title": "CNI Responsibility",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Pod-to-Pod networking and IP allocation",
+        "Block storage snapshots",
+        "User authentication",
+        "Metric scraping"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q13",
+      "title": "CSI Purpose",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Container Storage Interface for volume drivers",
+        "Cluster Security Inspector",
+        "Continuous Sync Integration",
+        "Container Shell Interface"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q14",
+      "title": "Declarative vs Imperative",
+      "domain": "Cloud Native Application Delivery",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "GitOps prefers declarative manifests in version control",
+        "Declarative requires manual SSH edits",
+        "Imperative tracks drift automatically",
+        "GitOps replaces container runtimes"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q15",
+      "title": "Prometheus Scrape Model",
+      "domain": "Cloud Native Observability",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Pulls `/metrics` HTTP endpoints on an interval",
+        "Replaces etcd",
+        "Only accepts syslog UDP",
+        "Only works on bare metal"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q16",
+      "title": "OpenTelemetry Role",
+      "domain": "Cloud Native Observability",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Vendor-neutral API/SDK/collector for traces, metrics, logs",
+        "Container builder",
+        "Kubernetes CNI",
+        "Policy engine"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q17",
+      "title": "Gateway API vs Ingress",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Gateway API is role-oriented and supports L4/L7 routing natively",
+        "Gateway API only supports HTTP/1.0",
+        "Ingress replaced Gateway API",
+        "Neither supports TLS"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q18",
+      "title": "Horizontal vs Vertical Scaling",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "HPA adjusts Pod replica count",
+        "VPA scales container CPU/memory requests",
+        "Both require rebuilding images",
+        "HPA deletes Nodes automatically"
+      ],
+      "correct": [
+        0,
+        1
+      ],
+      "multi": true
+    },
+    {
+      "id": "q19",
+      "title": "Namespace Scope",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Logical resource grouping and RBAC/quota boundary",
+        "Hard Linux VM boundary",
+        "Physical rack partition",
+        "Separate etcd cluster"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q20",
+      "title": "InitContainer Behavior",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Run sequentially to completion before app containers start",
+        "Run forever alongside main container by default",
+        "Skip image pulls",
+        "Bypass Pod scheduling"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q21",
+      "title": "Liveness vs Readiness Probe",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Liveness restarts stuck containers; Readiness removes Pod from Service endpoints",
+        "Readiness deletes the Deployment",
+        "Liveness edits ConfigMaps",
+        "They behave identically"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q22",
+      "title": "ReplicaSet Function",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Maintains a specified number of identical Pod replicas",
+        "Schedules CronJobs",
+        "Manages TLS certificates",
+        "Provides LoadBalancer IPs"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q23",
+      "title": "Kube-proxy Function",
+      "domain": "Container Orchestration",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Implements Service virtual IP forwarding rules on nodes",
+        "Stores container logs",
+        "Issues x509 CSRs",
+        "Schedules pods"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q24",
+      "title": "CoreDNS Role",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "In-cluster DNS service discovery for Services and Pods",
+        "Container registry",
+        "Secret manager",
+        "API rate limiter"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q25",
+      "title": "Taints and Tolerations",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Taints repel Pods; tolerations permit scheduling onto tainted Nodes",
+        "Taints encrypt traffic",
+        "Tolerations increase CPU limits",
+        "Only apply to Services"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q26",
+      "title": "Job vs CronJob",
+      "domain": "Kubernetes Fundamentals",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Job runs to completion once; CronJob schedules Jobs on a cron expression",
+        "CronJob runs only on Windows",
+        "Job never restarts failed pods",
+        "Identical objects"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q27",
+      "title": "Helm Chart Definition",
+      "domain": "Cloud Native Application Delivery",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Packaged versioned collection of templated Kubernetes manifests",
+        "Container image format",
+        "Linux kernel module",
+        "Network firewall"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q28",
+      "title": "Kustomize Advantage",
+      "domain": "Cloud Native Application Delivery",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Template-free base + overlay patching built into kubectl",
+        "Replaces containerd",
+        "Runs eBPF programs",
+        "Compiles Go binaries"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q29",
+      "title": "CNCF Graduated Mesh",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Istio",
+        "Linkerd",
+        "Both Istio and Linkerd",
+        "Docker Swarm"
+      ],
+      "correct": [
+        2
+      ],
+      "multi": false
+    },
+    {
+      "id": "q30",
+      "title": "12-Factor App Config",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Store config in environment variables or external config stores",
+        "Hardcode secrets in Git",
+        "Compile separate images per env",
+        "Store logs only on root disk"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q31",
+      "title": "Immutable Infrastructure",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Replace changed instances/containers rather than patching live ones",
+        "SSH into prod daily",
+        "Disable version control",
+        "Share mutable host disks"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q32",
+      "title": "FinOps Principle",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Shared accountability and visibility into cloud spend",
+        "Always over-provision 10x",
+        "Turn off monitoring",
+        "Ignore right-sizing"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q33",
+      "title": "SLI vs SLO vs SLA",
+      "domain": "Cloud Native Observability",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "SLI=metric, SLO=target, SLA=contractual agreement",
+        "All three mean the same",
+        "SLO is always 100%",
+        "SLI is a legal contract"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q34",
+      "title": "Error Budget Concept",
+      "domain": "Cloud Native Observability",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Allowed unreliability (100% - SLO) balancing velocity vs stability",
+        "Cloud dollar budget",
+        "Container memory cap",
+        "DNS TTL"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q35",
+      "title": "Canary Deployment",
+      "domain": "Cloud Native Application Delivery",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Gradually shift small percentage of traffic to new version",
+        "Replace all pods at once with downtime",
+        "Stop traffic permanently",
+        "Delete database schema"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q36",
+      "title": "Blue-Green Deployment",
+      "domain": "Cloud Native Application Delivery",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Run two identical environments and switch traffic atomically",
+        "Deploy only at midnight",
+        "Never rollback",
+        "Run without Services"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q37",
+      "title": "Sidecar Pattern",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Helper container extending main container in the same Pod",
+        "Separate physical server",
+        "External SaaS vendor",
+        "Ingress annotation"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q38",
+      "title": "Serverless / Knative",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Scale-to-zero event-driven workloads on Kubernetes",
+        "Only supports bare metal",
+        "Removes HTTP APIs",
+        "Replaces etcd"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q39",
+      "title": "Autoscaling Cluster Nodes",
+      "domain": "Cloud Native Architecture",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Cluster Autoscaler / Karpenter",
+        "CoreDNS",
+        "ConfigMap",
+        "kube-flannel"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    },
+    {
+      "id": "q40",
+      "title": "Open Container Logging",
+      "domain": "Cloud Native Observability",
+      "weight": 1,
+      "targetSeconds": 75,
+      "options": [
+        "Write structured logs to stdout/stderr",
+        "Email admins every log line",
+        "Save logs inside image layers",
+        "Disable log rotation"
+      ],
+      "correct": [
+        0
+      ],
+      "multi": false
+    }
+  ]
+}

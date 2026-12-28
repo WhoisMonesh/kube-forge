@@ -1,0 +1,26 @@
+[
+  {
+    "id": "rn",
+    "desc": "Defines rule name",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.rulePath}}",
+    "contains": "rule: Detect Shell"
+  },
+  {
+    "id": "cd",
+    "desc": "Uses spawned_process",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.rulePath}}",
+    "contains": "spawned_process"
+  },
+  {
+    "id": "pr",
+    "desc": "Uses WARNING priority",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.rulePath}}",
+    "contains": "priority: WARNING"
+  }
+]

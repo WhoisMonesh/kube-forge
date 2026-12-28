@@ -1,0 +1,19 @@
+[
+  {
+    "id": "cr",
+    "desc": "ClusterRole exists",
+    "kind": "k8s_exists",
+    "points": 2,
+    "resource": "clusterrole/{{.crole}}"
+  },
+  {
+    "id": "can-nodes",
+    "desc": "SA can list nodes",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "verb": "list",
+    "resource": "nodes",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  }
+]

@@ -1,0 +1,570 @@
+{
+  "id": "ckad-lite",
+  "title": "CKAD Full Lab (Parameterized)",
+  "certification": "CKAD",
+  "description": "16 original parameterized CKAD tasks covering ConfigMaps, Secrets, Probes, Jobs/CronJobs, Init/Sidecar containers, Gateway API, SecurityContext, and NetworkPolicies.",
+  "examType": "hands-on",
+  "duration": "120m",
+  "masteryDuration": "60m",
+  "passingScore": 66,
+  "kubernetesVersion": "1.34",
+  "examLength": 16,
+  "domainWeights": {
+    "Application Design and Build": 20,
+    "Application Deployment": 20,
+    "Application Observability and Maintenance": 15,
+    "Application Environment, Configuration and Security": 25,
+    "Services and Networking": 20
+  },
+  "environment": {
+    "provider": "k3s",
+    "nodes": 1,
+    "addons": [
+      "gateway-api"
+    ],
+    "allowedDomains": [
+      "kubernetes.io",
+      "gateway-api.sigs.k8s.io"
+    ],
+    "deniedDomains": [
+      "discuss.kubernetes.io"
+    ]
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "title": "Inject ConfigMap Key",
+      "domain": "Application Environment, Configuration and Security",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "dev-env",
+            "cfg-ns",
+            "team-blue"
+          ]
+        },
+        "configmap": {
+          "type": "slug",
+          "prefix": "app-cfg"
+        },
+        "envKey": {
+          "type": "choice",
+          "choices": [
+            "LOG_LEVEL",
+            "APP_MODE",
+            "CACHE_TIER"
+          ]
+        },
+        "envVal": {
+          "type": "choice",
+          "choices": [
+            "warn",
+            "strict",
+            "fast"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "title": "Publish App with Gateway HTTPRoute",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "shop-ui",
+            "portal-gw",
+            "demo-net"
+          ]
+        },
+        "service": {
+          "type": "choice",
+          "choices": [
+            "frontend-svc",
+            "status-svc"
+          ]
+        },
+        "routeName": {
+          "type": "slug",
+          "prefix": "http"
+        }
+      },
+      "docs": [
+        {
+          "label": "Gateway API HTTPRoute",
+          "url": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/"
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "title": "Create Opaque Secret",
+      "domain": "Application Environment, Configuration and Security",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sec-dev",
+            "api-ns"
+          ]
+        },
+        "secret": {
+          "type": "slug",
+          "prefix": "db-creds"
+        },
+        "key": {
+          "type": "choice",
+          "choices": [
+            "DB_USER",
+            "API_KEY"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Secrets",
+          "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "title": "HTTP Liveness Probe Pod",
+      "domain": "Application Observability and Maintenance",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "probe-ns",
+            "health-lab"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "probe-pod"
+        },
+        "path": {
+          "type": "choice",
+          "choices": [
+            "/healthz",
+            "/live",
+            "/ready"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Liveness & Readiness Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "title": "Readiness Probe Delay",
+      "domain": "Application Observability and Maintenance",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "obs-ns",
+            "app-obs"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "ready-pod"
+        },
+        "delay": {
+          "type": "int",
+          "min": 5,
+          "max": 20
+        }
+      },
+      "docs": [
+        {
+          "label": "Readiness Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "title": "Batch Job with Completions",
+      "domain": "Application Design and Build",
+      "difficulty": "core",
+      "weight": 6,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "jobs-ns",
+            "batch-dev"
+          ]
+        },
+        "job": {
+          "type": "slug",
+          "prefix": "calc-job"
+        },
+        "completions": {
+          "type": "int",
+          "min": 2,
+          "max": 5
+        }
+      },
+      "docs": [
+        {
+          "label": "Jobs",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "title": "Scheduled CronJob",
+      "domain": "Application Design and Build",
+      "difficulty": "core",
+      "weight": 6,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cron-ns",
+            "sched-lab"
+          ]
+        },
+        "cron": {
+          "type": "slug",
+          "prefix": "nightly"
+        },
+        "schedule": {
+          "type": "choice",
+          "choices": [
+            "0 * * * *",
+            "*/15 * * * *",
+            "0 2 * * *"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "CronJobs",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/"
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "title": "InitContainer Boot Gate",
+      "domain": "Application Design and Build",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "init-ns",
+            "multi-lab"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "init-app"
+        },
+        "initName": {
+          "type": "choice",
+          "choices": [
+            "wait-db",
+            "seed-cfg",
+            "check-dns"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Init Containers",
+          "url": "https://kubernetes.io/docs/concepts/workloads/pods/init-containers/"
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "title": "Native Sidecar Container",
+      "domain": "Application Design and Build",
+      "difficulty": "deep",
+      "weight": 7,
+      "targetSeconds": 480,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sidecar-ns",
+            "log-lab"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "shipper"
+        }
+      },
+      "docs": [
+        {
+          "label": "Sidecar Containers",
+          "url": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/"
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "title": "Disable ServiceAccount Token Automount",
+      "domain": "Application Environment, Configuration and Security",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sa-sec",
+            "hard-dev"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "no-tok"
+        }
+      },
+      "docs": [
+        {
+          "label": "Service Accounts",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "title": "Container Resource Requests & Limits",
+      "domain": "Application Environment, Configuration and Security",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "res-ns",
+            "quota-dev"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "sized-pod"
+        },
+        "memLim": {
+          "type": "choice",
+          "choices": [
+            "128Mi",
+            "256Mi",
+            "512Mi"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Resource Management",
+          "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "title": "RollingUpdate Strategy Tuning",
+      "domain": "Application Deployment",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "roll-ns",
+            "deploy-dev"
+          ]
+        },
+        "deploy": {
+          "type": "slug",
+          "prefix": "web-roll"
+        },
+        "maxUnavail": {
+          "type": "choice",
+          "choices": [
+            "0",
+            "1",
+            "25%"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments Strategy",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "title": "Pod Labels & Tier Tagging",
+      "domain": "Application Deployment",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "lbl-ns",
+            "org-dev"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "tier-pod"
+        },
+        "tier": {
+          "type": "choice",
+          "choices": [
+            "frontend",
+            "backend",
+            "cache"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Labels and Selectors",
+          "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/"
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "title": "Pod SecurityContext Non-Root",
+      "domain": "Application Environment, Configuration and Security",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sc-dev",
+            "nonroot-ns"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "nr-pod"
+        },
+        "uid": {
+          "type": "int",
+          "min": 1000,
+          "max": 2000
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "title": "Headless Service for Stateful Discovery",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 6,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "headless-ns",
+            "sts-dev"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "db-hl"
+        }
+      },
+      "docs": [
+        {
+          "label": "Headless Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "title": "NetworkPolicy Allowing Specific Pod Label",
+      "domain": "Services and Networking",
+      "difficulty": "deep",
+      "weight": 7,
+      "targetSeconds": 480,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "net-allow",
+            "micro-ns"
+          ]
+        },
+        "policy": {
+          "type": "slug",
+          "prefix": "allow-web"
+        },
+        "role": {
+          "type": "choice",
+          "choices": [
+            "frontend",
+            "gateway",
+            "client"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    }
+  ]
+}
