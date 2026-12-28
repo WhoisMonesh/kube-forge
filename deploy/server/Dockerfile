@@ -1,4 +1,10 @@
 FROM node:20-alpine AS ui-build
+ARG HTTP_PROXY=""
+ARG HTTPS_PROXY=""
+ARG NO_PROXY=""
+ARG http_proxy=""
+ARG https_proxy=""
+ARG no_proxy=""
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -6,6 +12,12 @@ COPY web/ ./
 RUN npm run build
 
 FROM golang:1.26-alpine AS build
+ARG HTTP_PROXY=""
+ARG HTTPS_PROXY=""
+ARG NO_PROXY=""
+ARG http_proxy=""
+ARG https_proxy=""
+ARG no_proxy=""
 WORKDIR /src
 COPY go.mod ./
 COPY cmd/kf-server ./cmd/kf-server
@@ -14,6 +26,13 @@ RUN CGO_ENABLED=0 go build -o /kf-server ./cmd/kf-server
 
 FROM debian:13-slim
 ENV DEBIAN_FRONTEND=noninteractive
+ARG HTTP_PROXY=""
+ARG HTTPS_PROXY=""
+ARG NO_PROXY=""
+ARG http_proxy=""
+ARG https_proxy=""
+ARG no_proxy=""
+ARG KF_CURL_INSECURE=0
 ARG KUBECTL_VERSION=v1.34.1
 ARG HELM_VERSION=v3.18.4
 ARG YQ_VERSION=v4.45.1
@@ -25,9 +44,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       procps dnsutils iputils-ping netcat-openbsd git tar gzip \
     && rm -rf /var/lib/apt/lists/*
 
-# Full CKA / CKAD / CKS CLI toolset (resilient retries for flaky networks)
+# Trust any optional corporate/VPN CA certificates placed in deploy/certs/
+COPY deploy/certs/ /tmp/kf-extra-certs/
+RUN find /tmp/kf-extra-certs -type f \( -name '*.crt' -o -name '*.pem' \) -exec sh -c \
+      'cp "$1" "/usr/local/share/ca-certificates/$(basename "${1%.pem}").crt"' _ {} \; \
+    && update-ca-certificates \
+    && rm -rf /tmp/kf-extra-certs
+
+# Full CKA / CKAD / CKS CLI toolset (resilient retries; respects proxy env, optional CA certs, and explicit KF_CURL_INSECURE=1)
 RUN ARCH=$(dpkg --print-architecture) \
-    && CURL="curl -4 -fsSL --connect-timeout 10 --retry 10 --retry-all-errors --retry-delay 2" \
+    && INSEC="" \
+    && if [ "$KF_CURL_INSECURE" = "1" ]; then INSEC="-k"; fi \
+    && CURL="curl $INSEC -fsSL --connect-timeout 15 --retry 10 --retry-all-errors --retry-delay 2" \
     && $CURL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" \
     && $CURL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" | tar xz -C /tmp \
     && mv /tmp/linux-${ARCH}/helm /usr/local/bin/helm \
@@ -39,9 +67,11 @@ RUN ARCH=$(dpkg --print-architecture) \
 
 # Trivy (arm64 -> ARM64, amd64 -> 64bit)
 RUN ARCH=$(dpkg --print-architecture) \
+    && INSEC="" \
+    && if [ "$KF_CURL_INSECURE" = "1" ]; then INSEC="-k"; fi \
     && TVER=v0.77.0 \
     && case "$ARCH" in amd64) TARCH=64bit ;; arm64) TARCH=ARM64 ;; esac \
-    && curl -4 -fsSL --connect-timeout 10 --retry 10 --retry-all-errors --retry-delay 2 \
+    && curl $INSEC -fsSL --connect-timeout 15 --retry 10 --retry-all-errors --retry-delay 2 \
        "https://github.com/aquasecurity/trivy/releases/download/${TVER}/trivy_${TVER#v}_Linux-${TARCH}.tar.gz" \
        | tar xz -C /usr/local/bin trivy \
     && chmod +x /usr/local/bin/trivy

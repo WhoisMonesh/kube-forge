@@ -90,6 +90,18 @@ case "$cmd" in
       exec bash "$SCRIPT_DIR/deploy/apple/up.sh"
     fi
     ensure_docker
+    if [ -n "${KF_EXTRA_CA_CERT:-}" ]; then
+      if [ ! -f "$KF_EXTRA_CA_CERT" ]; then
+        echo "Error: KF_EXTRA_CA_CERT file not found: $KF_EXTRA_CA_CERT" >&2
+        exit 1
+      fi
+      mkdir -p deploy/certs
+      cp "$KF_EXTRA_CA_CERT" deploy/certs/corp-ca.crt
+      echo "Copied corporate/VPN CA cert into deploy/certs/corp-ca.crt"
+    fi
+    if [ "${KF_CURL_INSECURE:-0}" = "1" ]; then
+      echo "WARNING: KF_CURL_INSECURE=1 — TLS verification disabled for Docker build downloads." >&2
+    fi
     if [ "$profile" = "full" ]; then
       docker compose -f deploy/full/compose.yaml up -d --build
     else
