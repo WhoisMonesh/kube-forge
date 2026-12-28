@@ -1609,7 +1609,7 @@ export now="--force --grace-period=0"`}
                       </div>
                       <div>
                         <dt>{b.examType === "mcq" ? "Questions" : "Tasks"}</dt>
-                        <dd>{b.examLength}</dd>
+                        <dd>{b.poolSize > b.examLength ? `${b.examLength} / ${b.poolSize}` : b.examLength}</dd>
                       </div>
                       <div>
                         <dt>Passing</dt>

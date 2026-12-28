@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Contains rp_filter=1",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-sysctl-{{.tag}}.conf",
+    "contains": "rp_filter=1"
+  }
+]

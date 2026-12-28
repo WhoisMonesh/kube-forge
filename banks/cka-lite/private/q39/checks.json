@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Contains configmaps",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-{{.tag}}.txt",
+    "contains": "configmaps"
+  }
+]

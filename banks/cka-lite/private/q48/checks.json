@@ -1,0 +1,20 @@
+[
+  {
+    "id": "in",
+    "desc": "Blocks Ingress",
+    "kind": "k8s_netpol_exists",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "deny-all",
+    "contains": "Ingress"
+  },
+  {
+    "id": "eg",
+    "desc": "Blocks Egress",
+    "kind": "k8s_netpol_exists",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "deny-all",
+    "contains": "Egress"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "nr",
+    "desc": "runAsNonRoot enforced",
+    "kind": "k8s_container_security",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "contains": "runAsNonRoot"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "p",
+    "desc": "privileged is false",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].securityContext.privileged}",
+    "equals": "false"
+  }
+]

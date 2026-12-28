@@ -1,0 +1,22 @@
+[
+  {
+    "id": "c",
+    "desc": "Completions matches",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "job/{{.job}}",
+    "jsonpath": "{.spec.completions}",
+    "equals": "{{.completions}}"
+  },
+  {
+    "id": "p",
+    "desc": "Parallelism is 2",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "job/{{.job}}",
+    "jsonpath": "{.spec.parallelism}",
+    "equals": "2"
+  }
+]

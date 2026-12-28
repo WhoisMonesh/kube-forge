@@ -1,0 +1,12 @@
+[
+  {
+    "id": "p",
+    "desc": "Readiness probe path /",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].readinessProbe.httpGet.path}",
+    "equals": "/"
+  }
+]

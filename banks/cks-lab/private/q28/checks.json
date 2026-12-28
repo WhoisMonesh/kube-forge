@@ -1,0 +1,24 @@
+[
+  {
+    "id": "a",
+    "desc": "Can list endpoints",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "verb": "list",
+    "resource": "endpoints",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "d",
+    "desc": "Cannot delete endpoints",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "verb": "delete",
+    "resource": "endpoints",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

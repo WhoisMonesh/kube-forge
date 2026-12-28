@@ -1,0 +1,18 @@
+[
+  {
+    "id": "p",
+    "desc": "Has ImagePolicyWebhook",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-adm-{{.tag}}.yaml",
+    "contains": "ImagePolicyWebhook"
+  },
+  {
+    "id": "d",
+    "desc": "defaultAllow: false",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-adm-{{.tag}}.yaml",
+    "contains": "defaultAllow: false"
+  }
+]

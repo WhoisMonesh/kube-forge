@@ -1,0 +1,12 @@
+[
+  {
+    "id": "a",
+    "desc": "imagePullPolicy is Always",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].imagePullPolicy}",
+    "equals": "Always"
+  }
+]

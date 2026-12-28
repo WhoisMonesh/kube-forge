@@ -2,7 +2,7 @@
   "id": "cka-lite",
   "title": "CKA Full Lab (Parameterized)",
   "certification": "CKA",
-  "description": "16 original parameterized CKA hands-on tasks covering RBAC, Gateway API, Networking, Storage, Scheduling, CRDs, and Troubleshooting.",
+  "description": "66-question randomized CKA hands-on pool (16 domain-weighted tasks drawn per 2-hour exam): Troubleshooting, RBAC, Gateway API, Networking, Workloads, and Storage.",
   "examType": "hands-on",
   "duration": "120m",
   "masteryDuration": "60m",
@@ -566,6 +566,1384 @@
         {
           "label": "Operating etcd",
           "url": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/"
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "title": "Fix Service Selector Mismatch",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-sel-a",
+            "ts-sel-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "api-svc"
+        }
+      },
+      "docs": [
+        {
+          "label": "Debug Pods & Services",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "title": "Fix Pod Stuck in ImagePullBackOff",
+      "domain": "Troubleshooting",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-img-a",
+            "ts-img-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "img-fix"
+        }
+      },
+      "docs": [
+        {
+          "label": "Debug Pods & Services",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "title": "Fix CrashLooping Pod Command",
+      "domain": "Troubleshooting",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-cmd-a",
+            "ts-cmd-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "loop-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Debug Pods & Services",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "title": "Fix Service TargetPort Mapping",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-port-a",
+            "ts-port-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "web-svc"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "title": "Fix Missing ConfigMap Referenced by Deployment",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-cm-a",
+            "ts-cm-b"
+          ]
+        },
+        "cm": {
+          "type": "slug",
+          "prefix": "app-cfg"
+        }
+      },
+      "docs": [
+        {
+          "label": "ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "title": "Raise Deployment Memory Limit",
+      "domain": "Troubleshooting",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-mem-a",
+            "ts-mem-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "mem-app"
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "title": "Fix Pending Pod with Bad nodeSelector",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-ns-a",
+            "ts-ns-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "pend-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Node Affinity",
+          "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/"
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "title": "Fix Broken HTTP Liveness Probe Path",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-prb-a",
+            "ts-prb-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "prb-fix"
+        }
+      },
+      "docs": [
+        {
+          "label": "Pods & Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "title": "Fix Read-Only RootFS Cache Mount",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-vol-a",
+            "ts-vol-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "cache-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Persistent Volumes & PVCs",
+          "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "title": "Export Cluster Nodes Summary Report",
+      "domain": "Troubleshooting",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "nodes"
+        }
+      },
+      "docs": [
+        {
+          "label": "Debug Pods & Services",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+        }
+      ]
+    },
+    {
+      "id": "q27",
+      "title": "Fix Suspended CronJob",
+      "domain": "Troubleshooting",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-cj-a",
+            "ts-cj-b"
+          ]
+        },
+        "cj": {
+          "type": "slug",
+          "prefix": "report-cj"
+        }
+      },
+      "docs": [
+        {
+          "label": "Jobs & CronJobs",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+        }
+      ]
+    },
+    {
+      "id": "q28",
+      "title": "Restore Zeroed-Out Deployment Replicas",
+      "domain": "Troubleshooting",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 180,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ts-rep-a",
+            "ts-rep-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "revive"
+        },
+        "replicas": {
+          "type": "int",
+          "min": 2,
+          "max": 4
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        }
+      ]
+    },
+    {
+      "id": "q29",
+      "title": "Create ClusterRole to List Nodes",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "sa": {
+          "type": "slug",
+          "prefix": "node-auditor"
+        },
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-node-a",
+            "ca-node-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q30",
+      "title": "Read-Only Secrets ServiceAccount",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-sec-a",
+            "ca-sec-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "sec-reader"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q31",
+      "title": "ConfigMap Writer Role (No Delete)",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-cm-a",
+            "ca-cm-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "cfg-writer"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q32",
+      "title": "Create Namespace ResourceQuota",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-rq-a",
+            "ca-rq-b"
+          ]
+        },
+        "maxPods": {
+          "type": "int",
+          "min": 5,
+          "max": 12
+        }
+      },
+      "docs": [
+        {
+          "label": "Resource Quotas",
+          "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+        }
+      ]
+    },
+    {
+      "id": "q33",
+      "title": "Create Namespace LimitRange",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-lr-a",
+            "ca-lr-b"
+          ]
+        },
+        "mem": {
+          "type": "choice",
+          "choices": [
+            "256Mi",
+            "512Mi"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Limit Ranges",
+          "url": "https://kubernetes.io/docs/concepts/policy/limit-range/"
+        }
+      ]
+    },
+    {
+      "id": "q34",
+      "title": "Label Namespace with Environment Metadata",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "quick",
+      "weight": 4,
+      "targetSeconds": 150,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-lbl-a",
+            "ca-lbl-b"
+          ]
+        },
+        "env": {
+          "type": "choice",
+          "choices": [
+            "staging",
+            "production"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        }
+      ]
+    },
+    {
+      "id": "q35",
+      "title": "Disable ServiceAccount Token Automount",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-am-a",
+            "ca-am-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "no-tok"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q36",
+      "title": "Deployment Viewer Role Across Namespaces",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-dep-a",
+            "ca-dep-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "dep-view"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q37",
+      "title": "Create Namespaced CustomResourceDefinition",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "deep",
+      "weight": 9,
+      "targetSeconds": 390,
+      "params": {
+        "group": {
+          "type": "choice",
+          "choices": [
+            "forge.io",
+            "apps.forge.io"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Custom Resources",
+          "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/"
+        }
+      ]
+    },
+    {
+      "id": "q38",
+      "title": "Create PodDisruptionBudget for Web App",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-pdb-a",
+            "ca-pdb-b"
+          ]
+        },
+        "pdb": {
+          "type": "slug",
+          "prefix": "web-pdb"
+        }
+      },
+      "docs": [
+        {
+          "label": "PodDisruptionBudget",
+          "url": "https://kubernetes.io/docs/tasks/run-application/configure-pdb/"
+        }
+      ]
+    },
+    {
+      "id": "q39",
+      "title": "Export API Version Inventory",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "quick",
+      "weight": 4,
+      "targetSeconds": 150,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "apiv"
+        }
+      },
+      "docs": [
+        {
+          "label": "Custom Resources",
+          "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/"
+        }
+      ]
+    },
+    {
+      "id": "q40",
+      "title": "Create High-Priority PriorityClass",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "pc": {
+          "type": "slug",
+          "prefix": "high-prio"
+        },
+        "val": {
+          "type": "choice",
+          "choices": [
+            "100000",
+            "500000"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Pod Priority",
+          "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/"
+        }
+      ]
+    },
+    {
+      "id": "q41",
+      "title": "Create Annotated Operations Namespace",
+      "domain": "Cluster Architecture, Installation and Configuration",
+      "difficulty": "quick",
+      "weight": 4,
+      "targetSeconds": 150,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ca-ops-a",
+            "ca-ops-b"
+          ]
+        },
+        "owner": {
+          "type": "choice",
+          "choices": [
+            "sre-team",
+            "platform"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        }
+      ]
+    },
+    {
+      "id": "q42",
+      "title": "Expose Deployment with ClusterIP Service",
+      "domain": "Services and Networking",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-cip-a",
+            "sn-cip-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "cip-svc"
+        },
+        "port": {
+          "type": "int",
+          "min": 8081,
+          "max": 8099
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q43",
+      "title": "Create NodePort Service",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-np-a",
+            "sn-np-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "np-svc"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q44",
+      "title": "Create Headless Service",
+      "domain": "Services and Networking",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-hl-a",
+            "sn-hl-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "db-headless"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q45",
+      "title": "Create ExternalName Service Alias",
+      "domain": "Services and Networking",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-ext-a",
+            "sn-ext-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "ext-db"
+        },
+        "target": {
+          "type": "choice",
+          "choices": [
+            "db.internal.example",
+            "pg.corp.example"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q46",
+      "title": "Default-Deny Ingress NetworkPolicy",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-dci-a",
+            "sn-dci-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q47",
+      "title": "Default-Deny Egress NetworkPolicy",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-dce-a",
+            "sn-dce-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q48",
+      "title": "Combined Ingress & Egress Deny Policy",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-dcie-a",
+            "sn-dcie-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q49",
+      "title": "Gateway API HTTPRoute with Path Prefix",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-gw-a",
+            "sn-gw-b"
+          ]
+        },
+        "route": {
+          "type": "slug",
+          "prefix": "api-rt"
+        },
+        "path": {
+          "type": "choice",
+          "choices": [
+            "/v1",
+            "/v2"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Gateway API HTTPRoute",
+          "url": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/"
+        }
+      ]
+    },
+    {
+      "id": "q50",
+      "title": "Gateway API HTTPRoute Request Header Match",
+      "domain": "Services and Networking",
+      "difficulty": "deep",
+      "weight": 9,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-gwh-a",
+            "sn-gwh-b"
+          ]
+        },
+        "route": {
+          "type": "slug",
+          "prefix": "hdr-rt"
+        }
+      },
+      "docs": [
+        {
+          "label": "Gateway API HTTPRoute",
+          "url": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/"
+        }
+      ]
+    },
+    {
+      "id": "q51",
+      "title": "Service with ClientIP SessionAffinity",
+      "domain": "Services and Networking",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sn-sa-a",
+            "sn-sa-b"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "sticky-svc"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Services",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+        }
+      ]
+    },
+    {
+      "id": "q52",
+      "title": "RollingUpdate Strategy Tuning",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-ru-a",
+            "ws-ru-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "roll-tuned"
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        }
+      ]
+    },
+    {
+      "id": "q53",
+      "title": "Deploy Lightweight DaemonSet",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-ds-a",
+            "ws-ds-b"
+          ]
+        },
+        "ds": {
+          "type": "slug",
+          "prefix": "log-agent"
+        }
+      },
+      "docs": [
+        {
+          "label": "DaemonSets",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/"
+        }
+      ]
+    },
+    {
+      "id": "q54",
+      "title": "Parallel Batch Job",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-job-a",
+            "ws-job-b"
+          ]
+        },
+        "job": {
+          "type": "slug",
+          "prefix": "batch"
+        },
+        "completions": {
+          "type": "int",
+          "min": 2,
+          "max": 4
+        }
+      },
+      "docs": [
+        {
+          "label": "Jobs & CronJobs",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+        }
+      ]
+    },
+    {
+      "id": "q55",
+      "title": "CronJob with Forbid Concurrency",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-cj-a",
+            "ws-cj-b"
+          ]
+        },
+        "cj": {
+          "type": "slug",
+          "prefix": "sync-cj"
+        }
+      },
+      "docs": [
+        {
+          "label": "Jobs & CronJobs",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+        }
+      ]
+    },
+    {
+      "id": "q56",
+      "title": "Create Ordered StatefulSet",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "deep",
+      "weight": 8,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-sts-a",
+            "ws-sts-b"
+          ]
+        },
+        "sts": {
+          "type": "slug",
+          "prefix": "store"
+        }
+      },
+      "docs": [
+        {
+          "label": "StatefulSets",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+        }
+      ]
+    },
+    {
+      "id": "q57",
+      "title": "Schedule Pod via Required NodeAffinity",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-aff-a",
+            "ws-aff-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "linux-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Node Affinity",
+          "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/"
+        }
+      ]
+    },
+    {
+      "id": "q58",
+      "title": "Pod with InitContainer Writing Shared File",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-init-a",
+            "ws-init-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "init-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Pods & Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q59",
+      "title": "Multi-Container Logging Sidecar Pod",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-sc-a",
+            "ws-sc-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "sidecar"
+        }
+      },
+      "docs": [
+        {
+          "label": "Pods & Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q60",
+      "title": "Deployment with IfNotPresent Pull Policy",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-ip-a",
+            "ws-ip-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "cached"
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        }
+      ]
+    },
+    {
+      "id": "q61",
+      "title": "Autoscale API Deployment (2..6 Replicas)",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ws-hpa-a",
+            "ws-hpa-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "api-scale"
+        }
+      },
+      "docs": [
+        {
+          "label": "HorizontalPodAutoscaler",
+          "url": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
+        }
+      ]
+    },
+    {
+      "id": "q62",
+      "title": "Create and Mount ConfigMap Volume",
+      "domain": "Storage",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "st-cm-a",
+            "st-cm-b"
+          ]
+        },
+        "cm": {
+          "type": "slug",
+          "prefix": "web-cm"
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "cm-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        }
+      ]
+    },
+    {
+      "id": "q63",
+      "title": "Create Secret & Inject Environment Variable",
+      "domain": "Storage",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "st-sec-a",
+            "st-sec-b"
+          ]
+        },
+        "secret": {
+          "type": "slug",
+          "prefix": "api-sec"
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "sec-env"
+        }
+      },
+      "docs": [
+        {
+          "label": "Secrets",
+          "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+        }
+      ]
+    },
+    {
+      "id": "q64",
+      "title": "Create ReadWriteOnce PersistentVolumeClaim",
+      "domain": "Storage",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "st-pvc-a",
+            "st-pvc-b"
+          ]
+        },
+        "pvc": {
+          "type": "slug",
+          "prefix": "data-pvc"
+        },
+        "size": {
+          "type": "choice",
+          "choices": [
+            "1Gi",
+            "2Gi"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Persistent Volumes & PVCs",
+          "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+        }
+      ]
+    },
+    {
+      "id": "q65",
+      "title": "Mount PVC in Pod Container",
+      "domain": "Storage",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "st-mpvc-a",
+            "st-mpvc-b"
+          ]
+        },
+        "pvc": {
+          "type": "slug",
+          "prefix": "app-pvc"
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "pvc-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Persistent Volumes & PVCs",
+          "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+        }
+      ]
+    },
+    {
+      "id": "q66",
+      "title": "Create Pod with Bounded emptyDir Volume",
+      "domain": "Storage",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "st-ed-a",
+            "st-ed-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "ed-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Persistent Volumes & PVCs",
+          "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
         }
       ]
     }

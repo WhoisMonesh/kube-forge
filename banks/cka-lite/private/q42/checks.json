@@ -1,0 +1,20 @@
+[
+  {
+    "id": "t",
+    "desc": "Type is ClusterIP",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "svc/{{.svc}}",
+    "jsonpath": "{.spec.type}",
+    "equals": "ClusterIP"
+  },
+  {
+    "id": "ep",
+    "desc": "Has ready endpoint",
+    "kind": "k8s_service_endpoints",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "{{.svc}}"
+  }
+]

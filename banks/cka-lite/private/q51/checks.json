@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sa",
+    "desc": "sessionAffinity is ClientIP",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "svc/{{.svc}}",
+    "jsonpath": "{.spec.sessionAffinity}",
+    "equals": "ClientIP"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "ep",
+    "desc": "Service has >=1 ready endpoint",
+    "kind": "k8s_service_endpoints",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "{{.svc}}",
+    "equals": "1"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "l",
+    "desc": "Namespace label matches",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.env}",
+    "equals": "{{.env}}"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "e",
+    "desc": "externalName matches",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "svc/{{.svc}}",
+    "jsonpath": "{.spec.externalName}",
+    "equals": "{{.target}}"
+  }
+]

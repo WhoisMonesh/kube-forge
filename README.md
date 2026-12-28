@@ -11,14 +11,14 @@
 <p align="center">
   <a href="https://github.com/WhoisMonesh/kube-forge/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/WhoisMonesh/kube-forge/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <img alt="Go stdlib" src="https://img.shields.io/badge/Go-zero%20external%20deps-00ADD8?style=flat-square&logo=go&logoColor=white" />
-  <img alt="Questions" src="https://img.shields.io/badge/questions-124%20original-10b981?style=flat-square" />
+  <img alt="Questions" src="https://img.shields.io/badge/questions-220%20original-10b981?style=flat-square" />
   <img alt="Tracks" src="https://img.shields.io/badge/tracks-CKA%20%7C%20CKAD%20%7C%20CKS%20%7C%20KCNA%20%7C%20KCSA-3b82f6?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-slate?style=flat-square" />
 </p>
 
 ## Highlights
 
-- **5 original exam banks (124 questions):** `cka-lite` (16), `ckad-lite` (16), `cks-lab` (12), `kcna-original` (40 MCQs), and `kcsa-original` (40 MCQs), every bank with domain weights summing to 100% and a built-in exam cheat sheet (`tips.md`).
+- **5 original exam banks (220 questions):** `cka-lite` (**66-task pool**, 16 drawn per 2h exam), `ckad-lite` (16), `cks-lab` (**58-task pool**, 16 drawn per 2h exam), `kcna-original` (40 MCQs), and `kcsa-original` (40 MCQs) — every bank has domain weights summing to 100% and a built-in exam cheat sheet (`tips.md`).
 - **Full desktop & terminal UX:** Built-in `xterm.js` PTY terminal with resize support, live **`Cluster`** overview tab (non-system Pods, Services, Warning Events), and containerized **XFCE4 + Xvnc + noVNC + Firefox ESR** desktop locked behind `kf-proxy`.
 - **Internal docs opener (`kf-opener`):** Every single hands-on question includes official `docs[]` links that open straight inside VNC Firefox — blocked domains (`discuss.kubernetes.io`, `slack.k8s.io`, `kubernetes.io/blog/*`, `stackoverflow.com`) are enforced by `kf-proxy`.
 - **Seeded anti-memorization tasks:** Deterministic 6-hex-char seed rendering (`{{.namespace}}`, `{{.app}}`, `{{.replicas}}`, etc.) with replayable seeds and adaptive weak-domain boosting.
@@ -43,7 +43,7 @@
 ### 1. Validate banks, run tests & local dev server
 
 ```bash
-./kf validate           # verifies all 5 banks (124 questions), weights, tips, docs[]
+./kf validate           # verifies all 5 banks (220 questions), weights, tips, docs[]
 ./kf test               # runs Go unit tests
 ./kf dev                # starts backend API locally (works without Docker for MCQs/validation)
 ```

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sz",
+    "desc": "PVC size matches",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pvc/{{.pvc}}",
+    "jsonpath": "{.spec.resources.requests.storage}",
+    "equals": "{{.size}}"
+  }
+]

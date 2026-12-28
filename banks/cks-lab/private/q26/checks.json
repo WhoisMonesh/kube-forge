@@ -1,0 +1,19 @@
+[
+  {
+    "id": "e",
+    "desc": "enforce=baseline",
+    "kind": "k8s_psa_enforced",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "equals": "baseline"
+  },
+  {
+    "id": "a",
+    "desc": "audit=restricted",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.pod-security\\.kubernetes\\.io/audit}",
+    "equals": "restricted"
+  }
+]

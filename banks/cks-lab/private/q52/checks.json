@@ -1,0 +1,18 @@
+[
+  {
+    "id": "l",
+    "desc": "Has RequestResponse",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-audcm-{{.tag}}.yaml",
+    "contains": "RequestResponse"
+  },
+  {
+    "id": "c",
+    "desc": "Covers configmaps",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "/opt/course/kf-audcm-{{.tag}}.yaml",
+    "contains": "configmaps"
+  }
+]

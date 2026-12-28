@@ -1,0 +1,12 @@
+[
+  {
+    "id": "c2",
+    "desc": "Second container is log-shipper",
+    "kind": "k8s_jsonpath",
+    "points": 8,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[1].name}",
+    "equals": "log-shipper"
+  }
+]

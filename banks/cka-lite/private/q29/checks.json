@@ -1,0 +1,22 @@
+[
+  {
+    "id": "allow",
+    "desc": "Can list nodes",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "verb": "list",
+    "resource": "nodes",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "deny",
+    "desc": "Cannot delete nodes",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "verb": "delete",
+    "resource": "nodes",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "s",
+    "desc": "CronJob is unsuspended",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "cronjob/{{.cj}}",
+    "jsonpath": "{.spec.suspend}",
+    "equals": "false"
+  }
+]

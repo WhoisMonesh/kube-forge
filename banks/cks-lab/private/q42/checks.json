@@ -1,0 +1,12 @@
+[
+  {
+    "id": "d",
+    "desc": "Drops ALL",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].securityContext.capabilities.drop[0]}",
+    "equals": "ALL"
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "cm",
+    "desc": "ConfigMap has APP_MODE=prod",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.cm}}",
+    "jsonpath": "{.data.APP_MODE}",
+    "equals": "prod"
+  },
+  {
+    "id": "dep",
+    "desc": "Deployment ready",
+    "kind": "k8s_replicas_ready",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/cfg-app",
+    "equals": "1"
+  }
+]

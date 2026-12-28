@@ -1,0 +1,12 @@
+[
+  {
+    "id": "lim",
+    "desc": "Memory limit is 128Mi",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.template.spec.containers[0].resources.limits.memory}",
+    "equals": "128Mi"
+  }
+]

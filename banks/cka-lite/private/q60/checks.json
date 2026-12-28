@@ -1,0 +1,12 @@
+[
+  {
+    "id": "ip",
+    "desc": "imagePullPolicy is IfNotPresent",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.template.spec.containers[0].imagePullPolicy}",
+    "equals": "IfNotPresent"
+  }
+]

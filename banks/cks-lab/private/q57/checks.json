@@ -1,0 +1,18 @@
+[
+  {
+    "id": "a",
+    "desc": "Matches apk",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-fpkg-{{.tag}}.yaml",
+    "contains": "apk"
+  },
+  {
+    "id": "p",
+    "desc": "ERROR priority",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "/opt/course/kf-fpkg-{{.tag}}.yaml",
+    "contains": "ERROR"
+  }
+]

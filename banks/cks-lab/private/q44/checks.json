@@ -1,0 +1,12 @@
+[
+  {
+    "id": "d",
+    "desc": "Image pinned with @sha256:",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].image}",
+    "contains": "@sha256:"
+  }
+]

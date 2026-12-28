@@ -1,0 +1,20 @@
+[
+  {
+    "id": "s",
+    "desc": "StatefulSet exists",
+    "kind": "k8s_exists",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "statefulset/{{.sts}}"
+  },
+  {
+    "id": "sn",
+    "desc": "serviceName matches",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "statefulset/{{.sts}}",
+    "jsonpath": "{.spec.serviceName}",
+    "equals": "{{.sts}}-svc"
+  }
+]

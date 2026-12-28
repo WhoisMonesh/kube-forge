@@ -1,0 +1,18 @@
+[
+  {
+    "id": "e",
+    "desc": "Kind EncryptionConfiguration",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-enc-{{.tag}}.yaml",
+    "contains": "EncryptionConfiguration"
+  },
+  {
+    "id": "a",
+    "desc": "Uses aescbc provider",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-enc-{{.tag}}.yaml",
+    "contains": "aescbc"
+  }
+]

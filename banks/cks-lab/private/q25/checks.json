@@ -1,0 +1,13 @@
+[
+  {
+    "id": "no",
+    "desc": "Cannot exec into pods",
+    "kind": "k8s_rbac",
+    "points": 8,
+    "namespace": "{{.namespace}}",
+    "verb": "create",
+    "resource": "pods/exec",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

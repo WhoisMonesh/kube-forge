@@ -1,0 +1,18 @@
+[
+  {
+    "id": "r",
+    "desc": "Has condition",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-fshell-{{.tag}}.yaml",
+    "contains": "proc.name in (bash, sh)"
+  },
+  {
+    "id": "p",
+    "desc": "Has priority WARNING",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-fshell-{{.tag}}.yaml",
+    "contains": "WARNING"
+  }
+]

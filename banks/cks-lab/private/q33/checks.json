@@ -1,0 +1,22 @@
+[
+  {
+    "id": "u",
+    "desc": "runAsUser matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.runAsUser}",
+    "equals": "{{.uid}}"
+  },
+  {
+    "id": "f",
+    "desc": "fsGroup matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.fsGroup}",
+    "equals": "{{.uid}}"
+  }
+]

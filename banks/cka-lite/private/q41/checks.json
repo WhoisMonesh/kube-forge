@@ -1,0 +1,20 @@
+[
+  {
+    "id": "l",
+    "desc": "Owner label matches",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.owner}",
+    "equals": "{{.owner}}"
+  },
+  {
+    "id": "a",
+    "desc": "Tier annotation matches",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.annotations.tier}",
+    "equals": "core"
+  }
+]

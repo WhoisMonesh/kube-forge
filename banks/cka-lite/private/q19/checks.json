@@ -1,0 +1,12 @@
+[
+  {
+    "id": "phase",
+    "desc": "Pod is Running",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.status.phase}",
+    "equals": "Running"
+  }
+]

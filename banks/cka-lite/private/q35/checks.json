@@ -1,0 +1,12 @@
+[
+  {
+    "id": "am",
+    "desc": "automountServiceAccountToken is false",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "sa/{{.sa}}",
+    "jsonpath": "{.automountServiceAccountToken}",
+    "equals": "false"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "w",
+    "desc": "PSA warn=restricted",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.pod-security\\.kubernetes\\.io/warn}",
+    "equals": "restricted"
+  }
+]

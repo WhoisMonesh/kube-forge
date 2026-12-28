@@ -1,0 +1,11 @@
+[
+  {
+    "id": "r",
+    "desc": "All replicas ready",
+    "kind": "k8s_replicas_ready",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "equals": "{{.replicas}}"
+  }
+]

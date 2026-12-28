@@ -1,0 +1,18 @@
+[
+  {
+    "id": "f",
+    "desc": "Matches /etc/shadow",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-fshd-{{.tag}}.yaml",
+    "contains": "/etc/shadow"
+  },
+  {
+    "id": "p",
+    "desc": "CRITICAL priority",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-fshd-{{.tag}}.yaml",
+    "contains": "CRITICAL"
+  }
+]

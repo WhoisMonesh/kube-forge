@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Includes PermitRootLogin no",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-harden-{{.tag}}.md",
+    "contains": "PermitRootLogin no"
+  }
+]

@@ -1,0 +1,1 @@
+Set `spec.type: NodePort`.

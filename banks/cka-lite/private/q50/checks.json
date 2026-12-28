@@ -1,0 +1,11 @@
+[
+  {
+    "id": "gw",
+    "desc": "Attached to forge-gw",
+    "kind": "k8s_gateway_route",
+    "points": 9,
+    "namespace": "{{.namespace}}",
+    "resource": "{{.route}}",
+    "equals": "forge-gw"
+  }
+]

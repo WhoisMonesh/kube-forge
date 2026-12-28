@@ -1,0 +1,11 @@
+[
+  {
+    "id": "ro",
+    "desc": "readOnlyRootFilesystem enforced",
+    "kind": "k8s_container_security",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "contains": "readOnlyRootFilesystem"
+  }
+]

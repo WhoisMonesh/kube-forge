@@ -1,0 +1,24 @@
+[
+  {
+    "id": "l",
+    "desc": "Can read pods/log",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "pods/log",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "d",
+    "desc": "Cannot delete pods",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "verb": "delete",
+    "resource": "pods",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

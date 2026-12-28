@@ -1,0 +1,24 @@
+[
+  {
+    "id": "a",
+    "desc": "Can get configmaps",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "configmaps",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "d",
+    "desc": "Cannot delete configmaps",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "verb": "delete",
+    "resource": "configmaps",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

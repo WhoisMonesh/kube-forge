@@ -1,0 +1,21 @@
+[
+  {
+    "id": "ro",
+    "desc": "readOnlyRootFilesystem=true",
+    "kind": "k8s_container_security",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "contains": "readOnlyRootFilesystem"
+  },
+  {
+    "id": "mnt",
+    "desc": "Mounts /tmp",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].volumeMounts[0].mountPath}",
+    "equals": "/tmp"
+  }
+]

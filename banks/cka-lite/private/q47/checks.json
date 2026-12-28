@@ -1,0 +1,11 @@
+[
+  {
+    "id": "np",
+    "desc": "NetworkPolicy enforces Egress",
+    "kind": "k8s_netpol_exists",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "default-deny-egress",
+    "contains": "Egress"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Registry listed",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-imgpol-{{.tag}}.yaml",
+    "contains": "{{.registry}}"
+  }
+]

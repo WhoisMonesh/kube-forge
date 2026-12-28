@@ -1,0 +1,21 @@
+[
+  {
+    "id": "gw",
+    "desc": "Attached to forge-gw",
+    "kind": "k8s_gateway_route",
+    "points": 5,
+    "namespace": "{{.namespace}}",
+    "resource": "{{.route}}",
+    "equals": "forge-gw"
+  },
+  {
+    "id": "p",
+    "desc": "Path prefix matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.route}}",
+    "jsonpath": "{.spec.rules[0].matches[0].path.value}",
+    "equals": "{{.path}}"
+  }
+]

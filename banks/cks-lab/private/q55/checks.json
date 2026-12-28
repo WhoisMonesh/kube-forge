@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Contains kube-system",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-inv-{{.tag}}.txt",
+    "contains": "kube-system"
+  }
+]

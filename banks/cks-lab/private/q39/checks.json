@@ -1,0 +1,29 @@
+[
+  {
+    "id": "nr",
+    "desc": "runAsNonRoot",
+    "kind": "k8s_container_security",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "contains": "runAsNonRoot"
+  },
+  {
+    "id": "ro",
+    "desc": "readOnlyRootFilesystem",
+    "kind": "k8s_container_security",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "contains": "readOnlyRootFilesystem"
+  },
+  {
+    "id": "pe",
+    "desc": "noPrivilegeEscalation",
+    "kind": "k8s_container_security",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "contains": "noPrivilegeEscalation"
+  }
+]

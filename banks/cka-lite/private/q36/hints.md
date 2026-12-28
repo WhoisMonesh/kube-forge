@@ -1,0 +1,1 @@
+Use `--resource=deployments.apps`.

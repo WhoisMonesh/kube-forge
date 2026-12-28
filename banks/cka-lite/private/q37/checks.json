@@ -1,0 +1,9 @@
+[
+  {
+    "id": "crd",
+    "desc": "CRD exists",
+    "kind": "k8s_exists",
+    "points": 9,
+    "resource": "crd/widgets.{{.group}}"
+  }
+]

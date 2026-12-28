@@ -1,0 +1,22 @@
+[
+  {
+    "id": "max",
+    "desc": "maxReplicas is 6",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "hpa/{{.dep}}",
+    "jsonpath": "{.spec.maxReplicas}",
+    "equals": "6"
+  },
+  {
+    "id": "min",
+    "desc": "minReplicas is 2",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "hpa/{{.dep}}",
+    "jsonpath": "{.spec.minReplicas}",
+    "equals": "2"
+  }
+]

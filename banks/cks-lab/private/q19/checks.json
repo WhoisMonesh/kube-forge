@@ -1,0 +1,12 @@
+[
+  {
+    "id": "no",
+    "desc": "Cannot delete secrets",
+    "kind": "k8s_rbac",
+    "points": 8,
+    "verb": "delete",
+    "resource": "secrets",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

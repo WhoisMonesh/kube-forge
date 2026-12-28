@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ic",
+    "desc": "initContainer prepare exists",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.initContainers[0].name}",
+    "equals": "prepare"
+  },
+  {
+    "id": "p",
+    "desc": "Pod Running",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.status.phase}",
+    "equals": "Running"
+  }
+]

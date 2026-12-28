@@ -1,0 +1,22 @@
+[
+  {
+    "id": "cp",
+    "desc": "concurrencyPolicy is Forbid",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "cronjob/{{.cj}}",
+    "jsonpath": "{.spec.concurrencyPolicy}",
+    "equals": "Forbid"
+  },
+  {
+    "id": "sc",
+    "desc": "Schedule matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "cronjob/{{.cj}}",
+    "jsonpath": "{.spec.schedule}",
+    "equals": "*/15 * * * *"
+  }
+]

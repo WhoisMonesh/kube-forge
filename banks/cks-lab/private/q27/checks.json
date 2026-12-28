@@ -1,0 +1,12 @@
+[
+  {
+    "id": "im",
+    "desc": "immutable is true",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.cm}}",
+    "jsonpath": "{.immutable}",
+    "equals": "true"
+  }
+]

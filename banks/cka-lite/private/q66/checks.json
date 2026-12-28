@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sl",
+    "desc": "sizeLimit is 64Mi",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.volumes[0].emptyDir.sizeLimit}",
+    "equals": "64Mi"
+  }
+]

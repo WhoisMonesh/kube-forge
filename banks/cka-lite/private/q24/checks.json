@@ -1,0 +1,12 @@
+[
+  {
+    "id": "p",
+    "desc": "Probe path is /",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].livenessProbe.httpGet.path}",
+    "equals": "/"
+  }
+]

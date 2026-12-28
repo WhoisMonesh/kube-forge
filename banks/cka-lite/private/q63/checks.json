@@ -1,0 +1,20 @@
+[
+  {
+    "id": "s",
+    "desc": "Secret exists",
+    "kind": "k8s_exists",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "secret/{{.secret}}"
+  },
+  {
+    "id": "e",
+    "desc": "Env var API_TOKEN references secret",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}",
+    "equals": "{{.secret}}"
+  }
+]

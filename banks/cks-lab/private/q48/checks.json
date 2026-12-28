@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Contains USER 1000",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-df-{{.tag}}.md",
+    "contains": "USER 1000"
+  }
+]

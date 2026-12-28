@@ -1,0 +1,11 @@
+[
+  {
+    "id": "np",
+    "desc": "Egress denied",
+    "kind": "k8s_netpol_exists",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "deny-egress",
+    "contains": "Egress"
+  }
+]

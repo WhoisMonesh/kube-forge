@@ -1,0 +1,12 @@
+[
+  {
+    "id": "q",
+    "desc": "Quota pods limit matches",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "resourcequota/team-quota",
+    "jsonpath": "{.spec.hard.pods}",
+    "equals": "{{.maxPods}}"
+  }
+]

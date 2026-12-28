@@ -1,0 +1,24 @@
+[
+  {
+    "id": "allow",
+    "desc": "Can get secrets",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "secrets",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "deny",
+    "desc": "Cannot delete secrets",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "verb": "delete",
+    "resource": "secrets",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

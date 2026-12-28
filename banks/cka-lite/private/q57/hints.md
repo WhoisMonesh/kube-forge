@@ -1,0 +1,1 @@
+Configure `spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution`.

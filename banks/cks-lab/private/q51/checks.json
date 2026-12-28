@@ -1,0 +1,18 @@
+[
+  {
+    "id": "h",
+    "desc": "Has /healthz*",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-audh-{{.tag}}.yaml",
+    "contains": "/healthz*"
+  },
+  {
+    "id": "n",
+    "desc": "Has level: None",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "/opt/course/kf-audh-{{.tag}}.yaml",
+    "contains": "level: None"
+  }
+]

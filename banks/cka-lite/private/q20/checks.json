@@ -1,0 +1,12 @@
+[
+  {
+    "id": "tp",
+    "desc": "targetPort is 8080",
+    "kind": "k8s_jsonpath",
+    "points": 7,
+    "namespace": "{{.namespace}}",
+    "resource": "svc/{{.svc}}",
+    "jsonpath": "{.spec.ports[0].targetPort}",
+    "equals": "8080"
+  }
+]

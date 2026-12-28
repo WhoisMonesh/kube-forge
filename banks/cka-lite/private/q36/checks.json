@@ -1,0 +1,24 @@
+[
+  {
+    "id": "allow",
+    "desc": "Can list deployments",
+    "kind": "k8s_rbac",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "verb": "list",
+    "resource": "deployments.apps",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
+    "id": "deny",
+    "desc": "Cannot create deployments",
+    "kind": "k8s_rbac",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "verb": "create",
+    "resource": "deployments.apps",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  }
+]

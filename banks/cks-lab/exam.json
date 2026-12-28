@@ -2,13 +2,13 @@
   "id": "cks-lab",
   "title": "CKS Security Hardening Lab",
   "certification": "CKS",
-  "description": "12 original CKS security labs: Pod Security Admission, audit policies, seccomp, capability drops, least-privilege RBAC, Falco rules, Trivy CI scanning, digest pinning, and EncryptionConfiguration.",
+  "description": "58-question randomized CKS security pool (16 domain-weighted tasks drawn per 2-hour exam): PSA, Audit Policies, Seccomp, Hardening, RBAC, Supply Chain, Falco, and Trivy.",
   "examType": "hands-on",
   "duration": "120m",
   "masteryDuration": "60m",
   "passingScore": 67,
   "kubernetesVersion": "1.34",
-  "examLength": 12,
+  "examLength": 16,
   "domainWeights": {
     "Cluster Setup": 10,
     "Cluster Hardening": 25,
@@ -342,6 +342,1153 @@
         {
           "label": "Pod Security Standards",
           "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "title": "Enable Restricted PSA Warning Label",
+      "domain": "Cluster Setup",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-psa-w1",
+            "cks-psa-w2"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Pod Security Admission",
+          "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "title": "Apply Default-Deny Ingress NetworkPolicy",
+      "domain": "Cluster Setup",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-npi-a",
+            "cks-npi-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "title": "Apply Default-Deny Egress NetworkPolicy",
+      "domain": "Cluster Setup",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-npe-a",
+            "cks-npe-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "title": "Full Zero-Trust Deny-All NetworkPolicy",
+      "domain": "Cluster Setup",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-zt-a",
+            "cks-zt-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "title": "DoS-Protection Namespace ResourceQuota",
+      "domain": "Cluster Setup",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-rq-a",
+            "cks-rq-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Resource Quotas",
+          "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "title": "Restrict Gateway HTTPRoute to /healthz Only",
+      "domain": "Cluster Setup",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 300,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-gw-a",
+            "cks-gw-b"
+          ]
+        },
+        "route": {
+          "type": "slug",
+          "prefix": "sec-rt"
+        }
+      },
+      "docs": [
+        {
+          "label": "Gateway API HTTPRoute",
+          "url": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "title": "Remove Over-Permissive cluster-admin Binding",
+      "domain": "Cluster Hardening",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-adm-a",
+            "cks-adm-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "overpriv"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "title": "Least-Privilege ConfigMap Reader SA",
+      "domain": "Cluster Hardening",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-cmr-a",
+            "cks-cmr-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "cm-ro"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "title": "Disable Token Automount on ServiceAccount",
+      "domain": "Cluster Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 180,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-am-a",
+            "cks-am-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "sealed-sa"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "title": "Disable Token Automount on Pod",
+      "domain": "Cluster Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 180,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-pam-a",
+            "cks-pam-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "notok-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "title": "Strip Delete Secrets Permission from CI SA",
+      "domain": "Cluster Hardening",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-sd-a",
+            "cks-sd-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "ci-sa"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "title": "Namespace-Scoped pods/log Read Role",
+      "domain": "Cluster Hardening",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-log-a",
+            "cks-log-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "log-sa"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "title": "Revoke pods/exec Access from Support SA",
+      "domain": "Cluster Hardening",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-ex-a",
+            "cks-ex-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "support"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "title": "Enforce Baseline PSA with Restricted Audit",
+      "domain": "Cluster Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-bs-a",
+            "cks-bs-b"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Pod Security Admission",
+          "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
+        }
+      ]
+    },
+    {
+      "id": "q27",
+      "title": "Create Immutable Security ConfigMap",
+      "domain": "Cluster Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-imm-a",
+            "cks-imm-b"
+          ]
+        },
+        "cm": {
+          "type": "slug",
+          "prefix": "auth-cfg"
+        }
+      },
+      "docs": [
+        {
+          "label": "ConfigMaps",
+          "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+        }
+      ]
+    },
+    {
+      "id": "q28",
+      "title": "Endpoints Read-Only Role",
+      "domain": "Cluster Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-ep-a",
+            "cks-ep-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "disc-sa"
+        }
+      },
+      "docs": [
+        {
+          "label": "RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "q29",
+      "title": "Apply RuntimeDefault Seccomp Profile",
+      "domain": "System Hardening",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-sc-a",
+            "cks-sc-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "seccomp-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Seccomp Tutorial",
+          "url": "https://kubernetes.io/docs/tutorials/security/seccomp/"
+        }
+      ]
+    },
+    {
+      "id": "q30",
+      "title": "Author Host Hardening Checklist",
+      "domain": "System Hardening",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "host"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q31",
+      "title": "Enforce Host Namespace Isolation on Pod",
+      "domain": "System Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-hn-a",
+            "cks-hn-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "iso-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q32",
+      "title": "Drop ALL Capabilities on Deployment",
+      "domain": "System Hardening",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-cap-a",
+            "cks-cap-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "cap-dep"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q33",
+      "title": "Set Non-Root UID and fsGroup",
+      "domain": "System Hardening",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-uid-a",
+            "cks-uid-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "uid-pod"
+        },
+        "uid": {
+          "type": "int",
+          "min": 20001,
+          "max": 20099
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q34",
+      "title": "Author sysctl Hardening Config",
+      "domain": "System Hardening",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "sys"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q35",
+      "title": "Enforce runAsNonRoot on Deployment",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-nr-a",
+            "cks-nr-b"
+          ]
+        },
+        "dep": {
+          "type": "slug",
+          "prefix": "nr-dep"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q36",
+      "title": "Enforce Read-Only Root Filesystem",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-ro-a",
+            "cks-ro-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "ro-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q37",
+      "title": "Block Privilege Escalation on Pod",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-pe-a",
+            "cks-pe-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "pe-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q38",
+      "title": "Read-Only RootFS with Writable /tmp",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-tmp-a",
+            "cks-tmp-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "tmp-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q39",
+      "title": "Triple-Hardened Payment Pod",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "deep",
+      "weight": 9,
+      "targetSeconds": 330,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-pay-a",
+            "cks-pay-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "pay-sec"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q40",
+      "title": "Remediate Privileged Container",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-priv-a",
+            "cks-priv-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "fix-priv"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q41",
+      "title": "Move Plaintext DB Password to Secret",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-pw-a",
+            "cks-pw-b"
+          ]
+        },
+        "secret": {
+          "type": "slug",
+          "prefix": "db-pass"
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "db-app"
+        }
+      },
+      "docs": [
+        {
+          "label": "Secrets",
+          "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+        }
+      ]
+    },
+    {
+      "id": "q42",
+      "title": "Drop ALL Capabilities on Existing Pod",
+      "domain": "Minimize Microservice Vulnerabilities",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-drp-a",
+            "cks-drp-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "drp-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q43",
+      "title": "Author Image Registry Policy File",
+      "domain": "Supply Chain Security",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "reg"
+        },
+        "registry": {
+          "type": "choice",
+          "choices": [
+            "registry.corp.io",
+            "gcr.io/trusted-org"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "ImagePolicyWebhook",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook"
+        }
+      ]
+    },
+    {
+      "id": "q44",
+      "title": "Pin Container Image by Digest",
+      "domain": "Supply Chain Security",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-dig-a",
+            "cks-dig-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "pin-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Trivy Docs",
+          "url": "https://aquasecurity.github.io/trivy/"
+        }
+      ]
+    },
+    {
+      "id": "q45",
+      "title": "Replace :latest with Pinned Version Tag",
+      "domain": "Supply Chain Security",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-tag-a",
+            "cks-tag-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "tag-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Trivy Docs",
+          "url": "https://aquasecurity.github.io/trivy/"
+        }
+      ]
+    },
+    {
+      "id": "q46",
+      "title": "Attach imagePullSecrets to ServiceAccount",
+      "domain": "Supply Chain Security",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 240,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-ips-a",
+            "cks-ips-b"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "priv-sa"
+        },
+        "secret": {
+          "type": "slug",
+          "prefix": "regcred"
+        }
+      },
+      "docs": [
+        {
+          "label": "Secrets",
+          "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+        }
+      ]
+    },
+    {
+      "id": "q47",
+      "title": "Generate Trivy CLI Version & Policy Report",
+      "domain": "Supply Chain Security",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "trv"
+        }
+      },
+      "docs": [
+        {
+          "label": "Trivy Docs",
+          "url": "https://aquasecurity.github.io/trivy/"
+        }
+      ]
+    },
+    {
+      "id": "q48",
+      "title": "Dockerfile Hardening Checklist",
+      "domain": "Supply Chain Security",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "df"
+        }
+      },
+      "docs": [
+        {
+          "label": "Trivy Docs",
+          "url": "https://aquasecurity.github.io/trivy/"
+        }
+      ]
+    },
+    {
+      "id": "q49",
+      "title": "Enforce imagePullPolicy Always",
+      "domain": "Supply Chain Security",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 180,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-alw-a",
+            "cks-alw-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "alw-pod"
+        }
+      },
+      "docs": [
+        {
+          "label": "Trivy Docs",
+          "url": "https://aquasecurity.github.io/trivy/"
+        }
+      ]
+    },
+    {
+      "id": "q50",
+      "title": "Author ImagePolicyWebhook Admission Config",
+      "domain": "Supply Chain Security",
+      "difficulty": "deep",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "adm"
+        }
+      },
+      "docs": [
+        {
+          "label": "ImagePolicyWebhook",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook"
+        }
+      ]
+    },
+    {
+      "id": "q51",
+      "title": "Audit Policy Ignoring Health Checks",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "audh"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Auditing",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/"
+        }
+      ]
+    },
+    {
+      "id": "q52",
+      "title": "Audit Policy Logging ConfigMaps RequestResponse",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "audcm"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Auditing",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/"
+        }
+      ]
+    },
+    {
+      "id": "q53",
+      "title": "Falco Rule: Shell Spawn in Container",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "fshell"
+        }
+      },
+      "docs": [
+        {
+          "label": "Falco Rules Docs",
+          "url": "https://falco.org/docs/rules/"
+        }
+      ]
+    },
+    {
+      "id": "q54",
+      "title": "Falco Rule: /etc/shadow Access",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 300,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "fshd"
+        }
+      },
+      "docs": [
+        {
+          "label": "Falco Rules Docs",
+          "url": "https://falco.org/docs/rules/"
+        }
+      ]
+    },
+    {
+      "id": "q55",
+      "title": "Export Security Namespace Inventory",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "quick",
+      "weight": 5,
+      "targetSeconds": 180,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "inv"
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubernetes Auditing",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/"
+        }
+      ]
+    },
+    {
+      "id": "q56",
+      "title": "Add Readiness Probe to Security Agent",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "quick",
+      "weight": 6,
+      "targetSeconds": 210,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "cks-ag-a",
+            "cks-ag-b"
+          ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "sec-agent"
+        }
+      },
+      "docs": [
+        {
+          "label": "Pods & Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q57",
+      "title": "Falco Rule: Package Manager in Container",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 270,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "fpkg"
+        }
+      },
+      "docs": [
+        {
+          "label": "Falco Rules Docs",
+          "url": "https://falco.org/docs/rules/"
+        }
+      ]
+    },
+    {
+      "id": "q58",
+      "title": "EncryptionConfiguration for Secrets at Rest",
+      "domain": "Monitoring, Logging and Runtime Security",
+      "difficulty": "deep",
+      "weight": 9,
+      "targetSeconds": 360,
+      "params": {
+        "tag": {
+          "type": "slug",
+          "prefix": "enc"
+        }
+      },
+      "docs": [
+        {
+          "label": "Encrypting Secret Data at Rest",
+          "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
         }
       ]
     }

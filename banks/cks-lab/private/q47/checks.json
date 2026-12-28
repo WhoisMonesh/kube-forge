@@ -1,0 +1,10 @@
+[
+  {
+    "id": "f",
+    "desc": "Contains Version:",
+    "kind": "file_contains",
+    "points": 5,
+    "path": "/opt/course/kf-trivy-{{.tag}}.txt",
+    "contains": "Version:"
+  }
+]

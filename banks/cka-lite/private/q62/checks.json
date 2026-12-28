@@ -1,0 +1,22 @@
+[
+  {
+    "id": "cm",
+    "desc": "ConfigMap key matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.cm}}",
+    "jsonpath": "{.data.greeting}",
+    "equals": "hello"
+  },
+  {
+    "id": "m",
+    "desc": "Mounted at /etc/cfg",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].volumeMounts[0].mountPath}",
+    "equals": "/etc/cfg"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "h",
+    "desc": "clusterIP is None",
+    "kind": "k8s_jsonpath",
+    "points": 6,
+    "namespace": "{{.namespace}}",
+    "resource": "svc/{{.svc}}",
+    "jsonpath": "{.spec.clusterIP}",
+    "equals": "None"
+  }
+]

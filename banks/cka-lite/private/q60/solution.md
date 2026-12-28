@@ -1,0 +1,15 @@
+```bash
+cat <<'EOF' | kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: {{.dep}}, namespace: {{.namespace}} }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: {{.dep}} } }
+  template:
+    metadata: { labels: { app: {{.dep}} } }
+    spec:
+      containers:
+        - { name: app, image: busybox:1.37, imagePullPolicy: IfNotPresent, command: ["sleep", "3600"] }
+EOF
+```
