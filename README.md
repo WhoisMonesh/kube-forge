@@ -43,53 +43,54 @@
 
 ## Quickstart
 
-### One-line install (macOS / Linux / Windows)
+### One-command install & launch (macOS / Linux / Windows)
 
-**Homebrew ([`WhoisMonesh/homebrew-tap`](https://github.com/WhoisMonesh/homebrew-tap)) — macOS & Linux:**
+Everything in **one command** — detects your OS/RAM, offers to install your container runtime, downloads `kube-forge`, validates all 220 tasks, builds, launches `http://localhost:8090`, and opens your browser:
+
+**macOS & Linux (interactive: OrbStack / Docker Desktop / Apple `container`):**
 ```bash
-brew install WhoisMonesh/tap/kube-forge
-kube-forge doctor
-kube-forge up
+curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash -s -- --auto-up
 ```
 
-**Single-URL shell installer — macOS & Linux (auto-offers OrbStack / Docker Desktop / Apple `container`):**
-```bash
-curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash
-kube-forge up
-```
-*(Flags: `--auto-up`, `--runtime=orbstack|docker|apple-container|skip`, `--ref=<tag>`, `--uninstall`, `--remove-runtime`.)*
-
-**Scoop ([`WhoisMonesh/scoop-bucket`](https://github.com/WhoisMonesh/scoop-bucket)) — Windows:**
+**Windows (PowerShell — interactive: Docker Desktop / Rancher Desktop / Podman Desktop):**
 ```powershell
-scoop bucket add whoismonesh https://github.com/WhoisMonesh/scoop-bucket
-scoop install kube-forge
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1))) -AutoUp
 ```
 
-**Single-URL PowerShell installer — Windows (auto-offers Docker Desktop / Rancher Desktop / Podman Desktop):**
-```powershell
-irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1 | iex
-```
-*(Flags: `-AutoUp`, `-Runtime docker|rancher|podman|skip`, `-Ref <tag>`, `-Uninstall`, `-RemoveRuntime`.)*
+<details>
+<summary>Alternative package managers (Homebrew / Scoop) &amp; flags</summary>
 
-**Releases & packages:** [Release `v0.4.0`](https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.4.0) · [Homebrew Tap](https://github.com/WhoisMonesh/homebrew-tap) · [Scoop Bucket](https://github.com/WhoisMonesh/scoop-bucket)
+- **Homebrew ([`WhoisMonesh/homebrew-tap`](https://github.com/WhoisMonesh/homebrew-tap)) — macOS & Linux:**
+  ```bash
+  brew install WhoisMonesh/tap/kube-forge && kube-forge up
+  ```
+- **Scoop ([`WhoisMonesh/scoop-bucket`](https://github.com/WhoisMonesh/scoop-bucket)) — Windows:**
+  ```powershell
+  scoop bucket add whoismonesh https://github.com/WhoisMonesh/scoop-bucket; scoop install kube-forge
+  ```
+- **Shell flags:** `--runtime=orbstack|docker|apple-container|skip`, `--auto-up`, `--ref=<tag>`, `--uninstall`, `--remove-runtime`
+- **PowerShell flags:** `-Runtime docker|rancher|podman|skip`, `-AutoUp`, `-Ref <tag>`, `-Uninstall`, `-RemoveRuntime`
+- **Releases:** [Release `v0.4.0`](https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.4.0) · **No Node.js or Go needed** — Docker builds both the React UI and Go binaries automatically.
 
-> Full hands-on labs require Docker or OrbStack (`brew install --cask orbstack` on macOS, `winget install Docker.DockerDesktop` on Windows). **No Node.js or Go needed** — Docker builds both the React UI and Go binaries automatically.
+</details>
 
-### Complete cleanup / uninstall
+### One-command cleanup / uninstall
 
-Removes all `kube-forge` containers, volumes, networks, images, `~/.kube-forge`, CLI symlinks, and shell `PATH` entries *(leaves Docker/OrbStack and unrelated containers untouched)*:
+Asks you interactively to choose:
+- **`1) Remove kube-forge & keep runtime`** *(Recommended — keeps OrbStack / Docker / Apple `container`)*
+- **`2) Remove EVERYTHING`** *(Also uninstalls OrbStack / Docker Desktop / Rancher / Podman / Apple `container`, plus taps/buckets & config dirs)*
 
 **macOS & Linux:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninstall.sh | bash
 ```
-*(Preview first: `-s -- --dry-run` · Also remove OrbStack/Docker/Apple `container`: `-s -- --remove-runtime`)*
+*(Non-interactive flags: `-s -- --keep-runtime` · `-s -- --remove-runtime` · `-s -- --dry-run`)*
 
 **Windows (PowerShell):**
 ```powershell
 irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninstall.ps1 | iex
 ```
-*(Preview first: `uninstall.ps1 -DryRun` · Also remove Docker Desktop / Rancher / Podman: `uninstall.ps1 -RemoveRuntime`)*
+*(Non-interactive flags: `-KeepRuntime` · `-RemoveRuntime` · `-DryRun`)*
 
 ### 1. Validate banks, run tests & local dev server
 

@@ -126,11 +126,16 @@ ART
     ok "Apple container resources cleaned"
   fi
 
-  # 2. Remove Homebrew formula if installed
-  if command -v brew >/dev/null 2>&1 && brew list --formula kube-forge >/dev/null 2>&1; then
-    step "Uninstalling Homebrew package"
-    run brew uninstall kube-forge </dev/null || true
-    ok "Removed Homebrew kube-forge"
+  # 2. Remove Homebrew formula & tap if installed
+  if command -v brew >/dev/null 2>&1; then
+    if brew list --formula kube-forge >/dev/null 2>&1; then
+      step "Uninstalling Homebrew package"
+      run brew uninstall kube-forge </dev/null || true
+      ok "Removed Homebrew kube-forge"
+    fi
+    if [ "$REMOVE_RUNTIME" -eq 1 ] && brew tap 2>/dev/null | grep -qx "whoismonesh/tap"; then
+      run brew untap whoismonesh/tap </dev/null || true
+    fi
   fi
 
   # 3. Remove CLI symlink & install directory

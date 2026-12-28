@@ -73,13 +73,19 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
   Write-Host "  ! Docker not found — skipped container/volume cleanup." -ForegroundColor Yellow
 }
 
-# 2. Uninstall Scoop package if present
+# 2. Uninstall Scoop package & bucket if present
 if (Get-Command scoop -ErrorAction SilentlyContinue) {
   $scoopList = scoop list kube-forge 2>$null | Out-String
   if ($scoopList -match "kube-forge") {
     Write-Host "==> Uninstalling Scoop package" -ForegroundColor Cyan
     Invoke-Step "scoop uninstall kube-forge" { scoop uninstall kube-forge }
     Write-Host "  ✓ Removed Scoop kube-forge" -ForegroundColor Green
+  }
+  if ($RemoveRuntime) {
+    $buckets = scoop bucket list 2>$null | Out-String
+    if ($buckets -match "whoismonesh") {
+      Invoke-Step "scoop bucket rm whoismonesh" { scoop bucket rm whoismonesh }
+    }
   }
 }
 
