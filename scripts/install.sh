@@ -4,7 +4,7 @@ set -euo pipefail
 REPO_URL="https://github.com/WhoisMonesh/kube-forge.git"
 INSTALL_DIR="${KUBE_FORGE_HOME:-$HOME/.kube-forge}"
 BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
-REF="${KUBE_FORGE_REF:-v0.3.1}"
+REF="${KUBE_FORGE_REF:-v0.3.2}"
 AUTO_UP="${KUBE_FORGE_AUTO_UP:-0}"
 UNINSTALL=0
 

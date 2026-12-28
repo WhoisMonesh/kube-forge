@@ -120,9 +120,9 @@ PY
     else
       docker compose -f deploy/k3s/compose.yaml up -d --build
     fi
-    echo "Waiting for kube-forge API at http://localhost:8090 ..."
-    for _ in $(seq 1 45); do
-      if curl -sf http://127.0.0.1:8090/api/ready >/dev/null 2>&1; then
+    echo "Waiting for kube-forge API & k3s cluster at http://localhost:8090 ..."
+    for _ in $(seq 1 60); do
+      if curl -sf http://127.0.0.1:8090/api/ready 2>/dev/null | grep -q '"clusterReady":true'; then
         echo ""
         echo "kube-forge (${profile}) is READY at http://localhost:8090"
         exit 0

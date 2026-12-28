@@ -49,6 +49,7 @@ services:
       dockerfile: deploy/desktop/Dockerfile
     hostname: kf-desktop
     depends_on:
+      k3s: { condition: service_healthy }
       kf-proxy: { condition: service_started }
     volumes:
       - kube-shared:/kube:ro
@@ -69,7 +70,7 @@ services:
       dockerfile: deploy/server/Dockerfile
     hostname: kf-server
     depends_on:
-      k3s: { condition: service_started }
+      k3s: { condition: service_healthy }
       kf-desktop: { condition: service_started }
     environment:
       KF_LISTEN: "0.0.0.0:8090"

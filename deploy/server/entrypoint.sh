@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ -f /kube/kubeconfig.yaml ]; then
+# Wait up to 120s for k3s to emit /kube/kubeconfig.yaml on cold first boots.
+for _ in $(seq 1 60); do
+  if [ -s /kube/kubeconfig.yaml ]; then
+    break
+  fi
+  sleep 2
+done
+
+if [ -s /kube/kubeconfig.yaml ]; then
   sed 's#https://127.0.0.1:6443#https://k3s:6443#g' /kube/kubeconfig.yaml > /tmp/kubeconfig.yaml
   export KUBECONFIG=/tmp/kubeconfig.yaml
 fi

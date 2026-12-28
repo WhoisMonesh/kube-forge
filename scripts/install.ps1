@@ -1,5 +1,5 @@
 ﻿param(
-  [string]$Ref = "v0.3.1",
+  [string]$Ref = "v0.3.2",
   [switch]$AutoUp,
   [switch]$Uninstall
 )
