@@ -1,3 +1,5 @@
+declare const __BUILD_ID__: string;
+
 interface KfWasmRuntime {
   init: (bundleJson: string) => string;
   call: (method: string, path: string, body: string) => string;
@@ -40,16 +42,17 @@ export function ensureWasm(): Promise<KfWasmRuntime> {
   if (bootPromise) return bootPromise;
   bootPromise = (async () => {
     const base = import.meta.env.BASE_URL || "/";
+    const v = encodeURIComponent(typeof __BUILD_ID__ !== "undefined" ? __BUILD_ID__ : "dev");
     if (!window.Go) {
-      await loadScript(`${base}wasm/wasm_exec.js`);
+      await loadScript(`${base}wasm/wasm_exec.js?v=${v}`);
     }
     if (!window.Go) {
       throw new Error("Go WASM runtime (wasm_exec.js) did not initialize");
     }
     const go = new window.Go();
     const [wasmResp, bundleResp] = await Promise.all([
-      fetch(`${base}wasm/kf-engine.wasm`),
-      fetch(`${base}wasm/banks.json`),
+      fetch(`${base}wasm/kf-engine.wasm?v=${v}`),
+      fetch(`${base}wasm/banks.json?v=${v}`),
     ]);
     if (!wasmResp.ok) throw new Error(`failed to fetch kf-engine.wasm (${wasmResp.status})`);
     if (!bundleResp.ok) throw new Error(`failed to fetch banks.json (${bundleResp.status})`);

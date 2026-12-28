@@ -54,6 +54,8 @@ jobs:
           VITE_BASE: "/kube-forge/"
         run: |
           npm ci
+          npx tabernetes-assets public/tabernetes
+          ls -lh public/tabernetes/
           npx tsc --noEmit
           npm run build
       - name: Upload Pages artifact

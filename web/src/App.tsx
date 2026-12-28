@@ -18,6 +18,7 @@ import {
 } from "./api";
 import { Markdown } from "./components/Markdown";
 import { TerminalPane } from "./TerminalPane";
+import { TabernetesPane } from "./TabernetesPane";
 import { isWasmMode } from "./wasmBridge";
 
 type Screen = "exams" | "mode" | "progress";
@@ -61,7 +62,7 @@ export function App() {
   const [tipsMd, setTipsMd] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
-  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster">("terminal");
+  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster" | "tabernetes">("terminal");
   const [overview, setOverview] = useState<LabOverview | null>(null);
   const [nodesInfo, setNodesInfo] = useState<LabNodes | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
@@ -772,8 +773,17 @@ export function App() {
                     style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
                     onClick={() => setRightTab("terminal")}
                   >
-                    Terminal (xterm.js)
+                    {isWasmMode() ? "Terminal (Sim)" : "Terminal (xterm.js)"}
                   </button>
+                  {isWasmMode() && (
+                    <button
+                      className={`btn btn-sm ${rightTab === "tabernetes" ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                      onClick={() => setRightTab("tabernetes")}
+                    >
+                      Real K8s (WASM)
+                    </button>
+                  )}
                   <button
                     className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
                     style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
@@ -842,6 +852,7 @@ export function App() {
                 </div>
               )}
               {rightTab === "terminal" && <TerminalPane />}
+              {rightTab === "tabernetes" && <TabernetesPane />}
               {rightTab === "desktop" && (
                 appInfo?.desktopEnabled ? (
                   <iframe
