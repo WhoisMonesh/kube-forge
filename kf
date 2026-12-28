@@ -73,36 +73,7 @@ case "$cmd" in
     go test -v ./...
     ;;
   validate)
-    python3 - <<'PY'
-import json, sys
-from pathlib import Path
-root = Path("banks")
-errs = []
-total = 0
-for bdir in sorted(p for p in root.iterdir() if p.is_dir() and (p / "exam.json").exists()):
-    bid = bdir.name
-    exam = json.loads((bdir / "exam.json").read_text())
-    if sum(exam.get("domainWeights", {}).values()) != 100:
-        errs.append(f"{bid}: domainWeights must sum to 100")
-    if not (bdir / "tips.md").exists():
-        errs.append(f"{bid}: missing tips.md")
-    for q in exam["questions"]:
-        total += 1
-        qid = q["id"]
-        if not (bdir / "runtime" / qid / "question.md").exists():
-            errs.append(f"{bid}/{qid}: missing runtime/question.md")
-        if not (bdir / "private" / qid / "solution.md").exists():
-            errs.append(f"{bid}/{qid}: missing private/solution.md")
-        if exam["examType"] == "hands-on":
-            if not (bdir / "private" / qid / "checks.json").exists():
-                errs.append(f"{bid}/{qid}: missing private/checks.json")
-            if not q.get("docs"):
-                errs.append(f"{bid}/{qid}: missing docs[] links")
-if errs:
-    print("VALIDATION FAILED:", *errs, sep="\n  - ")
-    sys.exit(1)
-print(f"VALIDATION OK: all 5 banks ({total} questions) passed")
-PY
+    python3 scripts/validate_banks.py
     ;;
   build)
     mkdir -p bin

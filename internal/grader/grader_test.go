@@ -73,7 +73,7 @@ func TestMCQGrading(t *testing.T) {
 
 func TestFileContainsAuditPolicy(t *testing.T) {
 	tmp := filepath.Join(t.TempDir(), "audit.yaml")
-	_ = os.WriteFile(tmp, []byte("apiVersion: audit.k8s.io/v1\nkind: Policy\nrules:\n- level: Metadata\n  resources:\n  - resources: [secrets]\n"), 0o600)
+	_ = os.WriteFile(tmp, []byte("apiVersion: audit.k8s.io/v1\nkind: Policy\nomitStages:\n  - \"RequestReceived\"\nrules:\n  - level: Metadata\n    resources:\n      - group: \"\"\n        resources: [\"secrets\"]\n  - level: None\n    nonResourceURLs:\n      - /healthz*\n"), 0o600)
 	b, err := bank.LoadBank("../../banks/cks-lab")
 	if err != nil {
 		t.Fatal(err)
@@ -121,5 +121,29 @@ func TestNewSecurityAndNetworkChecks(t *testing.T) {
 	}, r)
 	if !c3.Passed || c3.Earned != 5 {
 		t.Fatalf("service endpoints check failed: %+v", c3)
+	}
+}
+
+func TestAbsentAndMinLinesChecks(t *testing.T) {
+	tmp := filepath.Join(t.TempDir(), "policy.yaml")
+	_ = os.WriteFile(tmp, []byte("apiVersion: audit.k8s.io/v1\nkind: Policy\nrules:\n  - level: Metadata\n    resources:\n      - group: \"\"\n        resources: [\"secrets\"]\n"), 0o600)
+
+	cPass := grader.RunCheck(context.Background(), nil, "q01", bank.CheckSpec{
+		ID: "abs", Desc: "no RequestResponse", Kind: "file_contains", Path: tmp, Contains: "RequestResponse", Absent: true, MinLines: 5, Points: 3,
+	}, nil)
+	if !cPass.Passed || cPass.Earned != 3 {
+		t.Fatalf("expected absent+minLines pass, got %+v", cPass)
+	}
+	cStub := grader.RunCheck(context.Background(), nil, "q01", bank.CheckSpec{
+		ID: "stub", Desc: "must have full manifest", Kind: "file_contains", Path: tmp, Contains: "Policy", MinLines: 20, Points: 3,
+	}, nil)
+	if cStub.Passed {
+		t.Fatalf("expected stub minLines check to fail, got %+v", cStub)
+	}
+	cAbsentK8s := grader.RunCheck(context.Background(), nil, "q01", bank.CheckSpec{
+		ID: "kabs", Desc: "deleted binding absent", Kind: "k8s_exists", Resource: "clusterrolebinding/gone", Absent: true, Points: 4,
+	}, richFakeRunner{})
+	if !cAbsentK8s.Passed || cAbsentK8s.Earned != 4 {
+		t.Fatalf("expected absent k8s_exists pass, got %+v", cAbsentK8s)
 	}
 }

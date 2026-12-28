@@ -292,7 +292,20 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 		args := append([]string{"get", c.Resource}, nsArgs()...)
 		args = append(args, "-o", "name")
 		out, errb, code, err := r.Run(ctx, "kubectl", args...)
-		if err != nil || code != 0 {
+		exists := err == nil && code == 0
+		if c.Absent {
+			cr.Expect = "absent:" + c.Resource
+			if !exists {
+				cr.Passed = true
+				cr.Earned = c.Points
+				cr.Message = "resource absent as expected"
+			} else {
+				cr.Actual = strings.TrimSpace(out)
+				cr.Message = fmt.Sprintf("resource %s still exists", c.Resource)
+			}
+			return cr
+		}
+		if !exists {
 			cr.Message = firstNonEmpty(strings.TrimSpace(errb), "resource not found")
 			cr.Expect = c.Resource
 			return cr
@@ -313,6 +326,37 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 		}
 		actual := strings.TrimSpace(out)
 		cr.Actual = actual
+		if c.Absent {
+			if c.Equals != "" {
+				cr.Expect = "not " + c.Equals
+				if actual != c.Equals {
+					cr.Passed = true
+					cr.Earned = c.Points
+					cr.Message = "drifted value removed"
+				} else {
+					cr.Message = fmt.Sprintf("still equals %q", c.Equals)
+				}
+			} else if c.Contains != "" {
+				cr.Expect = "not containing " + c.Contains
+				if !strings.Contains(actual, c.Contains) {
+					cr.Passed = true
+					cr.Earned = c.Points
+					cr.Message = "forbidden value absent"
+				} else {
+					cr.Message = fmt.Sprintf("%q still contains %q", actual, c.Contains)
+				}
+			} else {
+				cr.Expect = "empty"
+				if actual == "" {
+					cr.Passed = true
+					cr.Earned = c.Points
+					cr.Message = "field absent"
+				} else {
+					cr.Message = fmt.Sprintf("expected empty, got %q", actual)
+				}
+			}
+			return cr
+		}
 		if c.Equals != "" {
 			cr.Expect = c.Equals
 			if actual == c.Equals {
@@ -608,11 +652,40 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 			return cr
 		}
 		text := string(raw)
+		if c.MinLines > 0 {
+			lines := 0
+			for _, ln := range strings.Split(strings.TrimRight(text, "\r\n"), "\n") {
+				if strings.TrimSpace(ln) != "" {
+					lines++
+				}
+			}
+			if lines < c.MinLines {
+				cr.Actual = fmt.Sprintf("%d lines", lines)
+				cr.Expect = fmt.Sprintf(">= %d non-empty lines", c.MinLines)
+				cr.Message = fmt.Sprintf("%s has only %d non-empty lines (need >= %d)", c.Path, lines, c.MinLines)
+				return cr
+			}
+		}
+		if c.Absent {
+			cr.Expect = "absent: " + c.Contains
+			if !strings.Contains(text, c.Contains) {
+				cr.Passed = true
+				cr.Earned = c.Points
+				cr.Message = "forbidden/drifted content absent"
+			} else {
+				cr.Message = fmt.Sprintf("still contains %q in %s", c.Contains, c.Path)
+			}
+			return cr
+		}
 		cr.Expect = c.Contains
-		if strings.Contains(text, c.Contains) {
+		if c.Contains == "" || strings.Contains(text, c.Contains) {
 			cr.Passed = true
 			cr.Earned = c.Points
-			cr.Message = "file contains expected content"
+			if c.MinLines > 0 && c.Contains == "" {
+				cr.Message = "file structural line-count check passed"
+			} else {
+				cr.Message = "file contains expected content"
+			}
 		} else {
 			cr.Message = fmt.Sprintf("missing %q in %s", c.Contains, c.Path)
 		}
