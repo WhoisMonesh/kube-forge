@@ -67,6 +67,7 @@ func newEngine(raw string) (*engine, error) {
 	e := &engine{
 		banks:   map[string]*wasmBankBundle{},
 		cluster: newMemCluster(),
+		history: []history.Attempt{},
 		state:   "idle",
 		answers: map[string][]int{},
 		params:  map[string]map[string]string{},
@@ -496,7 +497,7 @@ func (e *engine) snapshot() map[string]any {
 	if rem < 0 {
 		rem = 0
 	}
-	var qs []map[string]any
+	qs := []map[string]any{}
 	for _, qid := range e.qIDs {
 		q, _ := bb.Exam.FindQuestion(qid)
 		hints := splitHints(bb.Assets[qid].Hints)
@@ -570,7 +571,9 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			"openerReady":  false,
 		}, nil
 	case p == "/api/lab/overview":
-		var pods, svcs, events []map[string]any
+		pods := []map[string]any{}
+		svcs := []map[string]any{}
+		events := []map[string]any{}
 		for _, o := range e.cluster.sortedObjects() {
 			m := asMap(o["metadata"])
 			switch asString(o["kind"]) {
@@ -604,7 +607,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 	case p == "/api/lab/proxy-stats":
 		return map[string]any{"available": false, "allowed": 0, "blocked": 0, "recent": []any{}}, nil
 	case p == "/api/banks":
-		var out []map[string]any
+		out := []map[string]any{}
 		for _, id := range e.order {
 			bb := e.banks[id]
 			doms := make([]string, 0, len(bb.Exam.DomainWeights))
@@ -615,6 +618,10 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			el := bb.Exam.ExamLength
 			if el <= 0 || el > len(bb.Exam.Questions) {
 				el = len(bb.Exam.Questions)
+			}
+		addons := bb.Exam.Environment.Addons
+			if addons == nil {
+				addons = []string{}
 			}
 			out = append(out, map[string]any{
 				"id":                bb.Exam.ID,
@@ -629,7 +636,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 				"poolSize":          len(bb.Exam.Questions),
 				"examLength":        el,
 				"provider":          "wasm-sim",
-				"addons":            bb.Exam.Environment.Addons,
+				"addons":            addons,
 				"parameterized":     bb.Exam.ExamType == bank.TypeHandsOn,
 				"domains":           doms,
 				"domainWeights":     bb.Exam.DomainWeights,
@@ -730,7 +737,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		return res, nil
 	case p == "/api/lab/seed":
 		bb := e.banks[e.bankID]
-		var seeded []map[string]any
+		seeded := []map[string]any{}
 		if bb != nil {
 			for _, qid := range e.qIDs {
 				ok, out := e.seedQuestion(bb, qid)
@@ -741,7 +748,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 	case p == "/api/lab/reset":
 		e.cluster.reset()
 		bb := e.banks[e.bankID]
-		var seeded []map[string]any
+		seeded := []map[string]any{}
 		if bb != nil && e.focusQID != "" {
 			ok, out := e.seedQuestion(bb, e.focusQID)
 			seeded = append(seeded, map[string]any{"id": e.focusQID, "ok": ok, "output": out})
@@ -753,7 +760,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		}
 		return e.results, nil
 	case p == "/api/history" && method == "DELETE":
-		e.history = nil
+		e.history = []history.Attempt{}
 		return map[string]any{"ok": true}, nil
 	case p == "/api/history/import":
 		var incoming []history.Attempt
@@ -761,6 +768,9 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		e.history = append(incoming, e.history...)
 		return map[string]any{"added": len(incoming)}, nil
 	case p == "/api/history":
+		if e.history == nil {
+			e.history = []history.Attempt{}
+		}
 		return map[string]any{"attempts": e.history}, nil
 	case p == "/api/analytics":
 		return map[string]any{
