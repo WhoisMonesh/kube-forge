@@ -3,7 +3,7 @@
     "id": "gw",
     "desc": "Attached to forge-gw",
     "kind": "k8s_gateway_route",
-    "points": 4,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "{{.routeName}}",
     "equals": "forge-gw"
@@ -12,10 +12,30 @@
     "id": "svc",
     "desc": "Targets expected backend Service",
     "kind": "k8s_jsonpath",
-    "points": 4,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "httproute/{{.routeName}}",
     "jsonpath": "{.spec.rules[0].backendRefs[0].name}",
     "equals": "{{.service}}"
+  },
+  {
+    "id": "port",
+    "desc": "Routes to expected backend port",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.routeName}}",
+    "jsonpath": "{.spec.rules[0].backendRefs[0].port}",
+    "equals": "{{.port}}"
+  },
+  {
+    "id": "no-legacy",
+    "desc": "Legacy gateway reference removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q02-httproute.yaml",
+    "contains": "legacy-gw",
+    "absent": true,
+    "minLines": 15
   }
 ]

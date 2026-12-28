@@ -1,3 +1,3 @@
-Use imperative `kubectl create role` and `kubectl create rolebinding`.
----
-Test with `kubectl auth can-i list pods -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}}`.
+- Inspect the verbs granted by `Role/{{.role}}` using `kubectl describe role {{.role}} -n {{.namespace}}`.
+- Check effective access with `kubectl auth can-i --as=system:serviceaccount:{{.namespace}}:{{.sa}} -n {{.namespace}} <verb> pods`.
+- Remove the destructive verb from `/opt/course/cka-q01-rbac.yaml` and re-apply it.

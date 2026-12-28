@@ -1,1 +1,2 @@
-Use `kubectl scale deployment/{{.dep}} --replicas={{.replicas}}`.
+- Inspect `kubectl get deployment {{.dep}} -n {{.namespace}}`.
+- Restore capacity using `kubectl scale` and sync `/opt/course/cka-q28-revive.yaml`.

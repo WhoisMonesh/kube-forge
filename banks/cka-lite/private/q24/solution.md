@@ -1,14 +1,13 @@
 ```bash
-kubectl -n {{.namespace}} delete pod {{.pod}} --force --grace-period=0
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata: { name: {{.pod}}, namespace: {{.namespace}} }
-spec:
-  containers:
-    - name: web
-      image: nginx:1.27-alpine
-      livenessProbe:
-        httpGet: { path: /, port: 80 }
-EOF
+# 1. Inspect current liveness probe path
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}{"\n"}'
+
+# 2. Fix probe path in place and recreate the pod
+sed -i.bak 's|path: /wrong-healthz-endpoint|path: /|' /opt/course/cka-q24-probe.yaml && rm -f /opt/course/cka-q24-probe.yaml.bak
+kubectl replace --force -f /opt/course/cka-q24-probe.yaml
+
+# 3. Verify updated probe path
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}{"\n"}'
 ```
+
+**Root cause & fix:** The liveness probe requested `/wrong-healthz-endpoint`, which returns HTTP 404 on stock nginx and triggers kubelet restarts. Updating the path to `/` and recreating the Pod stabilizes health checks.

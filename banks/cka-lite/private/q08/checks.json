@@ -1,12 +1,32 @@
 [
   {
     "id": "hpa-max",
-    "desc": "maxReplicas configured",
+    "desc": "HPA maxReplicas matches",
     "kind": "k8s_jsonpath",
-    "points": 5,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "hpa/{{.deploy}}",
     "jsonpath": "{.spec.maxReplicas}",
     "equals": "{{.maxRep}}"
+  },
+  {
+    "id": "hpa-cpu",
+    "desc": "HPA CPU target matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "hpa/{{.deploy}}",
+    "jsonpath": "{.spec.metrics[0].resource.target.averageUtilization}",
+    "equals": "{{.cpuPct}}"
+  },
+  {
+    "id": "no-95",
+    "desc": "Stale 95% threshold removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q08-hpa.yaml",
+    "contains": "averageUtilization: 95",
+    "absent": true,
+    "minLines": 25
   }
 ]

@@ -1,3 +1,2 @@
-An empty `podSelector: {}` matches every Pod in the namespace.
----
-Omit `ingress:` rules when `policyTypes` contains `Ingress`.
+- Inspect `kubectl get networkpolicy {{.policy}} -n {{.namespace}} -o yaml`.
+- Replace the drifted `policyTypes` entry with `Ingress` and remove the permissive rule block before re-applying.

@@ -17,5 +17,15 @@
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].volumeMounts[0].mountPath}",
     "equals": "/tmp"
+  },
+  {
+    "id": "no-false",
+    "desc": "readOnlyRootFilesystem: false removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q25-ro-cache.yaml",
+    "contains": "readOnlyRootFilesystem: false",
+    "absent": true,
+    "minLines": 18
   }
 ]

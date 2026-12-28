@@ -1,10 +1,13 @@
-# Scoped CI ServiceAccount RBAC
+### Incident Ticket: CI-101 — Over-Privileged Pipeline ServiceAccount
 
-In namespace **`{{.namespace}}`**:
+An internal RBAC audit flagged the CI automation ServiceAccount `{{.sa}}` in namespace `{{.namespace}}`. The pipeline only needs to **inspect** pods during deployment verification, yet its bound Role `{{.role}}` currently permits a destructive verb.
 
-1. Create the namespace if it does not exist.
-2. Create ServiceAccount **`{{.sa}}`**.
-3. Create Role **`{{.role}}`** allowing `get`, `list`, and `watch` on **`pods`** only.
-4. Bind **`{{.role}}`** to **`{{.sa}}`** using a RoleBinding in **`{{.namespace}}`**.
+- **Namespace:** `{{.namespace}}`
+- **ServiceAccount:** `{{.sa}}`
+- **Role / RoleBinding:** `{{.role}}` / `{{.role}}-binding`
+- **Staged manifest:** `/opt/course/cka-q01-rbac.yaml`
 
-Do **not** grant `delete` or cluster-wide permissions.
+**Acceptance criteria:**
+- `{{.sa}}` exists in `{{.namespace}}` and can `list` (and `get`) `pods` in `{{.namespace}}`.
+- `{{.sa}}` is **denied** `delete` on `pods` in `{{.namespace}}`.
+- Keep the staged manifest `/opt/course/cka-q01-rbac.yaml` in sync with the cluster state.

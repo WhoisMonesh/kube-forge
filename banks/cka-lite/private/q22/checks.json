@@ -3,10 +3,20 @@
     "id": "lim",
     "desc": "Memory limit is 128Mi",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "deployment/{{.dep}}",
     "jsonpath": "{.spec.template.spec.containers[0].resources.limits.memory}",
     "equals": "128Mi"
+  },
+  {
+    "id": "no-32",
+    "desc": "Old 32Mi limit removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q22-mem.yaml",
+    "contains": "memory: 32Mi",
+    "absent": true,
+    "minLines": 20
   }
 ]

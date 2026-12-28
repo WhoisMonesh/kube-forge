@@ -1,7 +1,7 @@
 [
   {
     "id": "cm",
-    "desc": "ConfigMap has APP_MODE=prod",
+    "desc": "APP_MODE is prod",
     "kind": "k8s_jsonpath",
     "points": 4,
     "namespace": "{{.namespace}}",
@@ -11,11 +11,21 @@
   },
   {
     "id": "dep",
-    "desc": "Deployment ready",
+    "desc": "cfg-app is ready",
     "kind": "k8s_replicas_ready",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "deployment/cfg-app",
     "equals": "1"
+  },
+  {
+    "id": "no-stg",
+    "desc": "staging value removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q21-cfg.yaml",
+    "contains": "APP_MODE: staging",
+    "absent": true,
+    "minLines": 20
   }
 ]

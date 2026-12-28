@@ -1,3 +1,3 @@
-Use `apiVersion: gateway.networking.k8s.io/v1`.
----
-Set `parentRefs[0].name: forge-gw`.
+- Inspect `/opt/course/cka-q02-httproute.yaml` and `kubectl get httproute {{.routeName}} -n {{.namespace}} -o yaml`.
+- Update `parentRefs[0].name`, `backendRefs[0].name`, and `backendRefs[0].port` to match `forge-gw`, `{{.service}}`, and `{{.port}}`.
+- Re-apply the manifest and verify with `kubectl get httproute`.

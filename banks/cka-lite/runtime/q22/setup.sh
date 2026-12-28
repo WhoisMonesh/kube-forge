@@ -1,19 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
-kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' | kubectl apply -f -
+mkdir -p /opt/course
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+cat <<'EOF' > /opt/course/cka-q22-mem.yaml
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: {{.dep}}, namespace: {{.namespace}} }
+metadata:
+  name: {{.dep}}
+  namespace: {{.namespace}}
+  labels:
+    app: {{.dep}}
 spec:
   replicas: 1
-  selector: { matchLabels: { app: {{.dep}} } }
+  selector:
+    matchLabels:
+      app: {{.dep}}
   template:
-    metadata: { labels: { app: {{.dep}} } }
+    metadata:
+      labels:
+        app: {{.dep}}
     spec:
       containers:
         - name: app
-          image: busybox:1.37
-          command: ["sleep", "3600"]
-          resources: { limits: { memory: "16Mi" } }
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 15m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
 EOF
+kubectl apply -f /opt/course/cka-q22-mem.yaml

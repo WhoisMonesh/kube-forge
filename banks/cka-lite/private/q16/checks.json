@@ -3,16 +3,34 @@
     "id": "has-etcdutl",
     "desc": "Uses etcdutl snapshot restore",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "{{.outFile}}",
-    "contains": "etcdutl snapshot restore"
+    "contains": "etcdutl snapshot restore",
+    "minLines": 6
   },
   {
     "id": "has-snap",
-    "desc": "References expected snapshot path",
+    "desc": "References verified snapshot path",
     "kind": "file_contains",
-    "points": 4,
+    "points": 2,
     "path": "{{.outFile}}",
     "contains": "{{.snapshot}}"
+  },
+  {
+    "id": "has-ddir",
+    "desc": "Specifies --data-dir",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "{{.outFile}}",
+    "contains": "--data-dir"
+  },
+  {
+    "id": "no-stale",
+    "desc": "Removes stale snapshot and etcdctl",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "{{.outFile}}",
+    "contains": "stale-backup.db",
+    "absent": true
   }
 ]

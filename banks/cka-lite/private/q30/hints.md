@@ -1,1 +1,2 @@
-Use `kubectl create role --verb=get --resource=secrets`.
+- Inspect `kubectl describe role {{.sa}}-role -n {{.namespace}}`.
+- Remove the `delete` verb from `/opt/course/cka-q30-secret-rbac.yaml` and re-apply.

@@ -1,1 +1,2 @@
-Use `kubectl set resources deployment/{{.dep}} --limits=memory=128Mi`.
+- Inspect `kubectl get deploy {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].resources}'`.
+- Update `limits.memory` to `128Mi` in `/opt/course/cka-q22-mem.yaml` and re-apply (or use `kubectl set resources`).

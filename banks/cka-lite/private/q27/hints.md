@@ -1,1 +1,2 @@
-Patch `spec.suspend` to `false`.
+- Check `kubectl get cronjob {{.cj}} -n {{.namespace}}` — look at the `SUSPEND` column.
+- Set `suspend: false` in `/opt/course/cka-q27-cronjob.yaml` and re-apply.

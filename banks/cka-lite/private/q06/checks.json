@@ -11,10 +11,20 @@
     "id": "pvc-size",
     "desc": "Requests correct storage size",
     "kind": "k8s_jsonpath",
-    "points": 3,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "pvc/{{.pvc}}",
     "jsonpath": "{.spec.resources.requests.storage}",
     "equals": "{{.size}}"
+  },
+  {
+    "id": "no-old",
+    "desc": "Old 256Mi request removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q06-pvc.yaml",
+    "contains": "256Mi",
+    "absent": true,
+    "minLines": 10
   }
 ]

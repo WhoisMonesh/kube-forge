@@ -1,1 +1,2 @@
-PersistentVolumes are cluster-scoped resources.
+- Inspect `kubectl describe clusterrole {{.sa}}-role`.
+- Remove the `delete` verb from the `persistentvolumes` rule in `/opt/course/cka-q29-pv-rbac.yaml` and re-apply.

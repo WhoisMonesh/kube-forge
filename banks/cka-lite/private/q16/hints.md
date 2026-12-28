@@ -1,1 +1,2 @@
-Modern Kubernetes uses `etcdutl` (not `etcdctl v2`) for offline snapshot restores.
+- Inspect `{{.outFile}}` — check both the binary name (`etcdutl` vs `etcdctl`) and the `SNAPSHOT` / `DATA_DIR` variables.
+- Pass `--data-dir="$DATA_DIR"` to `etcdutl snapshot restore`.

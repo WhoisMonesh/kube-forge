@@ -15,5 +15,15 @@
     "resource": "nodes",
     "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
     "expectedAllowed": true
+  },
+  {
+    "id": "deny-del",
+    "desc": "SA cannot delete nodes",
+    "kind": "k8s_rbac",
+    "points": 2,
+    "verb": "delete",
+    "resource": "nodes",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
   }
 ]

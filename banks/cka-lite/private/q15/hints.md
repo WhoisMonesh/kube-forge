@@ -1,1 +1,2 @@
-Inspect events with `kubectl describe pod {{.pod}} -n {{.namespace}}`.
+- Diagnose with `kubectl describe pod {{.pod}} -n {{.namespace}}` to confirm the failing image name.
+- Update the container image using `kubectl set image` (and sync `/opt/course/cka-q15-pod.yaml`).

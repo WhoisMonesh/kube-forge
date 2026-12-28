@@ -3,8 +3,18 @@
     "id": "f",
     "desc": "Report contains Ready",
     "kind": "file_contains",
-    "points": 5,
+    "points": 4,
     "path": "/opt/course/kf-{{.tag}}.txt",
-    "contains": "Ready"
+    "contains": "Ready",
+    "minLines": 2
+  },
+  {
+    "id": "no-stale",
+    "desc": "Stale marker removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-{{.tag}}.txt",
+    "contains": "STALE-NODE-INVENTORY",
+    "absent": true
   }
 ]

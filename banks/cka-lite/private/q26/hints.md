@@ -1,1 +1,1 @@
-Redirect `kubectl get nodes -o wide` to `/opt/course/kf-{{.tag}}.txt`.
+- Run `kubectl get nodes -o wide > /opt/course/kf-{{.tag}}.txt` and verify it contains the `NAME`/`STATUS` table and `Ready` status.

@@ -1,1 +1,2 @@
-Use `apiVersion: scheduling.k8s.io/v1`.
+- Note that `PriorityClass.value` is immutable after creation.
+- Update `value:` in `/opt/course/cka-q10-priorityclass.yaml` and run `kubectl replace --force -f`.

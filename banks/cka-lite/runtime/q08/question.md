@@ -1,7 +1,14 @@
-# HorizontalPodAutoscaler Configuration
+### Change Ticket: SRE-220 — HPA Ceiling Too Low for Autoscale Policy
 
-In namespace **`{{.namespace}}`**, create an HPA named **`{{.deploy}}`** targeting Deployment **`{{.deploy}}`**:
+`Deployment/{{.deploy}}` in namespace `{{.namespace}}` cannot scale out during load spikes because its `HorizontalPodAutoscaler/{{.deploy}}` is capped too low and triggers far too late.
 
-- `minReplicas: 1`
-- `maxReplicas: {{.maxRep}}`
-- Target CPU utilization: **`{{.cpuPct}}%`**
+- **Namespace:** `{{.namespace}}`
+- **HPA / Target Deployment:** `{{.deploy}}`
+- **Required `maxReplicas`:** `{{.maxRep}}`
+- **Required CPU average utilization target:** `{{.cpuPct}}%`
+- **Staged manifest:** `/opt/course/cka-q08-hpa.yaml`
+
+**Acceptance criteria:**
+- `HorizontalPodAutoscaler/{{.deploy}}` allows scaling up to `{{.maxRep}}` replicas.
+- CPU target `averageUtilization` is set to `{{.cpuPct}}`.
+- Staged manifest `/opt/course/cka-q08-hpa.yaml` matches live state.

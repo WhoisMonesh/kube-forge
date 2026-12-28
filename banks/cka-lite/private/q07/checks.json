@@ -16,5 +16,15 @@
     "resource": "storageclass/{{.sc}}",
     "jsonpath": "{.reclaimPolicy}",
     "equals": "{{.reclaim}}"
+  },
+  {
+    "id": "no-imm",
+    "desc": "Immediate binding removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q07-sc.yaml",
+    "contains": "Immediate",
+    "absent": true,
+    "minLines": 8
   }
 ]

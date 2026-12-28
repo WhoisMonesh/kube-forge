@@ -1,1 +1,2 @@
-Describe the failing pod in `{{.namespace}}` to see the missing ConfigMap name.
+- Inspect `kubectl get configmap {{.cm}} -n {{.namespace}} -o yaml`.
+- Update `APP_MODE` to `prod` in `/opt/course/cka-q21-cfg.yaml` and re-apply.

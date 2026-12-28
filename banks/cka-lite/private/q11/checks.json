@@ -1,9 +1,9 @@
 [
   {
     "id": "crd-exists",
-    "desc": "CRD registered",
+    "desc": "CRD exists",
     "kind": "k8s_exists",
-    "points": 4,
+    "points": 3,
     "resource": "crd/{{.plural}}.{{.group}}"
   },
   {
@@ -14,5 +14,15 @@
     "resource": "crd/{{.plural}}.{{.group}}",
     "jsonpath": "{.spec.scope}",
     "equals": "Namespaced"
+  },
+  {
+    "id": "no-cluster",
+    "desc": "Cluster scope removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q11-crd.yaml",
+    "contains": "scope: Cluster",
+    "absent": true,
+    "minLines": 20
   }
 ]

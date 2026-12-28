@@ -1,1 +1,1 @@
-Use `kubectl get nodes -o name` or `-o jsonpath`.
+- Run `kubectl get pods -A -o wide` (or custom columns including namespace, name, and restart count) and redirect output into `{{.outFile}}`.

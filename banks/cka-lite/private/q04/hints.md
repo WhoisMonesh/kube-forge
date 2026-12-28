@@ -1,1 +1,2 @@
-Cluster-scoped resources require a `ClusterRole` and `ClusterRoleBinding`.
+- Inspect `ClusterRole/{{.crole}}` with `kubectl describe clusterrole {{.crole}}`.
+- Fix the `resources` list in `/opt/course/cka-q04-node-rbac.yaml` to target `nodes` instead of `namespaces`, then re-apply.

@@ -1,3 +1,11 @@
-# Fix Pending Pod with Bad nodeSelector
+### Incident Ticket: SCH-229 — Pod Permanently Pending Due to Unmatched Node Label
 
-In namespace **`{{.namespace}}`**, Pod **`{{.pod}}`** is stuck `Pending` due to `nodeSelector: { rack: nonexistent-99 }`. Recreate it without that bad selector so it schedules and runs.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` cannot be scheduled onto any node in the cluster (`FailedScheduling`).
+
+- **Namespace:** `{{.namespace}}`
+- **Pod:** `{{.pod}}`
+- **Staged manifest:** `/opt/course/cka-q23-nodesel.yaml`
+
+**Acceptance criteria:**
+- Replace the impossible `nodeSelector` constraint with standard Linux node selection (`kubernetes.io/os: linux`).
+- Recreate `Pod/{{.pod}}` so it schedules cleanly into `Running` phase.

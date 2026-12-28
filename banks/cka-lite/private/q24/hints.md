@@ -1,1 +1,2 @@
-Update `livenessProbe.httpGet.path` to `/`.
+- Inspect `kubectl describe pod {{.pod}} -n {{.namespace}}` to see the probe path returning 404.
+- Fix `path:` in `/opt/course/cka-q24-probe.yaml` and recreate the Pod with `kubectl replace --force -f`.

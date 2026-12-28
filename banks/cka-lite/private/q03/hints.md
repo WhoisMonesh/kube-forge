@@ -1,3 +1,2 @@
-Create the namespace first if missing.
----
-Check with `kubectl -n {{.namespace}} get deploy {{.app}}`.
+- Inspect current replica counts with `kubectl get deployment {{.app}} -n {{.namespace}}`.
+- Scale the Deployment cleanly using `kubectl scale` and update `/opt/course/cka-q03-deploy.yaml` so GitOps drift does not revert it.

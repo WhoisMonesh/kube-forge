@@ -1,1 +1,2 @@
-Set `spec.limits[0].default.memory` with `type: Container`.
+- Inspect `kubectl get limitrange default-limits -n {{.namespace}} -o yaml`.
+- Update `default.memory` to `{{.mem}}` in `/opt/course/cka-q33-limitrange.yaml` and re-apply.

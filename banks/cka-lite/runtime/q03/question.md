@@ -1,6 +1,12 @@
-# Scale Workload Deployment
+### Change Ticket: OPS-312 — Scale Worker Capacity Before Peak Window
 
-In namespace **`{{.namespace}}`**:
+Traffic forecasts show that `Deployment/{{.app}}` in namespace `{{.namespace}}` is under-provisioned with only 1 running pod ahead of today's peak batch window.
 
-1. Create Deployment **`{{.app}}`** with image `nginx:1.27-alpine`.
-2. Ensure **`{{.replicas}}`** replicas are **Ready**.
+- **Namespace:** `{{.namespace}}`
+- **Deployment:** `{{.app}}`
+- **Required replicas:** `{{.replicas}}`
+- **Staged manifest:** `/opt/course/cka-q03-deploy.yaml`
+
+**Acceptance criteria:**
+- `Deployment/{{.app}}` has `{{.replicas}}` desired and ready replicas.
+- `/opt/course/cka-q03-deploy.yaml` matches the scaled replica count.

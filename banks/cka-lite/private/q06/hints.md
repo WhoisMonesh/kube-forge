@@ -1,1 +1,2 @@
-Ensure namespace `{{.namespace}}` exists before applying the PVC.
+- Inspect `kubectl get pvc {{.pvc}} -n {{.namespace}} -o yaml`.
+- Because PVC size adjustments on local/non-expandable classes may require recreate, update `/opt/course/cka-q06-pvc.yaml` and run `kubectl replace --force -f`.

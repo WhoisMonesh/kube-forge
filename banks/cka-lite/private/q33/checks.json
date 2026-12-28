@@ -3,10 +3,20 @@
     "id": "lr",
     "desc": "LimitRange default memory matches",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "limitrange/default-limits",
     "jsonpath": "{.spec.limits[0].default.memory}",
     "equals": "{{.mem}}"
+  },
+  {
+    "id": "no-2gi",
+    "desc": "Old 2Gi default removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q33-limitrange.yaml",
+    "contains": "memory: 2Gi",
+    "absent": true,
+    "minLines": 10
   }
 ]

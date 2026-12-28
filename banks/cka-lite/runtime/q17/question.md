@@ -1,3 +1,12 @@
-# Fix Service Selector Mismatch
+### Incident Ticket: INC-422 — Service Has Zero Ready Endpoints
 
-In namespace **`{{.namespace}}`**, Service **`{{.svc}}`** has zero ready endpoints because its selector does not match the running `api-app` Deployment pods (`app=api-app`). Fix the selector so endpoints populate.
+Requests to `Service/{{.svc}}` in namespace `{{.namespace}}` time out immediately. The `api-app` Deployment is healthy, yet `kubectl get endpoints {{.svc}}` shows no backend pod IPs.
+
+- **Namespace:** `{{.namespace}}`
+- **Service:** `{{.svc}}`
+- **Backend Deployment:** `api-app`
+- **Staged manifest:** `/opt/course/cka-q17-svc-selector.yaml`
+
+**Acceptance criteria:**
+- `Service/{{.svc}}` matches the labels of `api-app` pods and exposes at least `1` ready endpoint address.
+- The mismatched selector is removed from `/opt/course/cka-q17-svc-selector.yaml`.

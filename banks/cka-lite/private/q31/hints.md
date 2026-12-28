@@ -1,1 +1,1 @@
-Specify `--verb=create,update --resource=configmaps`.
+- Inspect `Role/{{.sa}}-role` in `{{.namespace}}` and remove `delete` from its `verbs` list.

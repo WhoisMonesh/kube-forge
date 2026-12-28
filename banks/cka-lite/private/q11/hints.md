@@ -1,1 +1,2 @@
-CRD `metadata.name` must equal `<plural>.<group>`.
+- Inspect `spec.scope` in `/opt/course/cka-q11-crd.yaml`.
+- Change scope to `Namespaced` and recreate the CRD with `kubectl replace --force -f` (changing CRD scope requires replacing the object).

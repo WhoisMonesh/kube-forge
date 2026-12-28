@@ -1,7 +1,7 @@
 [
   {
     "id": "svc-port",
-    "desc": "Service exposes expected port",
+    "desc": "Service port matches",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -11,12 +11,22 @@
   },
   {
     "id": "svc-target",
-    "desc": "Service targetPort is http",
+    "desc": "Uses named targetPort http",
     "kind": "k8s_jsonpath",
-    "points": 2,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "service/{{.svc}}",
     "jsonpath": "{.spec.ports[0].targetPort}",
     "equals": "http"
+  },
+  {
+    "id": "no-bad",
+    "desc": "Stale targetPort 8081 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q12-svc.yaml",
+    "contains": "targetPort: 8081",
+    "absent": true,
+    "minLines": 25
   }
 ]

@@ -1,1 +1,2 @@
-Use `kubectl create quota obj-quota --hard=services={{.maxSvc}},secrets=5`.
+- Inspect `kubectl get resourcequota obj-quota -n {{.namespace}} -o yaml`.
+- Update both `services` and `secrets` in `/opt/course/cka-q32-obj-quota.yaml` and re-apply.

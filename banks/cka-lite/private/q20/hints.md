@@ -1,1 +1,2 @@
-Inspect `spec.ports[0].targetPort` in the Service manifest.
+- Inspect `kubectl get svc {{.svc}} -n {{.namespace}} -o yaml`.
+- Patch or edit `targetPort` to `8080` in `/opt/course/cka-q20-svc-port.yaml` and re-apply.

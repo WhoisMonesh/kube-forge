@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
-kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-# Realistic frontend/backend pair so default-deny NetworkPolicy has live targets.
-kubectl -n {{.namespace}} run api-backend --image=nginx:1.27-alpine --restart=Always --labels=app=api --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n {{.namespace}} expose pod api-backend --port=80 --name=api-svc --dry-run=client -o yaml | kubectl apply -f -
+mkdir -p /opt/course
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+cat <<'EOF' > /opt/course/cka-q05-netpol.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{.policy}}
+  namespace: {{.namespace}}
+  labels:
+    security.kube-forge.io/baseline: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - {}
+EOF
+kubectl apply -f /opt/course/cka-q05-netpol.yaml

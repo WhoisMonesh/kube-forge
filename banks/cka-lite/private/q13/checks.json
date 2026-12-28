@@ -3,20 +3,40 @@
     "id": "tol-key",
     "desc": "Toleration key matches",
     "kind": "k8s_jsonpath",
-    "points": 3,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.tolerations[0].key}",
     "equals": "{{.taintKey}}"
   },
   {
+    "id": "tol-val",
+    "desc": "Toleration value matches",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.tolerations[0].value}",
+    "equals": "{{.taintVal}}"
+  },
+  {
     "id": "tol-eff",
     "desc": "Toleration effect is NoSchedule",
     "kind": "k8s_jsonpath",
-    "points": 3,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.tolerations[0].effect}",
     "equals": "NoSchedule"
+  },
+  {
+    "id": "no-wrong",
+    "desc": "Stale wrong-key removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q13-toleration.yaml",
+    "contains": "wrong-key",
+    "absent": true,
+    "minLines": 15
   }
 ]

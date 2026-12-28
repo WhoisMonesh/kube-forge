@@ -1,1 +1,2 @@
-Set `operator: Equal`, `value: {{.taintVal}}`, and `effect: NoSchedule`.
+- Inspect `spec.tolerations` in `/opt/course/cka-q13-toleration.yaml`.
+- Because `spec.tolerations` on a running Pod is immutable, edit the manifest and recreate the Pod with `kubectl replace --force -f`.

@@ -1,10 +1,28 @@
 [
   {
-    "id": "file-ok",
-    "desc": "Report file written",
+    "id": "no-stale",
+    "desc": "Stale marker removed",
     "kind": "file_contains",
-    "points": 5,
+    "points": 2,
     "path": "{{.outFile}}",
-    "contains": "\n"
+    "contains": "STALE-REPORT",
+    "absent": true,
+    "minLines": 2
+  },
+  {
+    "id": "has-hdr",
+    "desc": "Contains NAMESPACE header",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "{{.outFile}}",
+    "contains": "NAMESPACE"
+  },
+  {
+    "id": "has-restarts",
+    "desc": "Contains RESTARTS column",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "{{.outFile}}",
+    "contains": "RESTARTS"
   }
 ]

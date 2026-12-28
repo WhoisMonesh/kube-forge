@@ -1,1 +1,2 @@
-Add an `emptyDir` volume mounted at `/tmp` so the read-only container can write temporary files.
+- Inspect `securityContext` and `volumeMounts` in `/opt/course/cka-q25-ro-cache.yaml`.
+- Update both fields in place and recreate the Pod with `kubectl replace --force -f`.

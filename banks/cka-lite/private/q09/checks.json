@@ -1,12 +1,22 @@
 [
   {
     "id": "rq-pods",
-    "desc": "Hard pod quota set",
+    "desc": "Pod hard limit matches",
     "kind": "k8s_jsonpath",
     "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "resourcequota/{{.quota}}",
     "jsonpath": "{.spec.hard.pods}",
     "equals": "{{.pods}}"
+  },
+  {
+    "id": "no-100",
+    "desc": "Old 100 pod cap removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q09-quota.yaml",
+    "contains": "\"100\"",
+    "absent": true,
+    "minLines": 9
   }
 ]

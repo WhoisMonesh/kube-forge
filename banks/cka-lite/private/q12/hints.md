@@ -1,1 +1,2 @@
-Named targetPorts decouple the Service from raw container port numbers.
+- Check the backend container's named port with `kubectl get deploy api-backend -n {{.namespace}} -o yaml`.
+- Update `port:` and `targetPort:` in `/opt/course/cka-q12-svc.yaml` and re-apply.

@@ -3,7 +3,7 @@
     "id": "svc",
     "desc": "services cap matches",
     "kind": "k8s_jsonpath",
-    "points": 4,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "resourcequota/obj-quota",
     "jsonpath": "{.spec.hard.services}",
@@ -18,5 +18,15 @@
     "resource": "resourcequota/obj-quota",
     "jsonpath": "{.spec.hard.secrets}",
     "equals": "5"
+  },
+  {
+    "id": "no-50",
+    "desc": "Old 50 cap removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q32-obj-quota.yaml",
+    "contains": "\"50\"",
+    "absent": true,
+    "minLines": 7
   }
 ]

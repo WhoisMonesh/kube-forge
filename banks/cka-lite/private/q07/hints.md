@@ -1,1 +1,2 @@
-`WaitForFirstConsumer` delays binding until a Pod referencing the PVC is scheduled.
+- Remember that `volumeBindingMode` and `reclaimPolicy` are immutable on an existing StorageClass.
+- Fix `/opt/course/cka-q07-sc.yaml` in place, then recreate it with `kubectl replace --force -f`.

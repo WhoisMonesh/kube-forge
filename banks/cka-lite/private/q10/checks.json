@@ -7,5 +7,15 @@
     "resource": "priorityclass/{{.pc}}",
     "jsonpath": "{.value}",
     "equals": "{{.value}}"
+  },
+  {
+    "id": "no-500",
+    "desc": "Old value 500 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q10-priorityclass.yaml",
+    "contains": "value: 500",
+    "absent": true,
+    "minLines": 8
   }
 ]

@@ -1,1 +1,2 @@
-Check `spec.containers[0].command` on the failing pod.
+- Inspect `kubectl describe pod {{.pod}} -n {{.namespace}}` and look at the container command path.
+- Update only the binary path inside `/opt/course/cka-q19-loop-pod.yaml` and force-replace the Pod.

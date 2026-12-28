@@ -1,3 +1,11 @@
-# Read-Only Secrets ServiceAccount
+### Audit Finding: RBAC-230 — Excessive Secret Deletion Privilege
 
-In namespace **`{{.namespace}}`**, create ServiceAccount **`{{.sa}}`** permitted to **`get`** `secrets` in that namespace, but **denied** `delete` on `secrets`.
+ServiceAccount `{{.sa}}` in namespace `{{.namespace}}` only needs read-only access to `secrets`, yet its Role `{{.sa}}-role` currently allows deleting them.
+
+- **Namespace:** `{{.namespace}}`
+- **ServiceAccount / Role:** `{{.sa}}` / `{{.sa}}-role`
+- **Staged manifest:** `/opt/course/cka-q30-secret-rbac.yaml`
+
+**Acceptance criteria:**
+- `{{.sa}}` can `get` `secrets` in `{{.namespace}}`.
+- `{{.sa}}` is **denied** `delete` on `secrets` in `{{.namespace}}`.

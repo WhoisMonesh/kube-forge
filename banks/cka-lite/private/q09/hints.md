@@ -1,1 +1,2 @@
-Use `kubectl create quota <name> --hard=pods=<N>`.
+- Inspect `kubectl describe resourcequota {{.quota}} -n {{.namespace}}`.
+- Adjust `spec.hard.pods` in `/opt/course/cka-q09-quota.yaml` and re-apply.
