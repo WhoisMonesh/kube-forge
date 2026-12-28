@@ -6,7 +6,9 @@ import {
   type Attempt,
   type BankSummary,
   type LabHealth,
+  type LabNodes,
   type LabOverview,
+  type PodLogs,
   type ProxyStats,
   type QuestionDetail,
   type QuestionResult,
@@ -60,9 +62,24 @@ export function App() {
   const [noteText, setNoteText] = useState("");
   const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster">("terminal");
   const [overview, setOverview] = useState<LabOverview | null>(null);
+  const [nodesInfo, setNodesInfo] = useState<LabNodes | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewAuto, setOverviewAuto] = useState(true);
   const [overviewNS, setOverviewNS] = useState("all");
+  const [overviewSearch, setOverviewSearch] = useState("");
+  const [podLog, setPodLog] = useState<PodLogs | null>(null);
+  const [podLogLoading, setPodLogLoading] = useState(false);
+  const [checkAllMap, setCheckAllMap] = useState<Record<string, "correct" | "partial" | "failed">>({});
+  const [checkingAll, setCheckingAll] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [bookmarks, setBookmarks] = useState<{ key: string; bankId: string; qid: string; title: string }[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("kf.bookmarks") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [proxyStats, setProxyStats] = useState<ProxyStats | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [importMsg, setImportMsg] = useState("");
@@ -147,6 +164,16 @@ export function App() {
   useEffect(() => {
     if (session.state !== "running") return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        setPaletteQuery("");
+        return;
+      }
+      if (e.key === "Escape" && paletteOpen) {
+        setPaletteOpen(false);
+        return;
+      }
       if ((e.target as HTMLElement)?.closest(".terminal-pane, input, textarea")) return;
       if (e.key === "?") {
         setHelpOpen((v) => !v);
@@ -162,7 +189,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [session.state, session.questions, activeQ, session.bankId]);
+  }, [session.state, session.questions, activeQ, session.bankId, paletteOpen]);
 
   const currentMeta = session.questions?.[activeQ];
 
@@ -264,12 +291,59 @@ export function App() {
   const loadOverview = async () => {
     setOverviewLoading(true);
     try {
-      setOverview(await api.labOverview());
+      const [ov, nd] = await Promise.all([api.labOverview(), api.labNodes().catch(() => null)]);
+      setOverview(ov);
+      if (nd) setNodesInfo(nd);
     } catch {
       // keep previous overview if transient error
     } finally {
       setOverviewLoading(false);
     }
+  };
+
+  const openPodLogs = async (ns: string, pod: string) => {
+    setPodLogLoading(true);
+    try {
+      setPodLog(await api.podLogs(ns, pod, 80));
+    } catch (e: unknown) {
+      setPodLog({ ns, pod, logs: e instanceof Error ? e.message : String(e), error: "failed" });
+    } finally {
+      setPodLogLoading(false);
+    }
+  };
+
+  const runCheckAll = async () => {
+    setCheckingAll(true);
+    setSeedMsg("Running parallel checks across all tasks...");
+    try {
+      const r = await api.checkAll();
+      const map: Record<string, "correct" | "partial" | "failed"> = {};
+      let okCount = 0;
+      for (const q of r.questions) {
+        map[q.id] = q.verdict;
+        if (q.verdict === "correct") okCount++;
+      }
+      setCheckAllMap(map);
+      setSeedMsg(`Check All: ${okCount}/${r.questions.length} correct (${r.percent}%)`);
+    } catch (e: unknown) {
+      setSeedMsg(`Check All failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setCheckingAll(false);
+    }
+  };
+
+  const toggleBookmark = (bankId: string, qid: string, title: string) => {
+    const key = `${bankId}/${qid}`;
+    setBookmarks((prev) => {
+      const exists = prev.some((b) => b.key === key);
+      const next = exists ? prev.filter((b) => b.key !== key) : [{ key, bankId, qid, title }, ...prev];
+      try {
+        localStorage.setItem("kf.bookmarks", JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -297,6 +371,7 @@ export function App() {
       setActiveQ(0);
       setViewed(new Set());
       setFlagged(new Set());
+      setCheckAllMap({});
       setResults(null);
       await refresh();
     } catch (e: unknown) {
@@ -479,6 +554,7 @@ export function App() {
             {session.bankId && (
               <button className="btn btn-ghost btn-sm" onClick={() => openTips(session.bankId!)} title="Exam tips (t)">Tips</button>
             )}
+            <button className="btn btn-ghost btn-sm" onClick={() => { setPaletteOpen(true); setPaletteQuery(""); }} title="Command palette (Cmd/Ctrl+K)">⌘K</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setNotesOpen((v) => !v)} title="Task scratchpad">Notes</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setHelpOpen(true)} title="Shortcuts (?)">?</button>
             <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title="Toggle theme">
@@ -502,19 +578,36 @@ export function App() {
             <aside className="question-pane" style={{ width: paneWidth }}>
               <div className="q-strip">
                 {session.questions?.map((q, i) => {
+                  const verdict = checkAllMap[q.id];
                   const cls = [
                     "q-num",
                     i === activeQ ? "active" : "",
                     viewed.has(q.id) ? "viewed" : "",
                     flagged.has(q.id) ? "flagged" : "",
                   ].join(" ");
+                  const style = verdict === "correct"
+                    ? { borderColor: "var(--success)", color: "var(--success)" }
+                    : verdict === "partial"
+                      ? { borderColor: "var(--warning)", color: "var(--warning)" }
+                      : verdict === "failed"
+                        ? { borderColor: "var(--danger)", color: "var(--danger)" }
+                        : undefined;
                   return (
-                    <button key={q.id} className={cls} onClick={() => setActiveQ(i)}>
+                    <button key={q.id} className={cls} style={style} onClick={() => setActiveQ(i)}>
                       {i + 1}
                     </button>
                   );
                 })}
                 <div className="spacer" />
+                {currentMeta && session.bankId && (
+                  <button
+                    className={`btn btn-sm ${bookmarks.some((b) => b.key === `${session.bankId}/${currentMeta.id}`) ? "btn-primary" : ""}`}
+                    onClick={() => toggleBookmark(session.bankId!, currentMeta.id, currentMeta.title)}
+                    title="Bookmark task across sessions"
+                  >
+                    {bookmarks.some((b) => b.key === `${session.bankId}/${currentMeta.id}`) ? "🔖 Saved" : "🔖 Save"}
+                  </button>
+                )}
                 {currentMeta && (
                   <button
                     className={`btn btn-sm ${flagged.has(currentMeta.id) ? "btn-warn" : ""}`}
@@ -531,6 +624,9 @@ export function App() {
                     <div className="row">
                       <span className="pill pill-blue">{qDetail.domain}</span>
                       <span className="pill">{qDetail.weight} pts</span>
+                      {currentMeta?.targetSeconds ? (
+                        <span className="pill pill-teal">~{Math.max(1, Math.round(currentMeta.targetSeconds / 60))}m target</span>
+                      ) : null}
                     </div>
                     <h2 className="q-title">{qDetail.title}</h2>
                   </div>
@@ -604,8 +700,11 @@ export function App() {
                       <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
                         Solution
                       </button>
-                      <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then(setLiveCheck)}>
+                      <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then((r) => { setLiveCheck(r); setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict })); })}>
                         Check Task
+                      </button>
+                      <button className="btn btn-sm" disabled={checkingAll} onClick={runCheckAll}>
+                        {checkingAll ? "Checking..." : "Check All"}
                       </button>
                       {appInfo?.clusterReady && session.examType === "hands-on" && (
                         <button
@@ -855,8 +954,13 @@ export now="--force --grace-period=0"`}
                     ])).sort()
                   : [];
                 const activeNS = overviewNS !== "all" && !nsList.includes(overviewNS) ? "all" : overviewNS;
-                const pods = overview ? (activeNS === "all" ? overview.pods : overview.pods.filter((p) => p.namespace === activeNS)) : [];
-                const services = overview ? (activeNS === "all" ? overview.services : overview.services.filter((s) => s.namespace === activeNS)) : [];
+                const qTerm = overviewSearch.trim().toLowerCase();
+                const pods = overview
+                  ? overview.pods.filter((p) => (activeNS === "all" || p.namespace === activeNS) && (!qTerm || `${p.namespace}/${p.name} ${p.status}`.toLowerCase().includes(qTerm)))
+                  : [];
+                const services = overview
+                  ? overview.services.filter((s) => (activeNS === "all" || s.namespace === activeNS) && (!qTerm || `${s.namespace}/${s.name}`.toLowerCase().includes(qTerm)))
+                  : [];
                 const events = overview ? (activeNS === "all" ? overview.events : overview.events.filter((e) => e.namespace === activeNS)) : [];
                 return (
                 <div style={{ flex: 1, overflowY: "auto", padding: "1.25rem", color: "#dfe5ee" }}>
@@ -864,6 +968,14 @@ export now="--force --grace-period=0"`}
                     <h3 style={{ margin: 0 }}>Live Lab Cluster Overview</h3>
                     <span className="pill" style={{ background: "#1b2434", color: "#cbd5e1", borderColor: "#2c3a52" }}>non-system only</span>
                     <span className="spacer" />
+                    <input
+                      type="text"
+                      className="input"
+                      placeholder="Filter pods/services..."
+                      value={overviewSearch}
+                      onChange={(e) => setOverviewSearch(e.target.value)}
+                      style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem", width: 155 }}
+                    />
                     {nsList.length > 0 && (
                       <select
                         className="input"
@@ -893,13 +1005,36 @@ export now="--force --grace-period=0"`}
                     </p>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}>
-                      <div className="row">
+                      <div className="row" style={{ flexWrap: "wrap" }}>
                         <span className="pill pill-blue">{pods.length} pod{pods.length === 1 ? "" : "s"}</span>
                         <span className="pill pill-teal">{services.length} service{services.length === 1 ? "" : "s"}</span>
                         <span className={`pill ${events.length > 0 ? "pill-warn" : "pill-green"}`}>
                           {events.length} warning{events.length === 1 ? "" : "s"}
                         </span>
+                        {nodesInfo?.nodes.map((n) => (
+                          <span key={n.name} className={`pill ${n.status === "Ready" ? "pill-green" : "pill-danger"}`}>
+                            node: {n.name} ({n.version}, {n.cpu} cpu)
+                          </span>
+                        ))}
                       </div>
+
+                      {podLog && (
+                        <div className="callout" style={{ background: "#0b1120", borderColor: "#1e3a5f", margin: 0 }}>
+                          <div className="row" style={{ marginBottom: "0.4rem" }}>
+                            <strong style={{ fontSize: "0.8rem" }}>Logs: <code>{podLog.ns}/{podLog.pod}</code></strong>
+                            <span className="spacer" />
+                            <button className="btn btn-sm" style={{ padding: "0.12rem 0.45rem", fontSize: "0.7rem" }} disabled={podLogLoading} onClick={() => openPodLogs(podLog.ns, podLog.pod)}>
+                              {podLogLoading ? "..." : "Refresh"}
+                            </button>
+                            <button className="btn btn-sm" style={{ padding: "0.12rem 0.45rem", fontSize: "0.7rem" }} onClick={() => setPodLog(null)}>
+                              Close
+                            </button>
+                          </div>
+                          <pre style={{ margin: 0, maxHeight: 190, overflowY: "auto", fontSize: "0.72rem", whiteSpace: "pre-wrap", color: "#cbd5e1" }}>
+                            {podLog.logs || "(no logs yet)"}
+                          </pre>
+                        </div>
+                      )}
 
                       <div>
                         <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Pods</h4>
@@ -908,7 +1043,7 @@ export now="--force --grace-period=0"`}
                         ) : (
                           <table>
                             <thead>
-                              <tr><th>Namespace</th><th>Name</th><th>Ready</th><th>Status</th></tr>
+                              <tr><th>Namespace</th><th>Name</th><th>Ready</th><th>Status</th><th>Actions</th></tr>
                             </thead>
                             <tbody>
                               {pods.map((p) => {
@@ -921,6 +1056,24 @@ export now="--force --grace-period=0"`}
                                     <td><code>{p.name}</code></td>
                                     <td>{p.ready}</td>
                                     <td><span className={`pill ${pillCls}`}>{p.status}</span></td>
+                                    <td>
+                                      <div className="row" style={{ gap: "0.25rem" }}>
+                                        <button className="btn btn-sm" style={{ padding: "0.12rem 0.4rem", fontSize: "0.7rem" }} onClick={() => openPodLogs(p.namespace, p.name)}>
+                                          Logs
+                                        </button>
+                                        <button
+                                          className="btn btn-sm"
+                                          style={{ padding: "0.12rem 0.4rem", fontSize: "0.7rem" }}
+                                          title="Copy kubectl describe command"
+                                          onClick={() => {
+                                            navigator.clipboard?.writeText(`kubectl describe pod ${p.name} -n ${p.namespace}`);
+                                            setSeedMsg(`Copied: kubectl describe pod ${p.name} -n ${p.namespace}`);
+                                          }}
+                                        >
+                                          Cmd
+                                        </button>
+                                      </div>
+                                    </td>
                                   </tr>
                                 );
                               })}
@@ -1097,6 +1250,7 @@ export now="--force --grace-period=0"`}
               <h2>Shortcuts &amp; Controls</h2>
               <ul style={{ margin: 0, paddingLeft: "1.2rem", lineHeight: 1.8, fontSize: "0.9rem" }}>
                 <li><code>[</code> / <code>]</code> — Previous / Next task</li>
+                <li><code>Cmd+K</code> / <code>Ctrl+K</code> — Open Command Palette</li>
                 <li><code>f</code> — Flag / unflag current task for review</li>
                 <li><code>t</code> — Open exam cheat-sheet &amp; tips</li>
                 <li><code>?</code> — Toggle this help dialog</li>
@@ -1123,6 +1277,59 @@ export now="--force --grace-period=0"`}
             </div>
           </div>
         )}
+
+        {paletteOpen && (() => {
+          const actions: { label: string; group: string; run: () => void }[] = [
+            { label: "Switch to Terminal (xterm.js)", group: "Pane", run: () => setRightTab("terminal") },
+            { label: "Switch to Desktop + Firefox (noVNC)", group: "Pane", run: () => setRightTab("desktop") },
+            { label: "Switch to Docs & Proxy", group: "Pane", run: () => setRightTab("docs") },
+            { label: "Switch to Cluster Overview", group: "Pane", run: () => setRightTab("cluster") },
+            { label: "Toggle Scratchpad Notes", group: "Tools", run: () => setNotesOpen((v) => !v) },
+            { label: "Cycle Theme (System / Light / Dark)", group: "Tools", run: cycleTheme },
+            ...(session.bankId ? [{ label: "Open Exam Tips & Cheat Sheet", group: "Tools", run: () => openTips(session.bankId!) }] : []),
+            ...(session.helpAllowed ? [{ label: "Run Check All Tasks (Parallel)", group: "Grading", run: runCheckAll }] : []),
+            ...(session.questions || []).map((q, i) => ({
+              label: `Task #${i + 1}: ${q.title}`,
+              group: q.domain,
+              run: () => setActiveQ(i),
+            })),
+          ];
+          const pq = paletteQuery.trim().toLowerCase();
+          const filtered = pq ? actions.filter((a) => `${a.group} ${a.label}`.toLowerCase().includes(pq)) : actions;
+          return (
+            <div className="dialog-backdrop" onClick={() => setPaletteOpen(false)}>
+              <div className="dialog" role="dialog" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+                <input
+                  autoFocus
+                  type="text"
+                  className="input"
+                  style={{ width: "100%", marginBottom: "0.6rem" }}
+                  placeholder="Jump to task, tab, or action..."
+                  value={paletteQuery}
+                  onChange={(e) => setPaletteQuery(e.target.value)}
+                />
+                <div style={{ maxHeight: 320, overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                  {filtered.length === 0 ? (
+                    <div className="muted" style={{ fontSize: "0.84rem", padding: "0.5rem" }}>No matching actions</div>
+                  ) : (
+                    filtered.map((a, idx) => (
+                      <button
+                        key={`${a.group}-${a.label}-${idx}`}
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ justifyContent: "space-between", textAlign: "left", padding: "0.45rem 0.65rem" }}
+                        onClick={() => { a.run(); setPaletteOpen(false); }}
+                      >
+                        <span>{a.label}</span>
+                        <span className="pill">{a.group}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     );
   }
@@ -1246,6 +1453,46 @@ export now="--force --grace-period=0"`}
               ))}
             </section>
           </div>
+
+          {bookmarks.length > 0 && (
+            <section className="panel" style={{ marginTop: "1.25rem" }}>
+              <div className="row" style={{ marginBottom: "0.65rem" }}>
+                <h2 style={{ margin: 0 }}>Saved Bookmarks ({bookmarks.length})</h2>
+                <span className="spacer" />
+                <button
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setBookmarks([]);
+                    localStorage.removeItem("kf.bookmarks");
+                  }}
+                >
+                  Clear Bookmarks
+                </button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                {bookmarks.map((bm) => (
+                  <div key={bm.key} className="row" style={{ padding: "0.4rem 0.65rem", border: "1px solid var(--border)", borderRadius: 8 }}>
+                    <span className="pill pill-blue">{bm.bankId}</span>
+                    <code>{bm.qid}</code>
+                    <span style={{ fontSize: "0.88rem" }}>{bm.title}</span>
+                    <span className="spacer" />
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => { setSelectedBankId(bm.bankId); setPickedDomains([]); setScreen("mode"); }}
+                    >
+                      Practice
+                    </button>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => toggleBookmark(bm.bankId, bm.qid, bm.title)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </main>
       </div>
     );
@@ -1688,6 +1935,46 @@ export now="--force --grace-period=0"`}
               )}
             </section>
           </div>
+
+          {bookmarks.length > 0 && (
+            <section className="panel" style={{ marginTop: "1.25rem" }}>
+              <div className="row" style={{ marginBottom: "0.65rem" }}>
+                <h2 style={{ margin: 0 }}>Saved Bookmarks ({bookmarks.length})</h2>
+                <span className="spacer" />
+                <button
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setBookmarks([]);
+                    localStorage.removeItem("kf.bookmarks");
+                  }}
+                >
+                  Clear Bookmarks
+                </button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                {bookmarks.map((bm) => (
+                  <div key={bm.key} className="row" style={{ padding: "0.4rem 0.65rem", border: "1px solid var(--border)", borderRadius: 8 }}>
+                    <span className="pill pill-blue">{bm.bankId}</span>
+                    <code>{bm.qid}</code>
+                    <span style={{ fontSize: "0.88rem" }}>{bm.title}</span>
+                    <span className="spacer" />
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => { setSelectedBankId(bm.bankId); setPickedDomains([]); setScreen("mode"); }}
+                    >
+                      Practice
+                    </button>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => toggleBookmark(bm.bankId, bm.qid, bm.title)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </main>
       )}
       {tipsOpen && (

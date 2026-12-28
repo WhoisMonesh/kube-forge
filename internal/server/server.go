@@ -40,13 +40,14 @@ type Config struct {
 }
 
 type Server struct {
-	mu       sync.RWMutex
-	cfg      Config
-	banks    map[string]*bank.Bank
-	order    []string
-	sessions *session.Manager
-	history  *history.Store
-	mux      *http.ServeMux
+	mu        sync.RWMutex
+	cfg       Config
+	startedAt time.Time
+	banks     map[string]*bank.Bank
+	order     []string
+	sessions  *session.Manager
+	history   *history.Store
+	mux       *http.ServeMux
 }
 
 func New(cfg Config) (*Server, error) {
@@ -72,11 +73,12 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{
-		cfg:      cfg,
-		banks:    map[string]*bank.Bank{},
-		sessions: sm,
-		history:  hs,
-		mux:      http.NewServeMux(),
+		cfg:       cfg,
+		startedAt: time.Now(),
+		banks:     map[string]*bank.Bank{},
+		sessions:  sm,
+		history:   hs,
+		mux:       http.NewServeMux(),
 	}
 	for _, b := range list {
 		s.banks[b.ID] = b
@@ -119,6 +121,7 @@ func (s *Server) routes() {
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte("ok"))
 	})
+	s.mux.HandleFunc("GET /api/ready", s.handleReady)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
 	s.mux.HandleFunc("GET /api/system", s.handleSystem)
 	s.mux.HandleFunc("GET /api/banks", s.handleBanks)
@@ -133,6 +136,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/questions/{id}/solution", s.handleSolution)
 	s.mux.HandleFunc("PUT /api/questions/{id}/answer", s.handleAnswer)
 	s.mux.HandleFunc("POST /api/questions/{id}/check", s.handleCheckOne)
+	s.mux.HandleFunc("POST /api/questions/check-all", s.handleCheckAll)
 	s.mux.HandleFunc("POST /api/questions/{id}/reset", s.handleResetOne)
 	s.mux.HandleFunc("GET /api/results", s.handleResults)
 	s.mux.HandleFunc("GET /api/analytics", s.handleAnalytics)
@@ -155,9 +159,153 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/lab/reset", s.handleResetLab)
 	s.mux.HandleFunc("GET /api/lab/health", s.handleLabHealth)
 	s.mux.HandleFunc("GET /api/lab/overview", s.handleLabOverview)
+	s.mux.HandleFunc("GET /api/lab/nodes", s.handleLabNodes)
+	s.mux.HandleFunc("GET /api/lab/pod-logs", s.handlePodLogs)
 	s.mux.HandleFunc("GET /api/lab/proxy-stats", s.handleProxyStats)
 	s.mux.HandleFunc("POST /api/docs/open", s.handleDocsOpen)
 	s.mux.HandleFunc("/", s.handleStatic)
+}
+
+func (s *Server) handleReady(w http.ResponseWriter, _ *http.Request) {
+	s.mu.RLock()
+	bankCount := len(s.banks)
+	totalQ := 0
+	for _, b := range s.banks {
+		totalQ += len(b.Questions)
+	}
+	s.mu.RUnlock()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ready":          bankCount > 0,
+		"bankCount":      bankCount,
+		"totalQuestions": totalQ,
+		"clusterReady":   s.clusterReady(),
+		"uptimeSeconds":  int(time.Since(s.startedAt).Seconds()),
+	})
+}
+
+func isValidK8sName(name string) bool {
+	if len(name) == 0 || len(name) > 253 {
+		return false
+	}
+	for _, r := range name {
+		if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '.') {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Server) handleLabNodes(w http.ResponseWriter, r *http.Request) {
+	type nodeInfo struct {
+		Name        string `json:"name"`
+		Status      string `json:"status"`
+		Version     string `json:"version"`
+		Arch        string `json:"arch"`
+		CPU         string `json:"cpu"`
+		Memory      string `json:"memory"`
+	}
+	if !s.clusterReady() {
+		writeJSON(w, http.StatusOK, map[string]any{"ready": false, "nodes": []nodeInfo{}})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "get", "nodes", "-o", "json").Output()
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ready": false, "nodes": []nodeInfo{}})
+		return
+	}
+	var doc struct {
+		Items []struct {
+			Metadata struct {
+				Name string `json:"name"`
+			} `json:"metadata"`
+			Status struct {
+				NodeInfo struct {
+					KubeletVersion string `json:"kubeletVersion"`
+					Architecture   string `json:"architecture"`
+				} `json:"nodeInfo"`
+				Allocatable map[string]string `json:"allocatable"`
+				Conditions  []struct {
+					Type   string `json:"type"`
+					Status string `json:"status"`
+				} `json:"conditions"`
+			} `json:"status"`
+		} `json:"items"`
+	}
+	nodes := []nodeInfo{}
+	if json.Unmarshal(out, &doc) == nil {
+		for _, it := range doc.Items {
+			st := "NotReady"
+			for _, c := range it.Status.Conditions {
+				if c.Type == "Ready" && c.Status == "True" {
+					st = "Ready"
+				}
+			}
+			nodes = append(nodes, nodeInfo{
+				Name:    it.Metadata.Name,
+				Status:  st,
+				Version: it.Status.NodeInfo.KubeletVersion,
+				Arch:    it.Status.NodeInfo.Architecture,
+				CPU:     it.Status.Allocatable["cpu"],
+				Memory:  it.Status.Allocatable["memory"],
+			})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ready": true, "nodes": nodes})
+}
+
+func (s *Server) handlePodLogs(w http.ResponseWriter, r *http.Request) {
+	ns := strings.TrimSpace(r.URL.Query().Get("ns"))
+	pod := strings.TrimSpace(r.URL.Query().Get("pod"))
+	if !isValidK8sName(ns) || !isValidK8sName(pod) {
+		writeErr(w, http.StatusBadRequest, "invalid namespace or pod name")
+		return
+	}
+	skipNS := map[string]bool{"kube-system": true, "kube-public": true, "kube-node-lease": true}
+	if skipNS[ns] {
+		writeErr(w, http.StatusForbidden, "system namespace logs are restricted in lab view")
+		return
+	}
+	tail := 80
+	if tRaw := r.URL.Query().Get("tail"); tRaw != "" {
+		if n, err := strconv.Atoi(tRaw); err == nil && n > 0 && n <= 300 {
+			tail = n
+		}
+	}
+	if !s.clusterReady() {
+		writeErr(w, http.StatusServiceUnavailable, "cluster is not reachable")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig, "logs", "-n", ns, pod, "--tail="+strconv.Itoa(tail))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ns": ns, "pod": pod, "logs": strings.TrimSpace(string(out)), "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ns": ns, "pod": pod, "logs": string(out)})
+}
+
+func (s *Server) handleCheckAll(w http.ResponseWriter, r *http.Request) {
+	snap := s.sessions.Snapshot()
+	if snap.Status != session.StateRunning || !session.GradesPerTask(snap.Mode) {
+		writeErr(w, http.StatusForbidden, "check-all is only available in training mode")
+		return
+	}
+	b, _ := s.getBank(snap.BankID)
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	res := grader.Grade(ctx, b, snap.QuestionIDs, grader.Options{
+		Workers: s.cfg.GradeWorkers,
+		Runner:  grader.LocalRunner{Kubeconfig: s.cfg.Kubeconfig},
+		Params:  snap.Params,
+		Answers: snap.Answers,
+		Mode:    snap.Mode,
+		Seed:    snap.Seed,
+	})
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (s *Server) handleInfo(w http.ResponseWriter, _ *http.Request) {

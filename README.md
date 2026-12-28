@@ -100,8 +100,13 @@ kube-forge/
 │   ├── full/          # Optional multi-node kind + noVNC compose profile
 │   └── cks/           # CKS security configs (audit policy, Falco rules)
 ├── web/               # React + TypeScript + Vite + xterm.js SPA
-└── kf                 # CLI launcher (doctor, validate, test, build, dev, up, down)
+└── kf                 # CLI launcher (doctor, validate, test, build, dev, up, down, status, logs, reset-state)
 ```
+
+## Contributing & Roadmap
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for adding original question banks and declarative `checks.json` assertions.
+- See [docs/ROADMAP.md](docs/ROADMAP.md) for upcoming upgrades and community feature ideas.
 
 ## License & Trademarks
 

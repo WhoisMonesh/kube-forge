@@ -77,3 +77,61 @@ func TestServerGatesAndMCQFlow(t *testing.T) {
 		t.Fatalf("expected 200 for solution after end, got %d", resp.StatusCode)
 	}
 }
+
+func TestReadyAndSecurityGates(t *testing.T) {
+	s, err := server.New(server.Config{
+		BanksDir: "../../banks",
+		StateDir: t.TempDir(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	defer ts.Close()
+
+	// Readiness probe JSON.
+	resp, err := http.Get(ts.URL + "/api/ready")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ready struct {
+		Ready          bool `json:"ready"`
+		BankCount      int  `json:"bankCount"`
+		TotalQuestions int  `json:"totalQuestions"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&ready)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || !ready.Ready || ready.BankCount != 5 || ready.TotalQuestions != 124 {
+		t.Fatalf("unexpected /api/ready: %d %+v", resp.StatusCode, ready)
+	}
+
+	// System namespace logs must be forbidden.
+	resp, err = http.Get(ts.URL + "/api/lab/pod-logs?ns=kube-system&pod=coredns-123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for kube-system pod logs, got %d", resp.StatusCode)
+	}
+
+	// Invalid pod name must be rejected.
+	resp, err = http.Get(ts.URL + "/api/lab/pod-logs?ns=default&pod=bad;rm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid pod name, got %d", resp.StatusCode)
+	}
+
+	// check-all must be forbidden outside training mode.
+	resp, err = http.Post(ts.URL+"/api/questions/check-all", "application/json", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 for check-all while idle, got %d", resp.StatusCode)
+	}
+}

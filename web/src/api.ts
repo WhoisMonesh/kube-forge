@@ -167,6 +167,18 @@ export interface LabOverview {
   events: { namespace: string; reason: string; object: string; message: string }[];
 }
 
+export interface LabNodes {
+  ready: boolean;
+  nodes: { name: string; status: string; version: string; arch: string; cpu: string; memory: string }[];
+}
+
+export interface PodLogs {
+  ns: string;
+  pod: string;
+  logs: string;
+  error?: string;
+}
+
 export interface ProxyStats {
   available: boolean;
   allowed: number;
@@ -210,6 +222,9 @@ export const api = {
   system: () => req<SystemInfo>("/api/system"),
   labHealth: () => req<LabHealth>("/api/lab/health"),
   labOverview: () => req<LabOverview>("/api/lab/overview"),
+  labNodes: () => req<LabNodes>("/api/lab/nodes"),
+  podLogs: (ns: string, pod: string, tail = 80) =>
+    req<PodLogs>(`/api/lab/pod-logs?ns=${encodeURIComponent(ns)}&pod=${encodeURIComponent(pod)}&tail=${tail}`),
   proxyStats: () => req<ProxyStats>("/api/lab/proxy-stats"),
   analytics: () => req<Analytics>("/api/analytics"),
   bankDetail: (id: string) => req<BankDetail>(`/api/banks/${id}`),
@@ -258,6 +273,7 @@ export const api = {
       body: JSON.stringify({ selected }),
     }),
   checkOne: (id: string) => req<QuestionResult>(`/api/questions/${id}/check`, { method: "POST" }),
+  checkAll: () => req<Results>("/api/questions/check-all", { method: "POST" }),
   results: () => req<Results>("/api/results"),
   history: () => req<{ attempts: Attempt[] }>("/api/history"),
   importHistory: (attempts: Attempt[]) =>

@@ -73,8 +73,25 @@ PY
     docker compose -f deploy/k3s/compose.yaml down --remove-orphans 2>/dev/null || true
     docker compose -f deploy/full/compose.yaml down --remove-orphans 2>/dev/null || true
     ;;
+  status)
+    echo "=== kube-forge containers ==="
+    docker compose -f deploy/k3s/compose.yaml ps 2>/dev/null || true
+    echo "=== memory usage ==="
+    docker stats --no-stream --format "{{.Name}}: {{.MemUsage}}" 2>/dev/null | grep kube-forge || true
+    echo "=== readiness ==="
+    curl -sf http://127.0.0.1:8090/api/ready || echo "API not reachable on :8090"
+    echo ""
+    ;;
+  logs)
+    svc=${2:-kf-server}
+    exec docker compose -f deploy/k3s/compose.yaml logs -f --tail=100 "$svc"
+    ;;
+  reset-state)
+    rm -rf .data
+    echo "Cleared local .data state directory"
+    ;;
   *)
-    echo "usage: ./kf {doctor|validate|test|build|dev|up [--profile lite|full]|down}"
+    echo "usage: ./kf {doctor|validate|test|build|dev|up [--profile lite|full]|down|status|logs [service]|reset-state}"
     exit 1
     ;;
 esac
