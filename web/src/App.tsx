@@ -846,7 +846,11 @@ export function App() {
                     </>
                   )}
                   <span style={{ fontSize: "0.72rem", color: appInfo?.clusterReady ? "#63d68a" : "#e8c46a" }}>
-                    {appInfo?.clusterReady ? "● k3s live" : "○ local mode"}
+                    {isWasmMode()
+                      ? "● WASM live"
+                      : appInfo?.clusterReady
+                      ? "● k3s live"
+                      : "○ local mode"}
                   </span>
                 </div>
               </div>
