@@ -64,7 +64,9 @@ ART
   wait_for_docker() {
     local tries="${1:-45}"
     for _ in $(seq 1 "$tries"); do
-      docker info >/dev/null 2>&1 && return 0
+      if [ -S /var/run/docker.sock ] || [ -S "$HOME/.docker/run/docker.sock" ] || [ -S "$HOME/.orbstack/run/docker.sock" ]; then
+        docker info >/dev/null 2>&1 && return 0
+      fi
       sleep 2
     done
     return 1
@@ -105,8 +107,9 @@ ART
         if [ "$os" = "Darwin" ]; then
           ensure_brew
           step "Installing Docker Desktop..."
-          brew install --cask docker </dev/null
+          brew install --cask docker-desktop </dev/null || brew install --cask docker </dev/null
           step "Launching Docker Desktop..."
+          warn "If Docker Desktop shows a first-run / EULA prompt, accept it in the window that opens."
           open -a Docker >/dev/null 2>&1 || true
           if wait_for_docker 60; then
             ok "Docker Desktop engine ready"

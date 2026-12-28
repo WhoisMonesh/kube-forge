@@ -165,6 +165,7 @@ PY
     fi
     if command -v brew >/dev/null 2>&1; then
       brew list --cask orbstack >/dev/null 2>&1 && run brew uninstall --cask orbstack </dev/null || true
+      brew list --cask docker-desktop >/dev/null 2>&1 && run brew uninstall --cask docker-desktop </dev/null || true
       brew list --cask docker >/dev/null 2>&1 && run brew uninstall --cask docker </dev/null || true
       brew list --formula container >/dev/null 2>&1 && run brew uninstall container </dev/null || true
     fi
