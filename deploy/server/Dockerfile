@@ -1,3 +1,10 @@
+FROM node:20-alpine AS ui-build
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
 FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod ./
@@ -44,6 +51,7 @@ RUN printf 'export ETCDCTL_API=3\nalias k=kubectl\nsource /usr/share/bash-comple
     && mkdir -p /opt/course /opt/backup /var/lib
 
 COPY --from=build /kf-server /usr/local/bin/kf-server
+COPY --from=ui-build /src/web/dist /app/web/dist
 COPY deploy/server/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 EXPOSE 8090

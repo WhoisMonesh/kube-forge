@@ -1,5 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+# Ensure common macOS / OrbStack / Homebrew paths are available even in non-login shells.
+for p in "$HOME/.orbstack/bin" "/opt/homebrew/bin" "/usr/local/bin" "$HOME/.local/bin"; do
+  if [ -d "$p" ]; then
+    case ":$PATH:" in
+      *":$p:"*) ;;
+      *) export PATH="$p:$PATH" ;;
+    esac
+  fi
+done
+
 SOURCE="${BASH_SOURCE[0]}"
 while [ -L "$SOURCE" ]; do
   DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
@@ -9,6 +20,36 @@ done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 cd "$SCRIPT_DIR"
 
+banner() {
+  printf '\033[36m'
+  cat <<'ART'
+  _          _                  __                      
+ | | ___   _| |__   ___        / _| ___  _ __ __ _  ___ 
+ | |/ / | | | '_ \ / _ \ _____| |_ / _ \| '__/ _` |/ _ \
+ |   <| |_| | |_) |  __/_____|  _| (_) | | | (_| |  __/
+ |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
+                                             |___/      
+ART
+  printf '\033[0m'
+  printf '  CKA · CKAD · CKS · KCNA · KCSA  |  220 original tasks\n\n'
+}
+
+ensure_docker() {
+  if docker info >/dev/null 2>&1; then
+    return 0
+  fi
+  if command -v orbctl >/dev/null 2>&1; then
+    echo "Starting OrbStack..."
+    orbctl start >/dev/null 2>&1 || true
+    for _ in $(seq 1 20); do
+      docker info >/dev/null 2>&1 && return 0
+      sleep 1
+    done
+  fi
+  echo "Error: Docker is not reachable. Install/start OrbStack (brew install --cask orbstack) or Docker Desktop." >&2
+  exit 1
+}
+
 cmd=${1:-help}
 profile="lite"
 if [ "${2:-}" = "--profile" ] && [ -n "${3:-}" ]; then
@@ -17,12 +58,15 @@ fi
 
 case "$cmd" in
   doctor)
+    banner
     echo "kube-forge preflight"
-    echo "go      : $(go version 2>/dev/null || echo MISSING)"
-    echo "node    : $(node --version 2>/dev/null || echo MISSING)"
+    echo "os/arch : $(uname -s)/$(uname -m)"
     echo "docker  : $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'NOT REACHABLE')"
-    echo "python3 : $(python3 --version 2>/dev/null || echo 'MISSING (needed for PTY bridge)')"
-    echo "profile : ${profile} (lite=k3s+xterm.js ~2-3GB RAM, full=kind ~12GB RAM)"
+    echo "compose : $(docker compose version --short 2>/dev/null || echo 'MISSING')"
+    echo "go      : $(go version 2>/dev/null || echo 'optional (Docker builds backend)')"
+    echo "node    : $(node --version 2>/dev/null || echo 'optional (Docker builds UI)')"
+    echo "python3 : $(python3 --version 2>/dev/null || echo 'MISSING (needed for validate/PTY)')"
+    echo "profile : ${profile} (lite=k3s+xterm.js+noVNC ~1-2GB RAM, full=kind ~12GB RAM)"
     ;;
   test)
     go test -v ./...
@@ -69,12 +113,23 @@ PY
     exec go run ./cmd/kf-server
     ;;
   up)
+    banner
+    ensure_docker
     if [ "$profile" = "full" ]; then
       docker compose -f deploy/full/compose.yaml up -d --build
     else
       docker compose -f deploy/k3s/compose.yaml up -d --build
     fi
-    echo "kube-forge (${profile}) starting at http://localhost:8090"
+    echo "Waiting for kube-forge API at http://localhost:8090 ..."
+    for _ in $(seq 1 45); do
+      if curl -sf http://127.0.0.1:8090/api/ready >/dev/null 2>&1; then
+        echo ""
+        echo "kube-forge (${profile}) is READY at http://localhost:8090"
+        exit 0
+      fi
+      sleep 2
+    done
+    echo "kube-forge (${profile}) started at http://localhost:8090 (still warming up k3s)"
     ;;
   down)
     docker compose -f deploy/k3s/compose.yaml down --remove-orphans 2>/dev/null || true
@@ -97,8 +152,21 @@ PY
     rm -rf .data
     echo "Cleared local .data state directory"
     ;;
+  uninstall)
+    banner
+    echo "Removing kube-forge containers, volumes, and images..."
+    docker compose -f deploy/k3s/compose.yaml down -v --remove-orphans 2>/dev/null || true
+    docker compose -f deploy/full/compose.yaml down -v --remove-orphans 2>/dev/null || true
+    docker rmi kube-forge-kf-server kube-forge-kf-proxy kube-forge-kf-desktop 2>/dev/null || true
+    rm -f "$HOME/.local/bin/kube-forge"
+    if [ "$SCRIPT_DIR" = "$HOME/.kube-forge" ]; then
+      rm -rf "$HOME/.kube-forge"
+    fi
+    echo "kube-forge removed cleanly."
+    ;;
   *)
-    echo "usage: ./kf {doctor|validate|test|build|dev|up [--profile lite|full]|down|status|logs [service]|reset-state}"
+    banner
+    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|full]|down|status|logs [service]|reset-state|uninstall}"
     exit 1
     ;;
 esac

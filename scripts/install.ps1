@@ -1,35 +1,67 @@
+﻿param(
+  [string]$Ref = "v0.3.1",
+  [switch]$AutoUp,
+  [switch]$Uninstall
+)
+
 $ErrorActionPreference = "Stop"
 
 $RepoUrl = "https://github.com/WhoisMonesh/kube-forge.git"
 $InstallDir = if ($env:KUBE_FORGE_HOME) { $env:KUBE_FORGE_HOME } else { Join-Path $HOME ".kube-forge" }
-$Ref = if ($env:KUBE_FORGE_REF) { $env:KUBE_FORGE_REF } else { "v0.3.0" }
 
-Write-Host "Installing kube-forge ($Ref)..." -ForegroundColor Cyan
+Write-Host @'
+  _          _                  __                      
+ | | ___   _| |__   ___        / _| ___  _ __ __ _  ___ 
+ | |/ / | | | '_ \ / _ \ _____| |_ / _ \| '__/ _` |/ _ \
+ |   <| |_| | |_) |  __/_____|  _| (_) | | | (_| |  __/
+ |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
+                                             |___/      
+'@ -ForegroundColor Cyan
+Write-Host "  Automated Installer  |  CKA · CKAD · CKS · KCNA · KCSA (220 tasks)" -ForegroundColor White
+Write-Host "  https://github.com/WhoisMonesh/kube-forge`n" -ForegroundColor DarkGray
+
+if ($Uninstall) {
+  Write-Host "==> Removing kube-forge..." -ForegroundColor Cyan
+  if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
+  Write-Host "  ✓ Removed $InstallDir" -ForegroundColor Green
+  exit 0
+}
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
   Write-Error "git is required. Install Git for Windows first: winget install Git.Git"
   exit 1
 }
-
-if (Test-Path (Join-Path $InstallDir ".git")) {
-  Write-Host "Updating existing installation at $InstallDir..."
-  git -C $InstallDir fetch --tags origin
-  git -C $InstallDir checkout $Ref
-} else {
-  Write-Host "Cloning $RepoUrl into $InstallDir..."
-  git clone --depth 1 --branch $Ref $RepoUrl $InstallDir
-}
+Write-Host "  ✓ git found" -ForegroundColor Green
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-  Write-Host ""
-  Write-Host "Note: Docker Desktop was not found on PATH." -ForegroundColor Yellow
-  Write-Host "  Install with: winget install Docker.DockerDesktop"
+  Write-Host "  ! Docker Desktop was not found on PATH." -ForegroundColor Yellow
+  Write-Host "    Install with: winget install Docker.DockerDesktop"
+} else {
+  Write-Host "  ✓ docker found" -ForegroundColor Green
 }
 
-Write-Host ""
-Write-Host "Installed kube-forge at $InstallDir" -ForegroundColor Green
+Write-Host "==> Installing kube-forge ($Ref) into $InstallDir" -ForegroundColor Cyan
+if (Test-Path (Join-Path $InstallDir ".git")) {
+  git -C $InstallDir fetch --tags origin
+  git -C $InstallDir checkout -q $Ref
+  Write-Host "  ✓ Updated existing installation" -ForegroundColor Green
+} else {
+  git clone --depth 1 --branch $Ref $RepoUrl $InstallDir
+  Write-Host "  ✓ Cloned repository" -ForegroundColor Green
+}
+
+if ($AutoUp) {
+  Write-Host "==> Starting kube-forge stack..." -ForegroundColor Cyan
+  Push-Location $InstallDir
+  docker compose -f deploy/k3s/compose.yaml up -d --build
+  Pop-Location
+  Start-Process "http://localhost:8090"
+  exit 0
+}
+
+Write-Host "`nInstallation complete!" -ForegroundColor Green
 Write-Host "Next steps (in Git Bash or WSL):"
 Write-Host "  cd ~/.kube-forge"
 Write-Host "  ./kf doctor"
 Write-Host "  ./kf up"
-Write-Host "  Open http://localhost:8090"
+Write-Host "  http://localhost:8090"

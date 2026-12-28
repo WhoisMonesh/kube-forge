@@ -10,7 +10,7 @@ fi
 # and applies /etc/kube-forge/gateway-api.yaml (GatewayClass/envoy + Gateway/forge-gw) if absent.
 if [ -n "${KUBECONFIG:-}" ] && [ -f /etc/kube-forge/gateway-api.yaml ]; then
   (
-    for _ in $(seq 1 30); do
+    for _ in $(seq 1 60); do
       if kubectl --kubeconfig "$KUBECONFIG" get --raw /readyz >/dev/null 2>&1; then
         break
       fi
