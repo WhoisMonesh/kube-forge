@@ -40,6 +40,34 @@
 
 ## Quickstart
 
+### One-line install (macOS / Linux / Windows)
+
+**Homebrew (macOS & Linux):**
+```bash
+brew install WhoisMonesh/tap/kube-forge
+kube-forge doctor
+kube-forge up
+```
+
+**Single-URL shell installer (macOS & Linux):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash
+kube-forge up
+```
+
+**Windows (Scoop):**
+```powershell
+scoop bucket add whoismonesh https://github.com/WhoisMonesh/scoop-bucket
+scoop install kube-forge
+```
+
+**Windows (PowerShell single-URL installer):**
+```powershell
+irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1 | iex
+```
+
+> Full hands-on labs require Docker or OrbStack (`brew install --cask orbstack` on macOS).
+
 ### 1. Validate banks, run tests & local dev server
 
 ```bash
