@@ -110,6 +110,7 @@ Open http://localhost:8090.
 ```bash
 ./kf doctor
 ./kf up                 # lite profile (k3s + Gateway API + xterm.js + noVNC Firefox)
+./kf up --profile apple # native Apple Silicon macOS 26+ `container` CLI (no Docker/OrbStack needed!)
 ./kf up --profile full  # full profile (kind multi-node + optional noVNC desktop)
 ./kf down
 ```

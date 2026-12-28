@@ -63,10 +63,11 @@ case "$cmd" in
     echo "os/arch : $(uname -s)/$(uname -m)"
     echo "docker  : $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'NOT REACHABLE')"
     echo "compose : $(docker compose version --short 2>/dev/null || echo 'MISSING')"
+    echo "apple   : $(container --version 2>/dev/null || echo 'not installed')"
     echo "go      : $(go version 2>/dev/null || echo 'optional (Docker builds backend)')"
     echo "node    : $(node --version 2>/dev/null || echo 'optional (Docker builds UI)')"
     echo "python3 : $(python3 --version 2>/dev/null || echo 'MISSING (needed for validate/PTY)')"
-    echo "profile : ${profile} (lite=k3s+xterm.js+noVNC ~1-2GB RAM, full=kind ~12GB RAM)"
+    echo "profile : ${profile} (lite=k3s+xterm.js+noVNC, apple=macOS native container CLI, full=kind)"
     ;;
   test)
     go test -v ./...
@@ -114,6 +115,9 @@ PY
     ;;
   up)
     banner
+    if [ "$profile" = "apple" ] || { [ "$profile" = "lite" ] && ! docker info >/dev/null 2>&1 && ! command -v orbctl >/dev/null 2>&1 && command -v container >/dev/null 2>&1; }; then
+      exec bash "$SCRIPT_DIR/deploy/apple/up.sh"
+    fi
     ensure_docker
     if [ "$profile" = "full" ]; then
       docker compose -f deploy/full/compose.yaml up -d --build
@@ -134,6 +138,7 @@ PY
   down)
     docker compose -f deploy/k3s/compose.yaml down --remove-orphans 2>/dev/null || true
     docker compose -f deploy/full/compose.yaml down --remove-orphans 2>/dev/null || true
+    bash "$SCRIPT_DIR/deploy/apple/down.sh" 2>/dev/null || true
     ;;
   status)
     echo "=== kube-forge containers ==="
@@ -157,6 +162,7 @@ PY
     echo "Removing kube-forge containers, volumes, and images..."
     docker compose -f deploy/k3s/compose.yaml down -v --remove-orphans 2>/dev/null || true
     docker compose -f deploy/full/compose.yaml down -v --remove-orphans 2>/dev/null || true
+    bash "$SCRIPT_DIR/deploy/apple/down.sh" --delete-cluster 2>/dev/null || true
     docker rmi kube-forge-kf-server kube-forge-kf-proxy kube-forge-kf-desktop 2>/dev/null || true
     rm -f "$HOME/.local/bin/kube-forge"
     if [ "$SCRIPT_DIR" = "$HOME/.kube-forge" ]; then
@@ -166,7 +172,7 @@ PY
     ;;
   *)
     banner
-    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|full]|down|status|logs [service]|reset-state|uninstall}"
+    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|down|status|logs [service]|reset-state|uninstall}"
     exit 1
     ;;
 esac

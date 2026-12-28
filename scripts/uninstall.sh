@@ -88,6 +88,27 @@ else
   printf "  %b!%b Docker not running — skipped container/volume cleanup.\n" "${YELLOW}" "${RESET}"
 fi
 
+# 1b. Remove Apple `container` resources if present
+if command -v container >/dev/null 2>&1; then
+  step "Removing Apple container kube-forge resources"
+  for c in kube-forge-server kube-forge-desktop kube-forge-proxy; do
+    run container rm -f "$c" >/dev/null 2>&1 || true
+  done
+  if container cluster list 2>/dev/null | grep -qw "kube-forge"; then
+    run container cluster delete --name kube-forge || true
+  fi
+  if container network list 2>/dev/null | grep -qw "kube-forge-net"; then
+    run container network rm kube-forge-net || true
+  fi
+  for img in kube-forge-server:apple kube-forge-desktop:apple kube-forge-proxy:apple; do
+    run container image rm "$img" >/dev/null 2>&1 || true
+  done
+  if [ -d "${KUBE_FORGE_APPLE_STATE:-$HOME/.kube-forge-apple}" ]; then
+    run rm -rf "${KUBE_FORGE_APPLE_STATE:-$HOME/.kube-forge-apple}"
+  fi
+  ok "Apple container resources cleaned"
+fi
+
 # 2. Remove Homebrew formula if installed
 if command -v brew >/dev/null 2>&1 && brew list --formula kube-forge >/dev/null 2>&1; then
   step "Uninstalling Homebrew package"
