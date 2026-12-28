@@ -1,1 +1,2 @@
-Apply least-privilege security controls for **Monitoring, Logging and Runtime Security**.
+- Inspect `{{.auditPath}}` and locate the rule matching `secrets`.
+- Change only the `secrets` rule's `level` from `RequestResponse` to `Metadata`.

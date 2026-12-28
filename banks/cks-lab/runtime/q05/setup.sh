@@ -1,6 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
-kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-# Existing target workload + secret so candidates can immediately verify least-privilege RBAC.
-kubectl -n {{.namespace}} create configmap app-config --from-literal=MODE=prod --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n {{.namespace}} create secret generic db-secret --from-literal=PASS=do-not-read --dry-run=client -o yaml | kubectl apply -f -
+mkdir -p /opt/course
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+kubectl create serviceaccount {{.sa}} -n {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+cat <<'EOF' > /opt/course/cks-q05-rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{.role}}
+  namespace: {{.namespace}}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{.role}}-binding
+  namespace: {{.namespace}}
+subjects:
+  - kind: ServiceAccount
+    name: {{.sa}}
+    namespace: {{.namespace}}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{.role}}
+EOF
+kubectl apply -f /opt/course/cks-q05-rbac.yaml

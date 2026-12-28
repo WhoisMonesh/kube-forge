@@ -1,1 +1,1 @@
-Apply least-privilege security controls for **Cluster Setup**.
+- Add `- Egress` under `policyTypes:` in `/opt/course/cks-q09-quarantine.yaml` and re-apply.

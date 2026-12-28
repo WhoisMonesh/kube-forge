@@ -1,18 +1,28 @@
 [
   {
     "id": "a",
-    "desc": "Has SCMP_ACT_ERRNO",
-    "kind": "file_contains",
-    "points": 4,
-    "path": "/opt/course/kf-seccomp-{{.tag}}.json",
-    "contains": "SCMP_ACT_ERRNO"
-  },
-  {
-    "id": "s",
-    "desc": "Has SCMP_ACT_ALLOW",
+    "desc": "Default action is SCMP_ACT_ERRNO",
     "kind": "file_contains",
     "points": 3,
     "path": "/opt/course/kf-seccomp-{{.tag}}.json",
+    "contains": "SCMP_ACT_ERRNO",
+    "minLines": 8
+  },
+  {
+    "id": "s",
+    "desc": "Allowlist rule uses SCMP_ACT_ALLOW",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-seccomp-{{.tag}}.json",
     "contains": "SCMP_ACT_ALLOW"
+  },
+  {
+    "id": "no-open",
+    "desc": "Fail-open defaultAction removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-seccomp-{{.tag}}.json",
+    "contains": "\"defaultAction\": \"SCMP_ACT_ALLOW\"",
+    "absent": true
   }
 ]

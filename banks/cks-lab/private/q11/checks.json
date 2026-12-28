@@ -1,18 +1,26 @@
 [
   {
     "id": "ek",
-    "desc": "EncryptionConfiguration kind",
+    "desc": "Is EncryptionConfiguration",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "{{.cfgPath}}",
-    "contains": "EncryptionConfiguration"
+    "contains": "EncryptionConfiguration",
+    "minLines": 9
   },
   {
     "id": "ae",
-    "desc": "Uses aescbc provider",
+    "desc": "Configures aescbc provider",
     "kind": "file_contains",
-    "points": 5,
+    "points": 3,
     "path": "{{.cfgPath}}",
     "contains": "aescbc"
+  },
+  {
+    "id": "order",
+    "desc": "aescbc listed before identity",
+    "kind": "script",
+    "points": 3,
+    "script": "check_order.sh"
   }
 ]

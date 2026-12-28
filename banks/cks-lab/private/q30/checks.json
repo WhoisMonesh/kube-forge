@@ -1,10 +1,20 @@
 [
   {
     "id": "f",
-    "desc": "Includes PermitRootLogin no",
+    "desc": "Requires PermitRootLogin no",
     "kind": "file_contains",
-    "points": 5,
+    "points": 4,
     "path": "/opt/course/kf-harden-{{.tag}}.md",
-    "contains": "PermitRootLogin no"
+    "contains": "PermitRootLogin no",
+    "minLines": 6
+  },
+  {
+    "id": "no-yes",
+    "desc": "PermitRootLogin yes removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-harden-{{.tag}}.md",
+    "contains": "PermitRootLogin yes",
+    "absent": true
   }
 ]

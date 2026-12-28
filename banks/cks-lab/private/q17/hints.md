@@ -1,1 +1,1 @@
-Use `kubectl create quota sec-quota --hard=pods=10`.
+- Update `pods: "200"` to `pods: "10"` in `/opt/course/cks-q17-dos-quota.yaml` and re-apply.

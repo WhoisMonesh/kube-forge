@@ -1,1 +1,2 @@
-Apply least-privilege security controls for **Supply Chain Security**.
+- Kubernetes always uses the **first** provider in `providers:` to encrypt new objects.
+- Swap the order of `identity: {}` and `aescbc:` in `{{.cfgPath}}`.

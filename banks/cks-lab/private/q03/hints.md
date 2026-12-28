@@ -1,1 +1,2 @@
-Apply least-privilege security controls for **System Hardening**.
+- Pod `securityContext` changes require recreating the Pod.
+- Edit `/opt/course/cks-q03-seccomp-pod.yaml` in place and run `kubectl replace --force -f`.

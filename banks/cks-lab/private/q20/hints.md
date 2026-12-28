@@ -1,1 +1,1 @@
-Bind a Role with only `get` verb on `configmaps`.
+- Remove `"delete"` from `Role/{{.sa}}-role` in `/opt/course/cks-q20-cm-ro.yaml` and re-apply.

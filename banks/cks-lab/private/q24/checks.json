@@ -1,7 +1,7 @@
 [
   {
     "id": "l",
-    "desc": "Can read pods/log",
+    "desc": "Can get pods/log",
     "kind": "k8s_rbac",
     "points": 4,
     "namespace": "{{.namespace}}",

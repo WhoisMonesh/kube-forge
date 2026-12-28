@@ -1,1 +1,1 @@
-Apply least-privilege security controls for **Supply Chain Security**.
+- Update the image field in `/opt/course/cks-q08-digest.yaml` and run `kubectl set image` or `kubectl replace --force -f`.

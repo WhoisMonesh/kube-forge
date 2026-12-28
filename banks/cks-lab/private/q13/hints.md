@@ -1,1 +1,1 @@
-Use `kubectl create quota secrets-cap --hard=secrets=5`.
+- Update `secrets:` to `"5"` in `/opt/course/cks-q13-sec-quota.yaml` and re-apply.

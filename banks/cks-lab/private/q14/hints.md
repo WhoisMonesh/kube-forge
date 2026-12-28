@@ -1,1 +1,1 @@
-Use `namespaceSelector.matchLabels.purpose: monitoring` on TCP port `9090`.
+- Update `port: 8080` to `port: 9090` in `/opt/course/cks-q14-metrics-np.yaml` and re-apply.

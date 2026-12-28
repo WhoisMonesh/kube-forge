@@ -1,7 +1,7 @@
 [
   {
     "id": "ro",
-    "desc": "readOnlyRootFilesystem true",
+    "desc": "readOnlyRootFilesystem is true",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -11,7 +11,7 @@
   },
   {
     "id": "pe",
-    "desc": "allowPrivilegeEscalation false",
+    "desc": "allowPrivilegeEscalation is false",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -21,7 +21,7 @@
   },
   {
     "id": "dr",
-    "desc": "Drops ALL caps",
+    "desc": "Drops ALL capabilities",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",

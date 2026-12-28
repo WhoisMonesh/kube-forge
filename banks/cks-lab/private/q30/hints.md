@@ -1,1 +1,1 @@
-Include `PermitRootLogin no` in `/opt/course/kf-{{.tag}}`.
+- Replace `PermitRootLogin yes` with `PermitRootLogin no` in `/opt/course/kf-harden-{{.tag}}.md`.

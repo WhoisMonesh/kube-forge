@@ -1,1 +1,1 @@
-Apply least-privilege security controls for **Minimize Microservice Vulnerabilities**.
+- Edit the container `securityContext` in `/opt/course/cks-q04-caps-ro.yaml` and run `kubectl replace --force -f`.

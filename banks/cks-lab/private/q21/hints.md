@@ -1,1 +1,1 @@
-Set `automountServiceAccountToken: false` on the ServiceAccount.
+- Flip `automountServiceAccountToken` to `false` in `/opt/course/cks-q21-sa-sealed.yaml` and re-apply.

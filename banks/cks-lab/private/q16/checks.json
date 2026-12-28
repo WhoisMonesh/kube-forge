@@ -1,7 +1,7 @@
 [
   {
     "id": "eg",
-    "desc": "Enforces Egress",
+    "desc": "Enforces Egress NetworkPolicy",
     "kind": "k8s_netpol_exists",
     "points": 4,
     "namespace": "{{.namespace}}",
@@ -10,7 +10,7 @@
   },
   {
     "id": "p",
-    "desc": "Port 53 configured",
+    "desc": "Allows port 53",
     "kind": "k8s_jsonpath",
     "points": 4,
     "namespace": "{{.namespace}}",

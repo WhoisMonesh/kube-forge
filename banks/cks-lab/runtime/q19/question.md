@@ -1,3 +1,9 @@
-# Remove cluster-admin Binding
+### Critical Finding: RBAC-119 — ServiceAccount Bound to `cluster-admin`
 
-ServiceAccount **`{{.sa}}`** in **`{{.namespace}}`** was mistakenly bound to `cluster-admin` via ClusterRoleBinding `{{.sa}}-bad`. Delete that binding so it cannot delete secrets cluster-wide.
+A privilege escalation review discovered that `ServiceAccount/{{.sa}}` in namespace `{{.namespace}}` holds cluster-wide `cluster-admin` access via `ClusterRoleBinding/{{.sa}}-admin-bind`.
+
+- **Namespace / SA:** `{{.namespace}}` / `{{.sa}}`
+- **Excessive binding:** `ClusterRoleBinding/{{.sa}}-admin-bind`
+
+**Acceptance criteria:**
+- Delete `ClusterRoleBinding/{{.sa}}-admin-bind` so `{{.sa}}` can no longer `delete` `secrets`.

@@ -1,1 +1,1 @@
-Use `egress[0].to[0].ipBlock.cidr: 10.0.0.0/8`.
+- Replace `0.0.0.0/0` with `10.0.0.0/8` in `/opt/course/cks-q15-egress-cidr.yaml` and re-apply.

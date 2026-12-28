@@ -1,6 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
-kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n {{.namespace}} create sa {{.sa}} --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n {{.namespace}} create role {{.sa}}-role --verb=* --resource=secrets --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n {{.namespace}} create rolebinding {{.sa}}-rb --role={{.sa}}-role --serviceaccount={{.namespace}}:{{.sa}} --dry-run=client -o yaml | kubectl apply -f -
+mkdir -p /opt/course
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+kubectl create serviceaccount {{.sa}} -n {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+cat <<'EOF' > /opt/course/cks-q23-ci-secrets.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{.sa}}-role
+  namespace: {{.namespace}}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{.sa}}-binding
+  namespace: {{.namespace}}
+subjects:
+  - kind: ServiceAccount
+    name: {{.sa}}
+    namespace: {{.namespace}}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{.sa}}-role
+EOF
+kubectl apply -f /opt/course/cks-q23-ci-secrets.yaml

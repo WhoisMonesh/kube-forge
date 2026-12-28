@@ -1,18 +1,28 @@
 [
   {
     "id": "tv",
-    "desc": "Runs trivy image",
+    "desc": "Invokes trivy image",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "{{.outFile}}",
-    "contains": "trivy image"
+    "contains": "trivy image",
+    "minLines": 5
   },
   {
     "id": "ex",
-    "desc": "Fails CI with --exit-code 1",
+    "desc": "Fails build with --exit-code 1",
     "kind": "file_contains",
     "points": 3,
     "path": "{{.outFile}}",
     "contains": "--exit-code 1"
+  },
+  {
+    "id": "no-0",
+    "desc": "exit-code 0 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "{{.outFile}}",
+    "contains": "--exit-code 0",
+    "absent": true
   }
 ]

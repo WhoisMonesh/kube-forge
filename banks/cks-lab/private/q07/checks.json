@@ -1,26 +1,36 @@
 [
   {
     "id": "rn",
-    "desc": "Defines rule name",
+    "desc": "Rule named Detect Shell",
     "kind": "file_contains",
     "points": 3,
     "path": "{{.rulePath}}",
-    "contains": "rule: Detect Shell"
+    "contains": "rule: Detect Shell",
+    "minLines": 6
   },
   {
     "id": "cd",
-    "desc": "Uses spawned_process",
+    "desc": "Uses spawned_process condition",
     "kind": "file_contains",
-    "points": 3,
+    "points": 2,
     "path": "{{.rulePath}}",
     "contains": "spawned_process"
   },
   {
     "id": "pr",
-    "desc": "Uses WARNING priority",
+    "desc": "Priority is WARNING",
     "kind": "file_contains",
-    "points": 3,
+    "points": 2,
     "path": "{{.rulePath}}",
     "contains": "priority: WARNING"
+  },
+  {
+    "id": "no-nm",
+    "desc": "never_match removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "{{.rulePath}}",
+    "contains": "never_match",
+    "absent": true
   }
 ]

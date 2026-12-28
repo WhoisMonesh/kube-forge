@@ -1,10 +1,20 @@
 [
   {
     "id": "psa",
-    "desc": "PSA enforce=restricted",
+    "desc": "PSA enforce is restricted",
     "kind": "k8s_psa_enforced",
-    "points": 8,
+    "points": 6,
     "namespace": "{{.namespace}}",
     "equals": "restricted"
+  },
+  {
+    "id": "no-priv",
+    "desc": "privileged label removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cks-q01-psa-ns.yaml",
+    "contains": "enforce: privileged",
+    "absent": true,
+    "minLines": 7
   }
 ]

@@ -1,10 +1,20 @@
 [
   {
     "id": "f",
-    "desc": "Contains cluster-admin",
+    "desc": "Contains cluster-admin binding",
     "kind": "file_contains",
-    "points": 6,
+    "points": 4,
     "path": "/opt/course/kf-rbac-{{.tag}}.txt",
-    "contains": "cluster-admin"
+    "contains": "cluster-admin",
+    "minLines": 2
+  },
+  {
+    "id": "no-stale",
+    "desc": "Stale marker removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-rbac-{{.tag}}.txt",
+    "contains": "STALE-RBAC-AUDIT",
+    "absent": true
   }
 ]

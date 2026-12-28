@@ -1,1 +1,1 @@
-Apply least-privilege security controls for **Cluster Hardening**.
+- Remove `"secrets"` from `Role/{{.role}}` in `/opt/course/cks-q05-rbac.yaml` and re-apply.

@@ -1,7 +1,7 @@
 [
   {
     "id": "e",
-    "desc": "enforce=baseline",
+    "desc": "enforce is baseline",
     "kind": "k8s_psa_enforced",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -9,7 +9,7 @@
   },
   {
     "id": "a",
-    "desc": "audit=restricted",
+    "desc": "audit is restricted",
     "kind": "k8s_jsonpath",
     "points": 3,
     "resource": "namespace/{{.namespace}}",

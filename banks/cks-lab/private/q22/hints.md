@@ -1,1 +1,1 @@
-Redirect `kubectl get clusterrolebindings -o wide` into the file.
+- Run `kubectl get clusterrolebindings -o wide > /opt/course/kf-rbac-{{.tag}}.txt`.

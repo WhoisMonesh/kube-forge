@@ -1,3 +1,9 @@
-# Custom Seccomp Profile JSON
+### Security Finding: SEC-129 — Seccomp Profile Fails Open by Default
 
-Write a minimal deny-by-default seccomp profile (`defaultAction: SCMP_ACT_ERRNO`) to **`/opt/course/kf-seccomp-{{.tag}}.json`**.
+The custom localhost seccomp profile at `/opt/course/kf-seccomp-{{.tag}}.json` uses `SCMP_ACT_ALLOW` as its `defaultAction`, making the syscall allowlist ineffective.
+
+- **Profile path:** `/opt/course/kf-seccomp-{{.tag}}.json`
+
+**Acceptance criteria:**
+- Change `defaultAction` to `SCMP_ACT_ERRNO` (deny by default).
+- Keep the `syscalls` allow rule set to `SCMP_ACT_ALLOW` and valid JSON structure.

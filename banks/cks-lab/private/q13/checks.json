@@ -8,5 +8,15 @@
     "resource": "resourcequota/secrets-cap",
     "jsonpath": "{.spec.hard.secrets}",
     "equals": "5"
+  },
+  {
+    "id": "no-100",
+    "desc": "100 cap removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cks-q13-sec-quota.yaml",
+    "contains": "\"100\"",
+    "absent": true,
+    "minLines": 7
   }
 ]

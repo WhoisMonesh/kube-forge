@@ -1,11 +1,11 @@
 [
   {
     "id": "a",
-    "desc": "Can list endpoints",
+    "desc": "Can get endpoints",
     "kind": "k8s_rbac",
     "points": 3,
     "namespace": "{{.namespace}}",
-    "verb": "list",
+    "verb": "get",
     "resource": "endpoints",
     "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
     "expectedAllowed": true

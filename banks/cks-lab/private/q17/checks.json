@@ -8,5 +8,15 @@
     "resource": "resourcequota/sec-quota",
     "jsonpath": "{.spec.hard.pods}",
     "equals": "10"
+  },
+  {
+    "id": "no-200",
+    "desc": "200 cap removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cks-q17-dos-quota.yaml",
+    "contains": "\"200\"",
+    "absent": true,
+    "minLines": 8
   }
 ]

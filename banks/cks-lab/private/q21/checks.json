@@ -1,12 +1,22 @@
 [
   {
     "id": "am",
-    "desc": "automountServiceAccountToken=false",
+    "desc": "automountServiceAccountToken is false",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "sa/{{.sa}}",
     "jsonpath": "{.automountServiceAccountToken}",
     "equals": "false"
+  },
+  {
+    "id": "no-true",
+    "desc": "automount true removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/cks-q21-sa-sealed.yaml",
+    "contains": "automountServiceAccountToken: true",
+    "absent": true,
+    "minLines": 5
   }
 ]

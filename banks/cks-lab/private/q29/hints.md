@@ -1,1 +1,1 @@
-Use `SCMP_ACT_ERRNO` as `defaultAction`.
+- Inspect `/opt/course/kf-seccomp-{{.tag}}.json` and update only the `defaultAction` value to `SCMP_ACT_ERRNO`.

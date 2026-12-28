@@ -3,10 +3,19 @@
     "id": "no",
     "desc": "Cannot delete secrets",
     "kind": "k8s_rbac",
-    "points": 8,
+    "points": 6,
+    "namespace": "{{.namespace}}",
     "verb": "delete",
     "resource": "secrets",
     "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
     "expectedAllowed": false
+  },
+  {
+    "id": "gone",
+    "desc": "cluster-admin binding deleted",
+    "kind": "k8s_exists",
+    "points": 2,
+    "resource": "clusterrolebinding/{{.sa}}-admin-bind",
+    "absent": true
   }
 ]

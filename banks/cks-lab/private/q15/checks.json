@@ -1,7 +1,7 @@
 [
   {
     "id": "np",
-    "desc": "Enforces Egress",
+    "desc": "Enforces Egress NetworkPolicy",
     "kind": "k8s_netpol_exists",
     "points": 4,
     "namespace": "{{.namespace}}",
@@ -10,12 +10,22 @@
   },
   {
     "id": "c",
-    "desc": "CIDR is 10.0.0.0/8",
+    "desc": "Restricts CIDR to 10.0.0.0/8",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "networkpolicy/egress-internal-only",
     "jsonpath": "{.spec.egress[0].to[0].ipBlock.cidr}",
     "equals": "10.0.0.0/8"
+  },
+  {
+    "id": "no-all",
+    "desc": "0.0.0.0/0 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cks-q15-egress-cidr.yaml",
+    "contains": "0.0.0.0/0",
+    "absent": true,
+    "minLines": 12
   }
 ]

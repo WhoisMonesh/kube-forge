@@ -1,1 +1,1 @@
-Delete RoleBinding `{{.sa}}-exec-rb`.
+- Remove `"pods/exec"` from `Role/{{.sa}}-role` in `/opt/course/cks-q25-exec-rbac.yaml` and re-apply.

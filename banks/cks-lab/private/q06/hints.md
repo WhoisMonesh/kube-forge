@@ -1,1 +1,1 @@
-Apply least-privilege security controls for **Minimize Microservice Vulnerabilities**.
+- Set `automountServiceAccountToken: false` in `/opt/course/cks-q06-pod-token.yaml` and force-replace the Pod.

@@ -1,1 +1,2 @@
-Apply least-privilege security controls for **Cluster Hardening**.
+- Inspect `kubectl get ns {{.namespace}} --show-labels`.
+- Update the PSA enforce label in `/opt/course/cks-q01-psa-ns.yaml` to `restricted` and re-apply.

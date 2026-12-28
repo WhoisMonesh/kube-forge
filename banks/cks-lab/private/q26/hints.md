@@ -1,1 +1,1 @@
-Apply both `enforce` and `audit` PSA labels.
+- Update both labels in `/opt/course/cks-q26-psa-bs.yaml` and re-apply.

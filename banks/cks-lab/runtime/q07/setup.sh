@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course/cks-falco
-cat <<'EOF' > /opt/course/cks-falco/falco-alerts.log
-2026-12-27T09:01:12.410Z WARNING Shell spawned inside container (user=root ns=payments pod=checkout-debug cmd=bash -i image=busybox:1.37)
-2026-12-27T09:01:15.102Z NOTICE ServiceAccount token read (ns=payments pod=checkout-debug proc=cat file=/var/run/secrets/kubernetes.io/serviceaccount/token)
+mkdir -p /opt/course
+cat <<'EOF' > {{.rulePath}}
+- rule: Disabled Shell Check
+  desc: Detect an interactive shell spawned inside a running container
+  condition: >
+    never_match and container
+    and proc.name in (bash, sh)
+  output: "Shell spawned in container (user=%user.name container=%container.name proc=%proc.cmdline)"
+  priority: DEBUG
+  tags: [container, shell, runtime]
 EOF

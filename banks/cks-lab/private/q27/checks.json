@@ -1,12 +1,22 @@
 [
   {
     "id": "im",
-    "desc": "immutable is true",
+    "desc": "ConfigMap is immutable",
     "kind": "k8s_jsonpath",
     "points": 6,
     "namespace": "{{.namespace}}",
     "resource": "configmap/{{.cm}}",
     "jsonpath": "{.immutable}",
     "equals": "true"
+  },
+  {
+    "id": "no-false",
+    "desc": "immutable: false removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cks-q27-imm-cm.yaml",
+    "contains": "immutable: false",
+    "absent": true,
+    "minLines": 8
   }
 ]

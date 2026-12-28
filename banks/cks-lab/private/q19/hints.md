@@ -1,1 +1,2 @@
-Delete ClusterRoleBinding `{{.sa}}-bad`.
+- Verify the binding with `kubectl auth can-i delete secrets --as=system:serviceaccount:{{.namespace}}:{{.sa}}`.
+- Remove the over-permissive binding with `kubectl delete clusterrolebinding {{.sa}}-admin-bind`.

@@ -1,1 +1,1 @@
-Apply least-privilege security controls for **Cluster Hardening**.
+- Update both PSA labels in `/opt/course/cks-q12-psa-migrate.yaml` to `restricted` and re-apply.

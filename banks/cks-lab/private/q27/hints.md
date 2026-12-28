@@ -1,1 +1,1 @@
-Set top-level `immutable: true` on the ConfigMap.
+- Change `immutable: false` to `immutable: true` in `/opt/course/cks-q27-imm-cm.yaml` and re-apply.
