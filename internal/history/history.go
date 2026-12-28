@@ -151,6 +151,158 @@ func (s *Store) MergeImport(incoming []Attempt) (int, error) {
 	return added, nil
 }
 
+type BankReadiness struct {
+	BankID        string `json:"bankId"`
+	Certification string `json:"certification"`
+	Attempts      int    `json:"attempts"`
+	PassedCount   int    `json:"passedCount"`
+	BestPercent   int    `json:"bestPercent"`
+	RecentAvg     int    `json:"recentAvg"`
+	PassingScore  int    `json:"passingScore"`
+	Ready         bool   `json:"ready"`
+	TrendDelta    int    `json:"trendDelta"` // latest - previous attempt percent
+}
+
+type TrendPoint struct {
+	ID            string    `json:"id"`
+	BankID        string    `json:"bankId"`
+	Certification string    `json:"certification"`
+	Date          time.Time `json:"date"`
+	Percent       int       `json:"percent"`
+	Passed        bool      `json:"passed"`
+}
+
+type Analytics struct {
+	TotalAttempts int             `json:"totalAttempts"`
+	PassRate      int             `json:"passRate"`
+	CurrentStreak int             `json:"currentStreak"`
+	BestStreak    int             `json:"bestStreak"`
+	Trend         []TrendPoint    `json:"trend"`
+	ByBank        []BankReadiness `json:"byBank"`
+	WeakestDomain string          `json:"weakestDomain,omitempty"`
+	WeakestPct    int             `json:"weakestPct"`
+	RecommendBank string          `json:"recommendBank,omitempty"`
+}
+
+// ComputeAnalytics calculates readiness scores, pass streaks, and score trends from attempt history.
+func (s *Store) ComputeAnalytics(passingByBank map[string]int) Analytics {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	an := Analytics{
+		TotalAttempts: len(s.attempts),
+		Trend:         []TrendPoint{},
+		ByBank:        []BankReadiness{},
+	}
+	if len(s.attempts) == 0 {
+		return an
+	}
+
+	sorted := make([]Attempt, len(s.attempts))
+	copy(sorted, s.attempts)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Date.Before(sorted[j].Date) })
+
+	passedTotal := 0
+	curStreak, bestStreak := 0, 0
+	type domAgg struct{ earned, total int }
+	doms := map[string]domAgg{}
+	byBank := map[string][]Attempt{}
+
+	for _, a := range sorted {
+		if a.Passed {
+			passedTotal++
+			curStreak++
+			if curStreak > bestStreak {
+				bestStreak = curStreak
+			}
+		} else {
+			curStreak = 0
+		}
+		an.Trend = append(an.Trend, TrendPoint{
+			ID:            a.ID,
+			BankID:        a.BankID,
+			Certification: a.Certification,
+			Date:          a.Date,
+			Percent:       a.Percent,
+			Passed:        a.Passed,
+		})
+		byBank[a.BankID] = append(byBank[a.BankID], a)
+		for _, d := range a.Domains {
+			cur := doms[d.Domain]
+			cur.earned += d.Earned
+			cur.total += d.Total
+			doms[d.Domain] = cur
+		}
+	}
+
+	an.PassRate = passedTotal * 100 / len(sorted)
+	an.CurrentStreak = curStreak
+	an.BestStreak = bestStreak
+
+	for bid, list := range byBank {
+		passCount, best := 0, 0
+		for _, a := range list {
+			if a.Passed {
+				passCount++
+			}
+			if a.Percent > best {
+				best = a.Percent
+			}
+		}
+		recent := list
+		if len(recent) > 3 {
+			recent = recent[len(recent)-3:]
+		}
+		sum := 0
+		for _, a := range recent {
+			sum += a.Percent
+		}
+		recentAvg := sum / len(recent)
+		delta := 0
+		if len(list) >= 2 {
+			delta = list[len(list)-1].Percent - list[len(list)-2].Percent
+		}
+		passMark := passingByBank[bid]
+		if passMark == 0 {
+			passMark = list[len(list)-1].PassingScore
+		}
+		an.ByBank = append(an.ByBank, BankReadiness{
+			BankID:        bid,
+			Certification: list[len(list)-1].Certification,
+			Attempts:      len(list),
+			PassedCount:   passCount,
+			BestPercent:   best,
+			RecentAvg:     recentAvg,
+			PassingScore:  passMark,
+			Ready:         recentAvg >= passMark && passCount > 0,
+			TrendDelta:    delta,
+		})
+	}
+	sort.Slice(an.ByBank, func(i, j int) bool {
+		if an.ByBank[i].RecentAvg != an.ByBank[j].RecentAvg {
+			return an.ByBank[i].RecentAvg < an.ByBank[j].RecentAvg
+		}
+		return an.ByBank[i].BankID < an.ByBank[j].BankID
+	})
+	if len(an.ByBank) > 0 {
+		an.RecommendBank = an.ByBank[0].BankID
+	}
+
+	worstPct := 101
+	for dom, agg := range doms {
+		if agg.total == 0 {
+			continue
+		}
+		p := agg.earned * 100 / agg.total
+		if p < worstPct {
+			worstPct = p
+			an.WeakestDomain = dom
+			an.WeakestPct = p
+		}
+	}
+	return an
+}
+
 func (s *Store) Clear() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

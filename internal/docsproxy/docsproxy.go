@@ -1,13 +1,29 @@
 package docsproxy
 
 import (
+	"encoding/json"
 	"io"
 	"log"
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
+
+type AuditEvent struct {
+	Time    time.Time `json:"time"`
+	Method  string    `json:"method"`
+	Host    string    `json:"host"`
+	Path    string    `json:"path,omitempty"`
+	Allowed bool      `json:"allowed"`
+}
+
+type ProxyStats struct {
+	Allowed int          `json:"allowed"`
+	Blocked int          `json:"blocked"`
+	Recent  []AuditEvent `json:"recent"`
+}
 
 // Rules enforces BOTH allowlist and deny-override matching (host suffix + URL path prefix).
 // Fixes the classic leak where allowing kubernetes.io also permits discuss.kubernetes.io.
@@ -96,7 +112,48 @@ func NewHandler(rules Rules) http.Handler {
 	return &handler{rules: rules}
 }
 
-type handler struct{ rules Rules }
+type handler struct {
+	rules   Rules
+	mu      sync.Mutex
+	allowed int
+	blocked int
+	recent  []AuditEvent
+}
+
+const maxAuditEvents = 50
+
+func (h *handler) record(method, host, path string, allowed bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if allowed {
+		h.allowed++
+	} else {
+		h.blocked++
+	}
+	ev := AuditEvent{
+		Time:    time.Now().UTC(),
+		Method:  method,
+		Host:    normalizeHost(host),
+		Path:    path,
+		Allowed: allowed,
+	}
+	h.recent = append([]AuditEvent{ev}, h.recent...)
+	if len(h.recent) > maxAuditEvents {
+		h.recent = h.recent[:maxAuditEvents]
+	}
+}
+
+func (h *handler) snapshot() ProxyStats {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	cp := make([]AuditEvent, len(h.recent))
+	copy(cp, h.recent)
+	return ProxyStats{
+		Allowed: h.allowed,
+		Blocked: h.blocked,
+		Recent:  cp,
+	}
+}
 
 var hopByHop = []string{
 	"Connection", "Proxy-Connection", "Keep-Alive",
@@ -123,14 +180,21 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !r.URL.IsAbs() {
+		if r.Method == http.MethodGet && r.URL.Path == "/__kf/stats" {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(h.snapshot())
+			return
+		}
 		http.Error(w, "kf-proxy: absolute URL required", http.StatusBadRequest)
 		return
 	}
 	if !h.rules.AllowedURL(r.Host, r.URL.Path) {
+		h.record(r.Method, r.Host, r.URL.Path, false)
 		log.Printf("kf-proxy blocked host=%s path=%s", r.Host, r.URL.Path)
 		http.Error(w, "blocked by kube-forge docs policy", http.StatusForbidden)
 		return
 	}
+	h.record(r.Method, r.Host, r.URL.Path, true)
 	out := r.Clone(r.Context())
 	out.RequestURI = ""
 	stripHopByHop(out.Header)
@@ -152,10 +216,12 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) handleConnect(w http.ResponseWriter, r *http.Request) {
 	if !h.rules.AllowedHost(r.Host) {
+		h.record(r.Method, r.Host, "", false)
 		log.Printf("kf-proxy blocked CONNECT host=%s", r.Host)
 		http.Error(w, "blocked by kube-forge docs policy", http.StatusForbidden)
 		return
 	}
+	h.record(r.Method, r.Host, "", true)
 	dst, err := net.DialTimeout("tcp", r.Host, 10*time.Second)
 	if err != nil {
 		http.Error(w, "upstream dial failed", http.StatusBadGateway)

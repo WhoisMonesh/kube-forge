@@ -85,3 +85,41 @@ func TestFileContainsAuditPolicy(t *testing.T) {
 		t.Fatalf("expected audit policy check to pass, got %+v", res.Questions[0])
 	}
 }
+
+type richFakeRunner struct{}
+
+func (richFakeRunner) Run(_ context.Context, _ string, args ...string) (string, string, int, error) {
+	if len(args) >= 2 && args[0] == "get" {
+		switch args[1] {
+		case "networkpolicy/deny-all":
+			return `{"spec":{"policyTypes":["Ingress","Egress"]}}`, "", 0, nil
+		case "pod/hardened":
+			return `{"spec":{"securityContext":{"runAsNonRoot":true},"containers":[{"securityContext":{"readOnlyRootFilesystem":true,"allowPrivilegeEscalation":false}}]}}`, "", 0, nil
+		case "endpoints":
+			return `{"subsets":[{"addresses":[{"ip":"10.42.0.9"},{"ip":"10.42.0.10"}]}]}`, "", 0, nil
+		}
+	}
+	return "", "not found", 1, nil
+}
+
+func TestNewSecurityAndNetworkChecks(t *testing.T) {
+	r := richFakeRunner{}
+	c1 := grader.RunCheck(context.Background(), nil, "q01", bank.CheckSpec{
+		ID: "np", Desc: "netpol", Kind: "k8s_netpol_exists", Namespace: "ns", Resource: "deny-all", Contains: "Ingress", Points: 5,
+	}, r)
+	if !c1.Passed || c1.Earned != 5 {
+		t.Fatalf("netpol check failed: %+v", c1)
+	}
+	c2 := grader.RunCheck(context.Background(), nil, "q01", bank.CheckSpec{
+		ID: "ro", Desc: "ro rootfs", Kind: "k8s_container_security", Namespace: "ns", Resource: "pod/hardened", Contains: "readOnlyRootFilesystem", Points: 5,
+	}, r)
+	if !c2.Passed || c2.Earned != 5 {
+		t.Fatalf("container security check failed: %+v", c2)
+	}
+	c3 := grader.RunCheck(context.Background(), nil, "q01", bank.CheckSpec{
+		ID: "ep", Desc: "endpoints", Kind: "k8s_service_endpoints", Namespace: "ns", Resource: "api-svc", Equals: "2", Points: 5,
+	}, r)
+	if !c3.Passed || c3.Earned != 5 {
+		t.Fatalf("service endpoints check failed: %+v", c3)
+	}
+}

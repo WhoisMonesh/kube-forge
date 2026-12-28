@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
+  type Analytics,
   type AppInfo,
   type Attempt,
   type BankSummary,
   type LabHealth,
   type LabOverview,
+  type ProxyStats,
   type QuestionDetail,
   type QuestionResult,
   type Results,
@@ -61,6 +63,8 @@ export function App() {
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewAuto, setOverviewAuto] = useState(true);
   const [overviewNS, setOverviewNS] = useState("all");
+  const [proxyStats, setProxyStats] = useState<ProxyStats | null>(null);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [importMsg, setImportMsg] = useState("");
   const [seedMsg, setSeedMsg] = useState("");
   const [error, setError] = useState("");
@@ -100,13 +104,14 @@ export function App() {
   };
 
   const refresh = async () => {
-    const [b, s, h, sy, inf, lh] = await Promise.all([
+    const [b, s, h, sy, inf, lh, an] = await Promise.all([
       api.banks(),
       api.session(),
       api.history(),
       api.system().catch(() => null),
       api.info().catch(() => null),
       api.labHealth().catch(() => null),
+      api.analytics().catch(() => null),
     ]);
     setBanks(b.banks);
     setSession(s);
@@ -114,6 +119,16 @@ export function App() {
     if (sy) setSysInfo(sy);
     if (inf) setAppInfo(inf);
     if (lh) setLabHealth(lh);
+    if (an) setAnalytics(an);
+    if (s.state === "running" && s.seed) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`kf.progress.${s.seed}`) || "{}");
+        if (Array.isArray(saved.viewed)) setViewed(new Set(saved.viewed));
+        if (Array.isArray(saved.flagged)) setFlagged(new Set(saved.flagged));
+      } catch {
+        // ignore corrupt storage
+      }
+    }
     if (s.state === "ended") {
       api.results().then(setResults).catch(() => {});
     }
@@ -156,7 +171,20 @@ export function App() {
     setHint("");
     setSolution("");
     setLiveCheck(null);
-    setViewed((prev) => new Set(prev).add(currentMeta.id));
+    setViewed((prev) => {
+      const next = new Set(prev).add(currentMeta.id);
+      if (session.seed) {
+        try {
+          localStorage.setItem(
+            `kf.progress.${session.seed}`,
+            JSON.stringify({ viewed: Array.from(next), flagged: Array.from(flagged) })
+          );
+        } catch {
+          // ignore quota errors
+        }
+      }
+      return next;
+    });
     setNoteText(localStorage.getItem(`kf.note.${session.seed}.${currentMeta.id}`) || "");
     api.question(currentMeta.id).then(setQDetail).catch((e) => setError(e.message));
     api.focus(currentMeta.id).catch(() => {});
@@ -245,6 +273,13 @@ export function App() {
   };
 
   useEffect(() => {
+    if (session.state !== "running" || rightTab !== "docs") return;
+    api.proxyStats().then(setProxyStats).catch(() => {});
+    const t = setInterval(() => api.proxyStats().then(setProxyStats).catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [session.state, rightTab]);
+
+  useEffect(() => {
     if (session.state !== "running" || rightTab !== "cluster") return;
     loadOverview();
     if (!overviewAuto) return;
@@ -316,8 +351,55 @@ export function App() {
       const next = new Set(prev);
       if (next.has(qid)) next.delete(qid);
       else next.add(qid);
+      if (session.seed) {
+        try {
+          localStorage.setItem(
+            `kf.progress.${session.seed}`,
+            JSON.stringify({ viewed: Array.from(viewed), flagged: Array.from(next) })
+          );
+        } catch {
+          // ignore quota errors
+        }
+      }
       return next;
     });
+  };
+
+  const downloadReport = (r: Results) => {
+    const lines: string[] = [
+      `# kube-forge Exam Report — ${r.certification}`,
+      ``,
+      `- **Bank:** \`${r.bankId}\``,
+      `- **Mode:** ${r.mode}`,
+      `- **Seed:** \`${r.seed}\``,
+      `- **Result:** ${r.passed ? "PASSED" : "BELOW THRESHOLD"} (${r.percent}%, passing ${r.passingScore}%)`,
+      `- **Points:** ${r.earned}/${r.total}${r.pointsPercent !== undefined ? ` (${r.pointsPercent}% unweighted)` : ""}`,
+      `- **Elapsed:** ${fmtDuration(r.elapsedSeconds)}`,
+      ``,
+      `## Domain Breakdown`,
+      ``,
+      `| Domain | Score | Points | Weight |`,
+      `|---|---:|---:|---:|`,
+      ...r.domains.map((d) => {
+        const p = d.total ? Math.round((d.earned * 100) / d.total) : 0;
+        return `| ${d.domain} | ${p}% | ${d.earned}/${d.total} | ${Math.round(d.weightPct)}% |`;
+      }),
+      ``,
+      `## Task Breakdown`,
+      ``,
+      ...r.questions.flatMap((q) => {
+        const head = `### ${q.id}: ${q.title} — ${q.verdict.toUpperCase()} (${q.earned}/${q.total} pts)`;
+        const checks = (q.checks || []).map((c) => `- [${c.passed ? "x" : " "}] **${c.desc}**: ${c.message}`);
+        return [head, ...checks, ``];
+      }),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kube-forge-${r.bankId}-${r.seed}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const toggleDomain = (d: string) => {
@@ -735,11 +817,31 @@ export now="--force --grace-period=0"`}
                     </pre>
                   </div>
                   {labHealth && (
-                    <div className="row" style={{ marginTop: "1rem" }}>
+                    <div className="row" style={{ marginTop: "1rem", flexWrap: "wrap" }}>
                       <span className={`pill ${labHealth.clusterReady ? "pill-green" : "pill-danger"}`}>k3s: {labHealth.clusterReady ? "ready" : "down"}</span>
                       <span className={`pill ${labHealth.gatewayCRDs >= 5 ? "pill-green" : "pill-warn"}`}>Gateway CRDs: {labHealth.gatewayCRDs}</span>
                       <span className={`pill ${labHealth.desktopReady ? "pill-green" : "pill-warn"}`}>noVNC: {labHealth.desktopReady ? "ready" : "off"}</span>
                       <span className={`pill ${labHealth.openerReady ? "pill-green" : "pill-warn"}`}>Firefox opener: {labHealth.openerReady ? "ready" : "off"}</span>
+                    </div>
+                  )}
+                  {proxyStats?.available && (
+                    <div className="callout" style={{ marginTop: "1rem" }}>
+                      <div className="row" style={{ marginBottom: "0.45rem" }}>
+                        <strong style={{ fontSize: "0.82rem" }}>Live Proxy Audit Feed</strong>
+                        <span className="pill pill-green">{proxyStats.allowed} allowed</span>
+                        <span className={`pill ${proxyStats.blocked > 0 ? "pill-danger" : "pill"}`}>{proxyStats.blocked} blocked</span>
+                      </div>
+                      {proxyStats.recent.length === 0 ? (
+                        <div className="muted" style={{ fontSize: "0.78rem" }}>No browser traffic routed through kf-proxy yet.</div>
+                      ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", maxHeight: 150, overflowY: "auto", fontSize: "0.75rem", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
+                          {proxyStats.recent.slice(0, 12).map((ev, i) => (
+                            <div key={`${ev.time}-${i}`} style={{ color: ev.allowed ? "#6ee7b7" : "#fca5a5" }}>
+                              {ev.allowed ? "ALLOW" : "BLOCK"} {ev.method} {ev.host}{ev.path || ""}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1061,10 +1163,12 @@ export now="--force --grace-period=0"`}
               </div>
               <div className="score-figure">{results.percent}%</div>
               <p className="muted" style={{ margin: "0.35rem 0 0", fontSize: "0.88rem" }}>
-                Passing score: {results.passingScore}% · Earned {results.earned}/{results.total} pts · Graded in {results.durationMs}ms
+                Passing score: {results.passingScore}% · Earned {results.earned}/{results.total} pts
+                {results.pointsPercent !== undefined && results.pointsPercent !== results.percent ? ` (${results.pointsPercent}% unweighted)` : ""} · Graded in {results.durationMs}ms
               </p>
             </div>
             <div className="row">
+              <button className="btn" onClick={() => downloadReport(results)}>Download Report (.md)</button>
               <button className="btn" onClick={() => replaySeed(results.bankId, results.seed)}>Replay seed {results.seed}</button>
               <button className="btn btn-primary" onClick={backToLobby}>Back to Exams</button>
             </div>
@@ -1188,7 +1292,7 @@ export now="--force --grace-period=0"`}
                 seeded randomized tasks, Gateway API, and true answer-key isolation.
               </p>
               {sysInfo && (
-                <div className="row" style={{ marginTop: "0.75rem" }}>
+                <div className="row" style={{ marginTop: "0.75rem", flexWrap: "wrap" }}>
                   <span className="pill pill-blue">{sysInfo.totalQuestions} original questions</span>
                   <span className="pill">
                     Host RAM: {(sysInfo.hostRamMB / 1024).toFixed(1)} GB · {sysInfo.cpus} CPUs ({sysInfo.arch})
@@ -1201,6 +1305,19 @@ export now="--force --grace-period=0"`}
                   <span className="pill pill-teal">
                     Server RAM: {sysInfo.processAllocMB.toFixed(1)} MB
                   </span>
+                  {labHealth && (
+                    <>
+                      <span className={`pill ${labHealth.clusterReady ? "pill-green" : "pill-danger"}`}>
+                        k3s {labHealth.clusterReady ? "ready" : "offline"}
+                      </span>
+                      <span className={`pill ${labHealth.gatewayCRDs >= 5 ? "pill-green" : "pill-warn"}`}>
+                        Gateway CRDs: {labHealth.gatewayCRDs}
+                      </span>
+                      <span className={`pill ${labHealth.desktopReady ? "pill-green" : "pill-warn"}`}>
+                        noVNC {labHealth.desktopReady ? "ready" : "off"}
+                      </span>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -1441,6 +1558,85 @@ export now="--force --grace-period=0"`}
             <div className="callout callout-success" style={{ marginBottom: "1rem" }}>
               {importMsg}
             </div>
+          )}
+
+          {analytics && analytics.totalAttempts > 0 && (
+            <section className="panel" style={{ marginBottom: "1.25rem" }}>
+              <div className="row" style={{ flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
+                <div className="callout" style={{ flex: 1, minWidth: 140, margin: 0 }}>
+                  <div className="muted" style={{ fontSize: "0.72rem", textTransform: "uppercase" }}>Total Attempts</div>
+                  <div style={{ fontSize: "1.55rem", fontWeight: 700 }}>{analytics.totalAttempts}</div>
+                </div>
+                <div className="callout" style={{ flex: 1, minWidth: 140, margin: 0 }}>
+                  <div className="muted" style={{ fontSize: "0.72rem", textTransform: "uppercase" }}>Pass Rate</div>
+                  <div style={{ fontSize: "1.55rem", fontWeight: 700, color: analytics.passRate >= 66 ? "var(--success)" : "var(--warning)" }}>{analytics.passRate}%</div>
+                </div>
+                <div className="callout" style={{ flex: 1, minWidth: 140, margin: 0 }}>
+                  <div className="muted" style={{ fontSize: "0.72rem", textTransform: "uppercase" }}>Pass Streak</div>
+                  <div style={{ fontSize: "1.55rem", fontWeight: 700 }}>{analytics.currentStreak} <span className="muted" style={{ fontSize: "0.8rem", fontWeight: 400 }}>(best {analytics.bestStreak})</span></div>
+                </div>
+                {analytics.recommendBank && (
+                  <div className="callout callout-warn" style={{ flex: 1.4, minWidth: 200, margin: 0 }}>
+                    <div style={{ fontSize: "0.72rem", textTransform: "uppercase" }}>Recommended Next</div>
+                    <div className="row" style={{ marginTop: "0.2rem" }}>
+                      <strong>{analytics.recommendBank}</strong>
+                      <span className="spacer" />
+                      <button className="btn btn-sm btn-primary" onClick={() => { setSelectedBankId(analytics.recommendBank!); setPickedDomains([]); setScreen("mode"); }}>
+                        Practice →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {analytics.trend.length >= 2 && (() => {
+                const W = 720;
+                const H = 120;
+                const pad = 16;
+                const pts = analytics.trend.map((p, i) => {
+                  const x = pad + (i * (W - pad * 2)) / Math.max(1, analytics.trend.length - 1);
+                  const y = H - pad - (Math.min(100, Math.max(0, p.percent)) * (H - pad * 2)) / 100;
+                  return { x, y, ...p };
+                });
+                const line = pts.map((p) => `${p.x},${p.y}`).join(" ");
+                const y66 = H - pad - (66 * (H - pad * 2)) / 100;
+                return (
+                  <div style={{ marginBottom: "1rem" }}>
+                    <div className="muted" style={{ fontSize: "0.76rem", marginBottom: "0.3rem" }}>Score Trend (dashed line = 66% pass mark)</div>
+                    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: 120, background: "rgba(59,130,246,0.04)", borderRadius: 10, border: "1px solid var(--border)" }}>
+                      <line x1={pad} y1={y66} x2={W - pad} y2={y66} stroke="var(--success)" strokeDasharray="4 4" strokeOpacity="0.6" />
+                      <polyline fill="none" stroke="var(--accent)" strokeWidth="2.5" points={line} />
+                      {pts.map((p) => (
+                        <circle key={p.id} cx={p.x} cy={p.y} r="4.5" fill={p.passed ? "var(--success)" : "var(--danger)"}>
+                          <title>{`${p.certification} (${p.bankId}): ${p.percent}%`}</title>
+                        </circle>
+                      ))}
+                    </svg>
+                  </div>
+                );
+              })()}
+
+              <div className="row" style={{ flexWrap: "wrap", gap: "0.6rem" }}>
+                {analytics.byBank.map((br) => (
+                  <div key={br.bankId} className="callout" style={{ margin: 0, minWidth: 185, flex: "1 1 185px" }}>
+                    <div className="row">
+                      <strong>{br.certification}</strong>
+                      <span className="muted" style={{ fontSize: "0.74rem" }}>{br.bankId}</span>
+                      <span className="spacer" />
+                      <span className={`pill ${br.ready ? "pill-green" : "pill-warn"}`}>{br.ready ? "Ready" : "Building"}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: "0.78rem", marginTop: "0.25rem" }}>
+                      Recent avg: <strong>{br.recentAvg}%</strong> · Best: {br.bestPercent}%
+                      {br.trendDelta !== 0 && (
+                        <span style={{ color: br.trendDelta > 0 ? "var(--success)" : "var(--danger)", marginLeft: "0.4rem" }}>
+                          {br.trendDelta > 0 ? `+${br.trendDelta}%` : `${br.trendDelta}%`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
 
           <div className="score-grid">

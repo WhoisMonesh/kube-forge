@@ -95,12 +95,14 @@ export interface Results {
   earned: number;
   total: number;
   percent: number;
+  pointsPercent?: number;
   passingScore: number;
   passed: boolean;
   durationMs: number;
   elapsedSeconds: number;
   questions: QuestionResult[];
   domains: { domain: string; earned: number; total: number; weightPct: number; questionCount: number }[];
+  levels?: { level: string; earned: number; total: number; questionCount: number }[];
 }
 
 export interface Attempt {
@@ -165,6 +167,37 @@ export interface LabOverview {
   events: { namespace: string; reason: string; object: string; message: string }[];
 }
 
+export interface ProxyStats {
+  available: boolean;
+  allowed: number;
+  blocked: number;
+  recent: { time: string; method: string; host: string; path?: string; allowed: boolean }[];
+}
+
+export interface BankReadiness {
+  bankId: string;
+  certification: string;
+  attempts: number;
+  passedCount: number;
+  bestPercent: number;
+  recentAvg: number;
+  passingScore: number;
+  ready: boolean;
+  trendDelta: number;
+}
+
+export interface Analytics {
+  totalAttempts: number;
+  passRate: number;
+  currentStreak: number;
+  bestStreak: number;
+  trend: { id: string; bankId: string; certification: string; date: string; percent: number; passed: boolean }[];
+  byBank: BankReadiness[];
+  weakestDomain?: string;
+  weakestPct: number;
+  recommendBank?: string;
+}
+
 export interface BankDetail {
   id: string;
   title: string;
@@ -177,6 +210,8 @@ export const api = {
   system: () => req<SystemInfo>("/api/system"),
   labHealth: () => req<LabHealth>("/api/lab/health"),
   labOverview: () => req<LabOverview>("/api/lab/overview"),
+  proxyStats: () => req<ProxyStats>("/api/lab/proxy-stats"),
+  analytics: () => req<Analytics>("/api/analytics"),
   bankDetail: (id: string) => req<BankDetail>(`/api/banks/${id}`),
   seedLab: () => req<{ seeded: { id: string; ok: boolean; output?: string }[] }>("/api/lab/seed", { method: "POST" }),
   resetLab: () => req<{ reset: boolean; seeded: { id: string; ok: boolean }[] }>("/api/lab/reset", { method: "POST" }),

@@ -135,6 +135,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/questions/{id}/check", s.handleCheckOne)
 	s.mux.HandleFunc("POST /api/questions/{id}/reset", s.handleResetOne)
 	s.mux.HandleFunc("GET /api/results", s.handleResults)
+	s.mux.HandleFunc("GET /api/analytics", s.handleAnalytics)
 	s.mux.HandleFunc("GET /api/history", s.handleHistory)
 	s.mux.HandleFunc("GET /api/history/export", s.handleHistoryExport)
 	s.mux.HandleFunc("POST /api/history/import", s.handleHistoryImport)
@@ -154,6 +155,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/lab/reset", s.handleResetLab)
 	s.mux.HandleFunc("GET /api/lab/health", s.handleLabHealth)
 	s.mux.HandleFunc("GET /api/lab/overview", s.handleLabOverview)
+	s.mux.HandleFunc("GET /api/lab/proxy-stats", s.handleProxyStats)
 	s.mux.HandleFunc("POST /api/docs/open", s.handleDocsOpen)
 	s.mux.HandleFunc("/", s.handleStatic)
 }
@@ -1038,6 +1040,54 @@ func (s *Server) handleResults(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleAnalytics(w http.ResponseWriter, _ *http.Request) {
+	s.mu.RLock()
+	passing := make(map[string]int, len(s.banks))
+	for id, b := range s.banks {
+		passing[id] = b.PassingScore
+	}
+	s.mu.RUnlock()
+	writeJSON(w, http.StatusOK, s.history.ComputeAnalytics(passing))
+}
+
+func (s *Server) handleProxyStats(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.ProxyAddr == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"available": false, "allowed": 0, "blocked": 0, "recent": []any{}})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+s.cfg.ProxyAddr+"/__kf/stats", nil)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"available": false, "allowed": 0, "blocked": 0, "recent": []any{}})
+		return
+	}
+	// Bypass any HTTP_PROXY env var since we are querying kf-proxy directly.
+	tr := &http.Transport{Proxy: nil}
+	client := &http.Client{Transport: tr, Timeout: 2 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"available": false, "allowed": 0, "blocked": 0, "recent": []any{}})
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		writeJSON(w, http.StatusOK, map[string]any{"available": false, "allowed": 0, "blocked": 0, "recent": []any{}})
+		return
+	}
+	var st docsproxy.ProxyStats
+	if err := json.NewDecoder(resp.Body).Decode(&st); err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"available": false, "allowed": 0, "blocked": 0, "recent": []any{}})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"available": true,
+		"allowed":   st.Allowed,
+		"blocked":   st.Blocked,
+		"recent":    st.Recent,
+	})
 }
 
 func (s *Server) handleHistory(w http.ResponseWriter, _ *http.Request) {

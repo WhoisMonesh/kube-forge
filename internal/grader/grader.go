@@ -441,6 +441,166 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 		cr.Expect = c.Equals
 		cr.Message = "HTTPRoute missing expected parentRef Gateway"
 
+	case "k8s_netpol_exists":
+		res := c.Resource
+		if !strings.Contains(res, "/") {
+			res = "networkpolicy/" + res
+		}
+		args := append([]string{"get", res}, nsArgs()...)
+		args = append(args, "-o", "json")
+		out, errb, code, err := r.Run(ctx, "kubectl", args...)
+		if err != nil || code != 0 {
+			cr.Message = firstNonEmpty(strings.TrimSpace(errb), "NetworkPolicy not found")
+			return cr
+		}
+		if c.Contains == "" {
+			cr.Passed = true
+			cr.Earned = c.Points
+			cr.Message = "NetworkPolicy exists"
+			return cr
+		}
+		var np struct {
+			Spec struct {
+				PolicyTypes []string `json:"policyTypes"`
+			} `json:"spec"`
+		}
+		if err := json.Unmarshal([]byte(out), &np); err != nil {
+			cr.Message = "invalid NetworkPolicy JSON"
+			return cr
+		}
+		cr.Actual = strings.Join(np.Spec.PolicyTypes, ",")
+		cr.Expect = c.Contains
+		for _, pt := range np.Spec.PolicyTypes {
+			if strings.EqualFold(pt, c.Contains) {
+				cr.Passed = true
+				cr.Earned = c.Points
+				cr.Message = "NetworkPolicy enforces " + c.Contains
+				return cr
+			}
+		}
+		cr.Message = fmt.Sprintf("policyTypes=%q missing %q", cr.Actual, c.Contains)
+
+	case "k8s_container_security":
+		args := append([]string{"get", c.Resource}, nsArgs()...)
+		args = append(args, "-o", "json")
+		out, errb, code, err := r.Run(ctx, "kubectl", args...)
+		if err != nil || code != 0 {
+			cr.Message = firstNonEmpty(strings.TrimSpace(errb), "workload not found")
+			return cr
+		}
+		var obj struct {
+			Spec struct {
+				SecurityContext struct {
+					RunAsNonRoot *bool `json:"runAsNonRoot"`
+				} `json:"securityContext"`
+				Containers []struct {
+					SecurityContext struct {
+						RunAsNonRoot             *bool `json:"runAsNonRoot"`
+						ReadOnlyRootFilesystem   *bool `json:"readOnlyRootFilesystem"`
+						AllowPrivilegeEscalation *bool `json:"allowPrivilegeEscalation"`
+					} `json:"securityContext"`
+				} `json:"containers"`
+				Template struct {
+					Spec struct {
+						SecurityContext struct {
+							RunAsNonRoot *bool `json:"runAsNonRoot"`
+						} `json:"securityContext"`
+						Containers []struct {
+							SecurityContext struct {
+								RunAsNonRoot             *bool `json:"runAsNonRoot"`
+								ReadOnlyRootFilesystem   *bool `json:"readOnlyRootFilesystem"`
+								AllowPrivilegeEscalation *bool `json:"allowPrivilegeEscalation"`
+							} `json:"securityContext"`
+						} `json:"containers"`
+					} `json:"spec"`
+				} `json:"template"`
+			} `json:"spec"`
+		}
+		if err := json.Unmarshal([]byte(out), &obj); err != nil {
+			cr.Message = "invalid workload JSON"
+			return cr
+		}
+		podNonRoot := obj.Spec.SecurityContext.RunAsNonRoot
+		containers := obj.Spec.Containers
+		if len(containers) == 0 && len(obj.Spec.Template.Spec.Containers) > 0 {
+			podNonRoot = obj.Spec.Template.Spec.SecurityContext.RunAsNonRoot
+			containers = obj.Spec.Template.Spec.Containers
+		}
+		if len(containers) == 0 {
+			cr.Message = "no containers found"
+			return cr
+		}
+		sc := containers[0].SecurityContext
+		want := c.Contains
+		cr.Expect = want
+		switch want {
+		case "runAsNonRoot":
+			ok := (sc.RunAsNonRoot != nil && *sc.RunAsNonRoot) || (podNonRoot != nil && *podNonRoot)
+			cr.Actual = fmt.Sprintf("%v", ok)
+			if ok {
+				cr.Passed = true
+				cr.Earned = c.Points
+				cr.Message = "runAsNonRoot enforced"
+			} else {
+				cr.Message = "runAsNonRoot is not true"
+			}
+		case "readOnlyRootFilesystem":
+			ok := sc.ReadOnlyRootFilesystem != nil && *sc.ReadOnlyRootFilesystem
+			cr.Actual = fmt.Sprintf("%v", ok)
+			if ok {
+				cr.Passed = true
+				cr.Earned = c.Points
+				cr.Message = "readOnlyRootFilesystem enforced"
+			} else {
+				cr.Message = "readOnlyRootFilesystem is not true"
+			}
+		case "noPrivilegeEscalation":
+			ok := sc.AllowPrivilegeEscalation != nil && !*sc.AllowPrivilegeEscalation
+			cr.Actual = fmt.Sprintf("%v", ok)
+			if ok {
+				cr.Passed = true
+				cr.Earned = c.Points
+				cr.Message = "allowPrivilegeEscalation=false enforced"
+			} else {
+				cr.Message = "allowPrivilegeEscalation is not false"
+			}
+		default:
+			cr.Message = fmt.Sprintf("unknown security field %q", want)
+		}
+
+	case "k8s_service_endpoints":
+		args := append([]string{"get", "endpoints", c.Resource}, nsArgs()...)
+		args = append(args, "-o", "json")
+		out, errb, code, err := r.Run(ctx, "kubectl", args...)
+		if err != nil || code != 0 {
+			cr.Message = firstNonEmpty(strings.TrimSpace(errb), "endpoints not found")
+			return cr
+		}
+		var ep struct {
+			Subsets []struct {
+				Addresses []struct {
+					IP string `json:"ip"`
+				} `json:"addresses"`
+			} `json:"subsets"`
+		}
+		if err := json.Unmarshal([]byte(out), &ep); err != nil {
+			cr.Message = "invalid endpoints JSON"
+			return cr
+		}
+		count := 0
+		for _, ss := range ep.Subsets {
+			count += len(ss.Addresses)
+		}
+		cr.Actual = fmt.Sprintf("%d", count)
+		cr.Expect = firstNonEmpty(c.Equals, ">=1")
+		if count > 0 && (c.Equals == "" || fmt.Sprintf("%d", count) == c.Equals) {
+			cr.Passed = true
+			cr.Earned = c.Points
+			cr.Message = fmt.Sprintf("%d ready endpoint(s)", count)
+		} else {
+			cr.Message = fmt.Sprintf("found %d ready endpoint(s)", count)
+		}
+
 	case "file_contains":
 		raw, err := os.ReadFile(c.Path)
 		if err != nil {
