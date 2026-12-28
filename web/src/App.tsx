@@ -847,7 +847,9 @@ export function App() {
                   )}
                   <span style={{ fontSize: "0.72rem", color: appInfo?.clusterReady ? "#63d68a" : "#e8c46a" }}>
                     {isWasmMode()
-                      ? "● WASM live"
+                      ? appInfo?.profile === "tabernetes-wasm"
+                        ? "● Tabernetes live"
+                        : "● WASM ready"
                       : appInfo?.clusterReady
                       ? "● k3s live"
                       : "○ local mode"}
@@ -861,7 +863,17 @@ export function App() {
               )}
               {isWasmMode() && (
                 <div style={{ flex: 1, display: rightTab === "tabernetes" ? "flex" : "none", flexDirection: "column", minHeight: 0 }}>
-                  <TabernetesPane />
+                  <TabernetesPane
+                    onReady={() => {
+                      // Auto-seed the active hands-on question into real Tabernetes kube-apiserver once booted
+                      const curQ = session.questions?.[activeQ];
+                      if (curQ && session.examType === "hands-on") {
+                        api.focus(curQ.id).catch(() => {});
+                        setSeedMsg(`Tabernetes ready — seeded ${curQ.id} into real kube-apiserver`);
+                      }
+                      api.info().then(setAppInfo).catch(() => {});
+                    }}
+                  />
                 </div>
               )}
               {rightTab === "terminal" && <TerminalPane />}

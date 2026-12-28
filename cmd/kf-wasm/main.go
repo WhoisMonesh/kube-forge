@@ -773,13 +773,144 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		}
 		return map[string]any{"attempts": e.history}, nil
 	case p == "/api/analytics":
+		total := len(e.history)
+		if total == 0 {
+			return map[string]any{
+				"totalAttempts": 0, "passRate": 0, "currentStreak": 0, "bestStreak": 0,
+				"trend": []any{}, "byBank": []any{},
+			}, nil
+		}
+		passedCount := 0
+		curStreak, bestStreak := 0, 0
+		streakBroken := false
+		trend := make([]map[string]any, 0, total)
+		byBankAgg := map[string]struct {
+			cert, id            string
+			attempts, passed    int
+			best, sum, passMark int
+		}{}
+		domAgg := map[string]struct{ e, t int }{}
+		for i, a := range e.history {
+			if a.Passed {
+				passedCount++
+				if !streakBroken {
+					curStreak++
+				}
+			} else {
+				streakBroken = true
+			}
+			ba := byBankAgg[a.BankID]
+			ba.id = a.BankID
+			ba.cert = a.Certification
+			ba.attempts++
+			if a.Passed {
+				ba.passed++
+			}
+			if a.Percent > ba.best {
+				ba.best = a.Percent
+			}
+			ba.sum += a.Percent
+			ba.passMark = a.PassingScore
+			byBankAgg[a.BankID] = ba
+			for _, d := range a.Domains {
+				da := domAgg[d.Domain]
+				da.e += d.Earned
+				da.t += d.Total
+				domAgg[d.Domain] = da
+			}
+			if i < 20 {
+				trend = append(trend, map[string]any{
+					"id": a.ID, "bankId": a.BankID, "certification": a.Certification,
+					"date": a.Date, "percent": a.Percent, "passed": a.Passed,
+				})
+			}
+		}
+		run := 0
+		for i := len(e.history) - 1; i >= 0; i-- {
+			if e.history[i].Passed {
+				run++
+				if run > bestStreak {
+					bestStreak = run
+				}
+			} else {
+				run = 0
+			}
+		}
+		byBank := make([]map[string]any, 0, len(byBankAgg))
+		recBank := ""
+		for _, ba := range byBankAgg {
+			avg := ba.sum / ba.attempts
+			ready := ba.best >= ba.passMark && ba.passed > 0
+			if !ready && recBank == "" {
+				recBank = ba.id
+			}
+			byBank = append(byBank, map[string]any{
+				"bankId": ba.id, "certification": ba.cert, "attempts": ba.attempts,
+				"passedCount": ba.passed, "bestPercent": ba.best, "recentAvg": avg,
+				"passingScore": ba.passMark, "ready": ready, "trendDelta": 0,
+			})
+		}
+		weakDom, weakPct := "", 101
+		for d, da := range domAgg {
+			if da.t == 0 {
+				continue
+			}
+			pct := (da.e * 100) / da.t
+			if pct < weakPct {
+				weakPct = pct
+				weakDom = d
+			}
+		}
+		if weakPct > 100 {
+			weakPct = 0
+		}
 		return map[string]any{
-			"totalAttempts": len(e.history),
-			"passRate":      0,
-			"currentStreak": 0,
-			"bestStreak":    0,
-			"trend":         []any{},
-			"byBank":        []any{},
+			"totalAttempts": total,
+			"passRate":      (passedCount * 100) / total,
+			"currentStreak": curStreak,
+			"bestStreak":    bestStreak,
+			"trend":         trend,
+			"byBank":        byBank,
+			"weakestDomain": weakDom,
+			"weakestPct":    weakPct,
+			"recommendBank": recBank,
+		}, nil
+	case strings.HasPrefix(p, "/api/internal/question-assets/"):
+		qid := strings.TrimPrefix(p, "/api/internal/question-assets/")
+		bb := e.banks[e.bankID]
+		if bb == nil {
+			return nil, fmt.Errorf("no active session")
+		}
+		q, ok := bb.Exam.FindQuestion(qid)
+		if !ok {
+			return nil, fmt.Errorf("question %q not found", qid)
+		}
+		asset := bb.Assets[qid]
+		params := e.params[qid]
+		setup, _ := bank.RenderText(asset.Setup, params)
+		checks := make([]bank.CheckSpec, 0, len(asset.Checks))
+		for _, c := range asset.Checks {
+			cc := c
+			cc.Namespace, _ = bank.RenderText(cc.Namespace, params)
+			cc.Resource, _ = bank.RenderText(cc.Resource, params)
+			cc.JSONPath, _ = bank.RenderText(cc.JSONPath, params)
+			cc.Equals, _ = bank.RenderText(cc.Equals, params)
+			cc.Contains, _ = bank.RenderText(cc.Contains, params)
+			cc.Path, _ = bank.RenderText(cc.Path, params)
+			cc.As, _ = bank.RenderText(cc.As, params)
+			cc.Params = nil
+			checks = append(checks, cc)
+		}
+		return map[string]any{
+			"bankId":   bb.Exam.ID,
+			"examType": bb.Exam.ExamType,
+			"id":       q.ID,
+			"title":    q.Title,
+			"domain":   q.Domain,
+			"weight":   q.Weight,
+			"setup":    setup,
+			"checks":   checks,
+			"params":   params,
 		}, nil
 	case p == "/api/questions/check-all":
 		return e.gradeAll(), nil

@@ -1,4 +1,17 @@
+import type { Attempt, Results, SessionSnapshot } from "./api";
+import {
+  clearSeededCache,
+  getActiveCluster,
+  getTabernetesNodes,
+  getTabernetesOverview,
+  gradeQuestionOnTabernetes,
+  runSetupInTabernetes,
+  type RenderedAssets,
+} from "./tabernetesClient";
+
 declare const __BUILD_ID__: string;
+
+const HISTORY_KEY = "kf.wasm.history";
 
 interface KfWasmRuntime {
   init: (bundleJson: string) => string;
@@ -26,6 +39,7 @@ export function isWasmMode(): boolean {
 }
 
 let bootPromise: Promise<KfWasmRuntime> | null = null;
+let lastResults: Results | null = null;
 
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -36,6 +50,25 @@ function loadScript(src: string): Promise<void> {
     s.onerror = () => reject(new Error(`failed to load ${src}`));
     document.head.appendChild(s);
   });
+}
+
+function loadLocalHistory(): Attempt[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Attempt[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalHistory(attempts: Attempt[]) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(attempts.slice(0, 200)));
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export function ensureWasm(): Promise<KfWasmRuntime> {
@@ -61,7 +94,6 @@ export function ensureWasm(): Promise<KfWasmRuntime> {
     const { instance } = await WebAssembly.instantiate(wasmBytes, go.importObject);
     void go.run(instance);
 
-    // Wait one microtask tick for main() to register window.kfWasm
     for (let i = 0; i < 40 && !window.kfWasm; i++) {
       await new Promise((r) => setTimeout(r, 15));
     }
@@ -70,19 +102,242 @@ export function ensureWasm(): Promise<KfWasmRuntime> {
     }
     const initRes = JSON.parse(window.kfWasm.init(bundleText)) as { error?: string };
     if (initRes.error) throw new Error(initRes.error);
+
+    // Hydrate persisted browser history into the WASM engine
+    const saved = loadLocalHistory();
+    if (saved.length > 0) {
+      window.kfWasm.call("POST", "/api/history/import", JSON.stringify(saved));
+    }
     return window.kfWasm;
   })();
   return bootPromise;
 }
 
-export async function wasmCall<T>(method: string, url: string, body?: string): Promise<T> {
-  const w = await ensureWasm();
+function rawWasmCall<T>(w: KfWasmRuntime, method: string, url: string, body?: string): T {
   const raw = w.call(method, url, body ?? "");
   const parsed = JSON.parse(raw) as T & { error?: string };
   if (parsed && typeof parsed === "object" && "error" in parsed && parsed.error) {
     throw new Error(parsed.error);
   }
   return parsed;
+}
+
+async function gradeAllOnTabernetes(w: KfWasmRuntime): Promise<Results> {
+  const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+  const baseRes = rawWasmCall<Results>(w, "POST", "/api/questions/check-all");
+  const cluster = getActiveCluster();
+  if (!cluster || snap.examType !== "hands-on" || !snap.questions?.length) {
+    return baseRes;
+  }
+  const t0 = performance.now();
+  const questions = [];
+  let earned = 0;
+  let total = 0;
+  for (const qm of snap.questions) {
+    const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
+    const qr = await gradeQuestionOnTabernetes(cluster, assets);
+    questions.push(qr);
+    earned += qr.earned;
+    total += qr.total;
+  }
+  const domMap = new Map<string, { domain: string; earned: number; total: number; weightPct: number; questionCount: number }>();
+  for (const d of baseRes.domains || []) {
+    domMap.set(d.domain, { ...d, earned: 0, total: 0, questionCount: 0 });
+  }
+  for (const qr of questions) {
+    const cur = domMap.get(qr.domain) || { domain: qr.domain, earned: 0, total: 0, weightPct: 1, questionCount: 0 };
+    cur.earned += qr.earned;
+    cur.total += qr.total;
+    cur.questionCount++;
+    domMap.set(qr.domain, cur);
+  }
+  let wSum = 0;
+  let wScore = 0;
+  const domains = [...domMap.values()].sort((a, b) => a.domain.localeCompare(b.domain));
+  for (const d of domains) {
+    if (d.total > 0) {
+      const wt = d.weightPct > 0 ? d.weightPct : 1;
+      wSum += wt;
+      wScore += wt * (d.earned / d.total);
+    }
+  }
+  const percent = wSum > 0 ? Math.round((wScore * 100) / wSum) : 0;
+  const pointsPercent = total > 0 ? Math.round((earned * 100) / total) : 0;
+  const res: Results = {
+    ...baseRes,
+    earned,
+    total,
+    percent,
+    pointsPercent,
+    passed: percent >= baseRes.passingScore,
+    durationMs: Math.round(performance.now() - t0),
+    questions,
+    domains,
+  };
+  lastResults = res;
+  return res;
+}
+
+export async function wasmCall<T>(method: string, url: string, body?: string): Promise<T> {
+  const w = await ensureWasm();
+  const path = url.split("?")[0];
+  const cluster = getActiveCluster();
+
+  // Route live cluster metadata straight from Tabernetes when booted
+  if (path === "/api/info") {
+    const base = rawWasmCall<Record<string, unknown>>(w, method, url, body);
+    return {
+      ...base,
+      version: cluster ? "v0.5.0-nightly (Tabernetes)" : "v0.5.0-nightly (WASM)",
+      profile: cluster ? "tabernetes-wasm" : "wasm-browser",
+      clusterReady: true,
+    } as T;
+  }
+
+  if (path === "/api/lab/health") {
+    return {
+      clusterReady: true,
+      gatewayCRDs: cluster ? 0 : 1,
+      desktopReady: false,
+      openerReady: false,
+    } as T;
+  }
+
+  if (path === "/api/lab/overview" && cluster) {
+    return (await getTabernetesOverview(cluster)) as T;
+  }
+
+  if (path === "/api/lab/nodes" && cluster) {
+    return (await getTabernetesNodes(cluster)) as T;
+  }
+
+  if (path === "/api/session/start") {
+    clearSeededCache();
+    lastResults = null;
+    const snap = rawWasmCall<SessionSnapshot>(w, method, url, body);
+    if (cluster && snap.examType === "hands-on" && snap.questions?.[0]) {
+      const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${snap.questions[0].id}`);
+      await runSetupInTabernetes(cluster, assets.id, assets.setup, true);
+    }
+    return snap as T;
+  }
+
+  if (path === "/api/session/focus") {
+    const res = rawWasmCall<T>(w, method, url, body);
+    if (cluster && body) {
+      const req = JSON.parse(body) as { question?: string };
+      if (req.question) {
+        const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+        if (snap.examType === "hands-on") {
+          const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${req.question}`);
+          await runSetupInTabernetes(cluster, assets.id, assets.setup, false);
+        }
+      }
+    }
+    return res;
+  }
+
+  if (path === "/api/lab/seed") {
+    const simRes = rawWasmCall<{ seeded: { id: string; ok: boolean; output?: string }[] }>(w, method, url, body);
+    if (cluster) {
+      const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+      if (snap.examType === "hands-on" && snap.questions) {
+        const seeded: { id: string; ok: boolean; output?: string }[] = [];
+        for (const qm of snap.questions) {
+          const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
+          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true);
+          seeded.push({ id: qm.id, ok: r.ok, output: r.output });
+        }
+        return { seeded } as T;
+      }
+    }
+    return simRes as T;
+  }
+
+  if (path === "/api/lab/reset") {
+    clearSeededCache();
+    const simRes = rawWasmCall<{ reset: boolean; seeded: { id: string; ok: boolean }[] }>(w, method, url, body);
+    if (cluster) {
+      await cluster.reset();
+    }
+    return simRes as T;
+  }
+
+  const resetMatch = path.match(/^\/api\/questions\/([^/]+)\/reset$/);
+  if (resetMatch) {
+    const qid = resetMatch[1];
+    const simRes = rawWasmCall<{ id: string; seeded: { id: string; ok: boolean; output?: string }[] }>(w, method, url, body);
+    if (cluster) {
+      const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
+      const r = await runSetupInTabernetes(cluster, qid, assets.setup, true);
+      return { id: qid, seeded: [{ id: qid, ok: r.ok, output: r.output }] } as T;
+    }
+    return simRes as T;
+  }
+
+  const checkMatch = path.match(/^\/api\/questions\/([^/]+)\/check$/);
+  if (checkMatch && cluster) {
+    const qid = checkMatch[1];
+    const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+    if (snap.examType === "hands-on") {
+      const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
+      return (await gradeQuestionOnTabernetes(cluster, assets)) as T;
+    }
+  }
+
+  if (path === "/api/questions/check-all") {
+    return (await gradeAllOnTabernetes(w)) as T;
+  }
+
+  if (path === "/api/session/end") {
+    const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+    if (cluster && snap.examType === "hands-on") {
+      const graded = await gradeAllOnTabernetes(w);
+      // Mark session ended in WASM engine and persist attempt to localStorage
+      rawWasmCall(w, "POST", "/api/session/end");
+      const attempt: Attempt = {
+        id: `wasm-${Date.now()}`,
+        bankId: graded.bankId,
+        certification: graded.certification,
+        mode: graded.mode,
+        seed: graded.seed,
+        date: new Date().toISOString(),
+        elapsedSeconds: graded.elapsedSeconds,
+        percent: graded.percent,
+        passingScore: graded.passingScore,
+        passed: graded.passed,
+        domains: graded.domains.map((d) => ({ domain: d.domain, earned: d.earned, total: d.total })),
+      };
+      const existing = loadLocalHistory();
+      saveLocalHistory([attempt, ...existing]);
+      rawWasmCall(w, "POST", "/api/history/import", JSON.stringify([attempt]));
+      lastResults = graded;
+      return graded as T;
+    }
+    const res = rawWasmCall<Results>(w, method, url, body);
+    const hist = rawWasmCall<{ attempts: Attempt[] }>(w, "GET", "/api/history");
+    saveLocalHistory(hist.attempts || []);
+    lastResults = res;
+    return res as T;
+  }
+
+  if (path === "/api/results" && lastResults) {
+    return lastResults as T;
+  }
+
+  if (path === "/api/history" && method === "DELETE") {
+    saveLocalHistory([]);
+    return rawWasmCall<T>(w, method, url, body);
+  }
+
+  if (path === "/api/history/import") {
+    const res = rawWasmCall<T>(w, method, url, body);
+    const hist = rawWasmCall<{ attempts: Attempt[] }>(w, "GET", "/api/history");
+    saveLocalHistory(hist.attempts || []);
+    return res;
+  }
+
+  return rawWasmCall<T>(w, method, url, body);
 }
 
 export async function wasmExec(cmd: string): Promise<{ stdout: string; stderr: string; code: number; cwd: string }> {
