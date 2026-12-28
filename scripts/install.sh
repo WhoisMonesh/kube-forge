@@ -203,6 +203,28 @@ ART
     ok "Docker reachable: $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'ok')"
   elif [ "$HAS_APPLE" -eq 1 ] && [ -z "$RUNTIME" ]; then
     ok "Apple container detected: $(container --version 2>/dev/null || echo 'ok')"
+    if [ -r /dev/tty ]; then
+      printf "  Keep Apple container? [Y] or switch to OrbStack/Docker [s]: "
+      read -r sw </dev/tty || sw="y"
+      case "${sw:-y}" in
+        s|S|switch|SWITCH)
+          echo ""
+          printf "  %bChoose a container runtime to install:%b\n" "${BOLD}" "${RESET}"
+          printf "    1) OrbStack         %b(Recommended — fastest & leanest on %s GB Mac)%b\n" "${GREEN}" "$RAM_GB" "${RESET}"
+          printf "    2) Docker Desktop   (Standard Docker UI)\n"
+          printf "    3) Apple container  (Keep current macOS 26+ native CLI)\n"
+          printf "    4) Skip for now     (CLI + MCQ/local Go mode only)\n"
+          printf "  Select [1-4] (default 1): "
+          read -r pick </dev/tty || pick="3"
+          case "${pick:-1}" in
+            1) install_runtime_choice "$OS" "$ARCH" "orbstack" ;;
+            2) install_runtime_choice "$OS" "$ARCH" "docker" ;;
+            4) install_runtime_choice "$OS" "$ARCH" "skip" ;;
+            *) ok "Keeping Apple container" ;;
+          esac
+          ;;
+      esac
+    fi
   elif [ -n "$RUNTIME" ]; then
     install_runtime_choice "$OS" "$ARCH" "$RUNTIME"
   elif [ "$HAS_DOCKER" -eq 1 ]; then
