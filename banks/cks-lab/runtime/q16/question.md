@@ -1,3 +1,3 @@
-# Zero-Trust Deny-All Policy
+# DNS-Only Egress Policy
 
-In namespace **`{{.namespace}}`**, create NetworkPolicy **`zero-trust-deny`** blocking both **`Ingress`** and **`Egress`**.
+In namespace **`{{.namespace}}`**, create NetworkPolicy **`dns-only-egress`** permitting outbound **`Egress`** only to UDP/TCP port **`53`**.

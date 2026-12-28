@@ -1,3 +1,3 @@
-# Enable Restricted PSA Warning
+# Restrict Secrets Count
 
-Label namespace **`{{.namespace}}`** with **`pod-security.kubernetes.io/warn=restricted`**.
+In namespace **`{{.namespace}}`**, create ResourceQuota **`secrets-cap`** capping **`secrets`** at **`5`** to limit credential sprawl.

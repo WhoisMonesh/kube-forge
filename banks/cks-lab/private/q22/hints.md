@@ -1,1 +1,1 @@
-Set `spec.automountServiceAccountToken: false`.
+Redirect `kubectl get clusterrolebindings -o wide` into the file.

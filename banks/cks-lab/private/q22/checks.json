@@ -1,12 +1,10 @@
 [
   {
-    "id": "am",
-    "desc": "Pod token automount disabled",
-    "kind": "k8s_jsonpath",
+    "id": "f",
+    "desc": "Contains cluster-admin",
+    "kind": "file_contains",
     "points": 6,
-    "namespace": "{{.namespace}}",
-    "resource": "pod/{{.pod}}",
-    "jsonpath": "{.spec.automountServiceAccountToken}",
-    "equals": "false"
+    "path": "/opt/course/kf-rbac-{{.tag}}.txt",
+    "contains": "cluster-admin"
   }
 ]

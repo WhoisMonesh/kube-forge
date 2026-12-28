@@ -1,3 +1,3 @@
-# Default-Deny Ingress Policy
+# Allow Metrics Scrape from Monitoring
 
-In namespace **`{{.namespace}}`**, create NetworkPolicy **`deny-ingress`** blocking all inbound traffic to all pods.
+In namespace **`{{.namespace}}`**, create NetworkPolicy **`allow-metrics-scrape`** allowing `Ingress` on TCP port **`9090`** only from namespaces labeled **`purpose=monitoring`**.

@@ -1,20 +1,21 @@
 [
   {
-    "id": "i",
-    "desc": "Blocks Ingress",
+    "id": "eg",
+    "desc": "Enforces Egress",
     "kind": "k8s_netpol_exists",
     "points": 4,
     "namespace": "{{.namespace}}",
-    "resource": "zero-trust-deny",
-    "contains": "Ingress"
+    "resource": "dns-only-egress",
+    "contains": "Egress"
   },
   {
-    "id": "e",
-    "desc": "Blocks Egress",
-    "kind": "k8s_netpol_exists",
+    "id": "p",
+    "desc": "Port 53 configured",
+    "kind": "k8s_jsonpath",
     "points": 4,
     "namespace": "{{.namespace}}",
-    "resource": "zero-trust-deny",
-    "contains": "Egress"
+    "resource": "networkpolicy/dns-only-egress",
+    "jsonpath": "{.spec.egress[0].ports[0].port}",
+    "equals": "53"
   }
 ]

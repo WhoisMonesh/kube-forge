@@ -1,1 +1,1 @@
-Set `spec.securityContext.seccompProfile.type: RuntimeDefault`.
+Use `SCMP_ACT_ERRNO` as `defaultAction`.

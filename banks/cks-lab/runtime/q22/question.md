@@ -1,3 +1,3 @@
-# Disable Pod Token Automount
+# Export ClusterRoleBinding Audit
 
-In **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) with **`automountServiceAccountToken: false`**.
+Save all `ClusterRoleBindings` (`kubectl get clusterrolebindings -o wide`) to **`/opt/course/kf-rbac-{{.tag}}.txt`** for privilege review.

@@ -1,12 +1,20 @@
 [
   {
-    "id": "sz",
-    "desc": "PVC size matches",
+    "id": "rp",
+    "desc": "Reclaim policy is Retain",
     "kind": "k8s_jsonpath",
-    "points": 6,
-    "namespace": "{{.namespace}}",
-    "resource": "pvc/{{.pvc}}",
-    "jsonpath": "{.spec.resources.requests.storage}",
+    "points": 3,
+    "resource": "pv/{{.pv}}",
+    "jsonpath": "{.spec.persistentVolumeReclaimPolicy}",
+    "equals": "Retain"
+  },
+  {
+    "id": "cap",
+    "desc": "Capacity matches",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "resource": "pv/{{.pv}}",
+    "jsonpath": "{.spec.capacity.storage}",
     "equals": "{{.size}}"
   }
 ]

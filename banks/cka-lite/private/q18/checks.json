@@ -1,12 +1,12 @@
 [
   {
-    "id": "img",
-    "desc": "Image updated to busybox:1.37",
+    "id": "st",
+    "desc": "Strategy is RollingUpdate",
     "kind": "k8s_jsonpath",
     "points": 6,
     "namespace": "{{.namespace}}",
-    "resource": "pod/{{.pod}}",
-    "jsonpath": "{.spec.containers[0].image}",
-    "equals": "busybox:1.37"
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.strategy.type}",
+    "equals": "RollingUpdate"
   }
 ]

@@ -8,6 +8,9 @@ spec:
     - name: app
       image: busybox:1.37
       command: ["sleep", "3600"]
-      securityContext: { capabilities: { drop: ["ALL"] } }
+      securityContext:
+        capabilities:
+          drop: ["ALL"]
+          add: ["NET_BIND_SERVICE"]
 EOF
 ```

@@ -1,1 +1,1 @@
-Include `proc.name in (bash, sh)` and `priority: WARNING`.
+Match `fd.rport = 3333` with `priority: WARNING`.

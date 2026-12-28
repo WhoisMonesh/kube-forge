@@ -1,3 +1,3 @@
-# Default-Deny Ingress NetworkPolicy
+# Allow-Only-Frontend Ingress Policy
 
-In namespace **`{{.namespace}}`**, create NetworkPolicy **`default-deny-ingress`** selecting all pods and enforcing **`Ingress`** denial.
+In namespace **`{{.namespace}}`**, create NetworkPolicy **`allow-from-frontend`** restricting pods labeled `role=backend` to accept `Ingress` only from pods labeled `role=frontend` on TCP port `8080`.

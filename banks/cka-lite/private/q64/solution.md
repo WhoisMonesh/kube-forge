@@ -1,11 +1,12 @@
 ```bash
 cat <<'EOF' | kubectl apply -f -
 apiVersion: v1
-kind: PersistentVolumeClaim
-metadata: { name: {{.pvc}}, namespace: {{.namespace}} }
+kind: PersistentVolume
+metadata: { name: {{.pv}} }
 spec:
-  storageClassName: local-path
+  capacity: { storage: {{.size}} }
   accessModes: ["ReadWriteOnce"]
-  resources: { requests: { storage: {{.size}} } }
+  persistentVolumeReclaimPolicy: Retain
+  hostPath: { path: /var/tmp/{{.pv}} }
 EOF
 ```

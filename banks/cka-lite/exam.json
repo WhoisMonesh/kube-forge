@@ -598,28 +598,28 @@
     },
     {
       "id": "q18",
-      "title": "Fix Pod Stuck in ImagePullBackOff",
+      "title": "Fix Deployment RollingUpdate Surge Mismatch",
       "domain": "Troubleshooting",
-      "difficulty": "quick",
+      "difficulty": "core",
       "weight": 6,
       "targetSeconds": 240,
       "params": {
         "namespace": {
           "type": "choice",
           "choices": [
-            "ts-img-a",
-            "ts-img-b"
+            "ts-surg-a",
+            "ts-surg-b"
           ]
         },
-        "pod": {
+        "dep": {
           "type": "slug",
-          "prefix": "img-fix"
+          "prefix": "surge-dep"
         }
       },
       "docs": [
         {
-          "label": "Debug Pods & Services",
-          "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+          "label": "Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
         }
       ]
     },
@@ -893,7 +893,7 @@
     },
     {
       "id": "q29",
-      "title": "Create ClusterRole to List Nodes",
+      "title": "ClusterRole for PersistentVolume & StorageClass Inspection",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "core",
       "weight": 8,
@@ -901,13 +901,13 @@
       "params": {
         "sa": {
           "type": "slug",
-          "prefix": "node-auditor"
+          "prefix": "pv-auditor"
         },
         "namespace": {
           "type": "choice",
           "choices": [
-            "ca-node-a",
-            "ca-node-b"
+            "ca-pv-a",
+            "ca-pv-b"
           ]
         }
       },
@@ -974,7 +974,7 @@
     },
     {
       "id": "q32",
-      "title": "Create Namespace ResourceQuota",
+      "title": "Cap Services & Secrets via Object Count Quota",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "core",
       "weight": 7,
@@ -983,14 +983,14 @@
         "namespace": {
           "type": "choice",
           "choices": [
-            "ca-rq-a",
-            "ca-rq-b"
+            "ca-objq-a",
+            "ca-objq-b"
           ]
         },
-        "maxPods": {
+        "maxSvc": {
           "type": "int",
-          "min": 5,
-          "max": 12
+          "min": 3,
+          "max": 8
         }
       },
       "docs": [
@@ -1116,7 +1116,7 @@
     },
     {
       "id": "q37",
-      "title": "Create Namespaced CustomResourceDefinition",
+      "title": "Register BackupSchedule Custom Resource Definition",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "deep",
       "weight": 9,
@@ -1125,8 +1125,8 @@
         "group": {
           "type": "choice",
           "choices": [
-            "forge.io",
-            "apps.forge.io"
+            "ops.forge.io",
+            "backup.forge.io"
           ]
         }
       },
@@ -1186,22 +1186,22 @@
     },
     {
       "id": "q40",
-      "title": "Create High-Priority PriorityClass",
+      "title": "Assign Pod to system-cluster-critical Priority",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
       "weight": 6,
       "targetSeconds": 210,
       "params": {
-        "pc": {
-          "type": "slug",
-          "prefix": "high-prio"
-        },
-        "val": {
+        "namespace": {
           "type": "choice",
           "choices": [
-            "100000",
-            "500000"
+            "ca-crit-a",
+            "ca-crit-b"
           ]
+        },
+        "pod": {
+          "type": "slug",
+          "prefix": "crit-pod"
         }
       },
       "docs": [
@@ -1363,7 +1363,7 @@
     },
     {
       "id": "q46",
-      "title": "Default-Deny Ingress NetworkPolicy",
+      "title": "Allow-Only-Frontend Ingress NetworkPolicy",
       "domain": "Services and Networking",
       "difficulty": "core",
       "weight": 7,
@@ -1372,8 +1372,8 @@
         "namespace": {
           "type": "choice",
           "choices": [
-            "sn-dci-a",
-            "sn-dci-b"
+            "sn-fe-a",
+            "sn-fe-b"
           ]
         }
       },
@@ -1768,7 +1768,7 @@
     },
     {
       "id": "q61",
-      "title": "Autoscale API Deployment (2..6 Replicas)",
+      "title": "Pod TopologySpreadConstraints Across Nodes",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
       "weight": 7,
@@ -1777,19 +1777,19 @@
         "namespace": {
           "type": "choice",
           "choices": [
-            "ws-hpa-a",
-            "ws-hpa-b"
+            "ws-tsc-a",
+            "ws-tsc-b"
           ]
         },
         "dep": {
           "type": "slug",
-          "prefix": "api-scale"
+          "prefix": "spread-app"
         }
       },
       "docs": [
         {
-          "label": "HorizontalPodAutoscaler",
-          "url": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
+          "label": "Topology Spread Constraints",
+          "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
         }
       ]
     },
@@ -1857,22 +1857,15 @@
     },
     {
       "id": "q64",
-      "title": "Create ReadWriteOnce PersistentVolumeClaim",
+      "title": "Static HostPath PersistentVolume with Retain Policy",
       "domain": "Storage",
-      "difficulty": "quick",
+      "difficulty": "core",
       "weight": 6,
-      "targetSeconds": 210,
+      "targetSeconds": 240,
       "params": {
-        "namespace": {
-          "type": "choice",
-          "choices": [
-            "st-pvc-a",
-            "st-pvc-b"
-          ]
-        },
-        "pvc": {
+        "pv": {
           "type": "slug",
-          "prefix": "data-pvc"
+          "prefix": "pv-static"
         },
         "size": {
           "type": "choice",

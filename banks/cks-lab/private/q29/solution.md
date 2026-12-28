@@ -1,12 +1,9 @@
 ```bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata: { name: {{.pod}}, namespace: {{.namespace}} }
-spec:
-  securityContext:
-    seccompProfile: { type: RuntimeDefault }
-  containers:
-    - { name: app, image: busybox:1.37, command: ["sleep", "3600"] }
+cat <<'EOF' > /opt/course/kf-seccomp-{{.tag}}.json
+{
+  "defaultAction": "SCMP_ACT_ERRNO",
+  "architectures": ["SCMP_ARCH_ARM64", "SCMP_ARCH_X86_64"],
+  "syscalls": [{ "names": ["exit", "exit_group", "read", "write"], "action": "SCMP_ACT_ALLOW" }]
+}
 EOF
 ```

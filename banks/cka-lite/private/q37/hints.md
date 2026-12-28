@@ -1,1 +1,1 @@
-Define `spec.versions[0].schema.openAPIV3Schema` with `{ type: object }`.
+Define `kind: BackupSchedule` under `spec.names` with `served: true` and `storage: true`.

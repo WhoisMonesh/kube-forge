@@ -1,1 +1,1 @@
-Reference the image with `@sha256:<digest>`.
+Include `verifySignature: true` in `/opt/course/kf-cosign-{{.tag}}.yaml`.

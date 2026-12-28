@@ -1,11 +1,21 @@
 [
   {
     "id": "np",
-    "desc": "NetworkPolicy enforces Ingress",
+    "desc": "Policy enforces Ingress",
     "kind": "k8s_netpol_exists",
-    "points": 7,
+    "points": 4,
     "namespace": "{{.namespace}}",
-    "resource": "default-deny-ingress",
+    "resource": "allow-from-frontend",
     "contains": "Ingress"
+  },
+  {
+    "id": "sel",
+    "desc": "Selects role=backend",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/allow-from-frontend",
+    "jsonpath": "{.spec.podSelector.matchLabels.role}",
+    "equals": "backend"
   }
 ]

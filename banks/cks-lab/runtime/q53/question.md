@@ -1,3 +1,3 @@
-# Falco Rule: Shell Spawn
+# Falco Rule: Suspicious Outbound Port
 
-Create **`/opt/course/kf-fshell-{{.tag}}.yaml`** containing a Falco rule matching `container.id != host and proc.name in (bash, sh)` with `priority: WARNING`.
+Create **`/opt/course/kf-fnet-{{.tag}}.yaml`** detecting outbound TCP connections to port **`3333`** (`fd.rport = 3333`) with `priority: WARNING`.

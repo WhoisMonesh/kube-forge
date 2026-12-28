@@ -1,12 +1,18 @@
 [
   {
+    "id": "a",
+    "desc": "Has SCMP_ACT_ERRNO",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-seccomp-{{.tag}}.json",
+    "contains": "SCMP_ACT_ERRNO"
+  },
+  {
     "id": "s",
-    "desc": "seccomp RuntimeDefault",
-    "kind": "k8s_jsonpath",
-    "points": 7,
-    "namespace": "{{.namespace}}",
-    "resource": "pod/{{.pod}}",
-    "jsonpath": "{.spec.securityContext.seccompProfile.type}",
-    "equals": "RuntimeDefault"
+    "desc": "Has SCMP_ACT_ALLOW",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "/opt/course/kf-seccomp-{{.tag}}.json",
+    "contains": "SCMP_ACT_ALLOW"
   }
 ]

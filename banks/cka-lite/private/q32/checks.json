@@ -1,12 +1,22 @@
 [
   {
-    "id": "q",
-    "desc": "Quota pods limit matches",
+    "id": "svc",
+    "desc": "services cap matches",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 4,
     "namespace": "{{.namespace}}",
-    "resource": "resourcequota/team-quota",
-    "jsonpath": "{.spec.hard.pods}",
-    "equals": "{{.maxPods}}"
+    "resource": "resourcequota/obj-quota",
+    "jsonpath": "{.spec.hard.services}",
+    "equals": "{{.maxSvc}}"
+  },
+  {
+    "id": "sec",
+    "desc": "secrets cap is 5",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "resourcequota/obj-quota",
+    "jsonpath": "{.spec.hard.secrets}",
+    "equals": "5"
   }
 ]

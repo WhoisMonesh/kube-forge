@@ -1,3 +1,3 @@
 ```bash
-kubectl label ns {{.namespace}} pod-security.kubernetes.io/warn=restricted --overwrite
+kubectl -n {{.namespace}} create quota secrets-cap --hard=secrets=5
 ```

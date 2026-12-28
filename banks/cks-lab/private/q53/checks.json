@@ -1,18 +1,18 @@
 [
   {
     "id": "r",
-    "desc": "Has condition",
+    "desc": "Matches port 3333",
     "kind": "file_contains",
     "points": 4,
-    "path": "/opt/course/kf-fshell-{{.tag}}.yaml",
-    "contains": "proc.name in (bash, sh)"
+    "path": "/opt/course/kf-fnet-{{.tag}}.yaml",
+    "contains": "fd.rport = 3333"
   },
   {
     "id": "p",
-    "desc": "Has priority WARNING",
+    "desc": "Has WARNING priority",
     "kind": "file_contains",
     "points": 4,
-    "path": "/opt/course/kf-fshell-{{.tag}}.yaml",
+    "path": "/opt/course/kf-fnet-{{.tag}}.yaml",
     "contains": "WARNING"
   }
 ]

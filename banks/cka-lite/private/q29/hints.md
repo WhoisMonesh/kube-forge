@@ -1,1 +1,1 @@
-Nodes are cluster-scoped, so use `ClusterRole` and `ClusterRoleBinding`.
+PersistentVolumes are cluster-scoped resources.

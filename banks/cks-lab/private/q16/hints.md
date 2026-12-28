@@ -1,1 +1,1 @@
-Include both `Ingress` and `Egress` in `policyTypes`.
+Allow egress only on ports `53/UDP` and `53/TCP`.

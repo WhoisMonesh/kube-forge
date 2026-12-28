@@ -1,1 +1,1 @@
-Use `kubectl autoscale deployment {{.dep}} --min=2 --max=6 --cpu=75%`.
+Configure `spec.template.spec.topologySpreadConstraints[0].topologyKey: kubernetes.io/hostname`.

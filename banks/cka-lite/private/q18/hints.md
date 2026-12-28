@@ -1,1 +1,1 @@
-Check the pod image using `kubectl -n {{.namespace}} describe pod {{.pod}}`.
+Patch `spec.strategy.type` from `Recreate` to `RollingUpdate`.

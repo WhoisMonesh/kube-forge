@@ -1,3 +1,3 @@
-# Create PersistentVolumeClaim
+# Static HostPath PersistentVolume
 
-In namespace **`{{.namespace}}`**, create PersistentVolumeClaim **`{{.pvc}}`** using storageClass **`local-path`**, accessMode **`ReadWriteOnce`**, requesting **`{{.size}}`**.
+Create cluster-scoped PersistentVolume **`{{.pv}}`** with capacity **`{{.size}}`**, accessMode **`ReadWriteOnce`**, reclaimPolicy **`Retain`**, and `hostPath: { path: /var/tmp/{{.pv}} }`.

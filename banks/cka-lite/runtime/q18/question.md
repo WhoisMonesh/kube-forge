@@ -1,3 +1,3 @@
-# Fix Pod Stuck in ImagePullBackOff
+# Fix Deployment Image & Readiness Config
 
-In namespace **`{{.namespace}}`**, Pod **`{{.pod}}`** uses a non-existent image tag. Update it to **`busybox:1.37`** keeping command `sleep 3600`.
+In namespace **`{{.namespace}}`**, Deployment **`{{.dep}}`** uses `Recreate` strategy causing downtime during rollouts. Switch `spec.strategy.type` to **`RollingUpdate`** and ensure `1` ready replica.

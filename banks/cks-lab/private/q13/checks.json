@@ -1,11 +1,12 @@
 [
   {
-    "id": "w",
-    "desc": "PSA warn=restricted",
+    "id": "q",
+    "desc": "secrets cap is 5",
     "kind": "k8s_jsonpath",
     "points": 5,
-    "resource": "namespace/{{.namespace}}",
-    "jsonpath": "{.metadata.labels.pod-security\\.kubernetes\\.io/warn}",
-    "equals": "restricted"
+    "namespace": "{{.namespace}}",
+    "resource": "resourcequota/secrets-cap",
+    "jsonpath": "{.spec.hard.secrets}",
+    "equals": "5"
   }
 ]

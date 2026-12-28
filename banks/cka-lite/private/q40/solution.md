@@ -1,10 +1,10 @@
 ```bash
 cat <<'EOF' | kubectl apply -f -
-apiVersion: scheduling.k8s.io/v1
-kind: PriorityClass
-metadata: { name: {{.pc}} }
-value: {{.val}}
-globalDefault: false
-description: "High priority workloads"
+apiVersion: v1
+kind: Pod
+metadata: { name: {{.pod}}, namespace: {{.namespace}} }
+spec:
+  priorityClassName: system-cluster-critical
+  containers: [{ name: app, image: busybox:1.37, command: ["sleep", "3600"] }]
 EOF
 ```

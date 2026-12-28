@@ -347,7 +347,7 @@
     },
     {
       "id": "q13",
-      "title": "Enable Restricted PSA Warning Label",
+      "title": "Restrict Secrets Count in Sensitive Namespace",
       "domain": "Cluster Setup",
       "difficulty": "quick",
       "weight": 5,
@@ -356,21 +356,21 @@
         "namespace": {
           "type": "choice",
           "choices": [
-            "cks-psa-w1",
-            "cks-psa-w2"
+            "cks-sq-a",
+            "cks-sq-b"
           ]
         }
       },
       "docs": [
         {
-          "label": "Pod Security Admission",
-          "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
+          "label": "Resource Quotas",
+          "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
         }
       ]
     },
     {
       "id": "q14",
-      "title": "Apply Default-Deny Ingress NetworkPolicy",
+      "title": "Allow Metrics Scrape Only from Monitoring Namespace",
       "domain": "Cluster Setup",
       "difficulty": "core",
       "weight": 7,
@@ -393,7 +393,7 @@
     },
     {
       "id": "q15",
-      "title": "Apply Default-Deny Egress NetworkPolicy",
+      "title": "Restrict Egress to Internal CIDR 10.0.0.0/8",
       "domain": "Cluster Setup",
       "difficulty": "core",
       "weight": 7,
@@ -416,7 +416,7 @@
     },
     {
       "id": "q16",
-      "title": "Full Zero-Trust Deny-All NetworkPolicy",
+      "title": "DNS-Only Egress NetworkPolicy (Port 53)",
       "domain": "Cluster Setup",
       "difficulty": "core",
       "weight": 8,
@@ -425,8 +425,8 @@
         "namespace": {
           "type": "choice",
           "choices": [
-            "cks-zt-a",
-            "cks-zt-b"
+            "cks-dns-a",
+            "cks-dns-b"
           ]
         }
       },
@@ -570,22 +570,15 @@
     },
     {
       "id": "q22",
-      "title": "Disable Token Automount on Pod",
+      "title": "Export ClusterRoleBinding Audit Inventory",
       "domain": "Cluster Hardening",
       "difficulty": "quick",
       "weight": 6,
       "targetSeconds": 180,
       "params": {
-        "namespace": {
-          "type": "choice",
-          "choices": [
-            "cks-pam-a",
-            "cks-pam-b"
-          ]
-        },
-        "pod": {
+        "tag": {
           "type": "slug",
-          "prefix": "notok-pod"
+          "prefix": "crb"
         }
       },
       "docs": [
@@ -755,22 +748,15 @@
     },
     {
       "id": "q29",
-      "title": "Apply RuntimeDefault Seccomp Profile",
+      "title": "Author Custom Localhost Seccomp Profile JSON",
       "domain": "System Hardening",
       "difficulty": "core",
       "weight": 7,
       "targetSeconds": 270,
       "params": {
-        "namespace": {
-          "type": "choice",
-          "choices": [
-            "cks-sc-a",
-            "cks-sc-b"
-          ]
-        },
-        "pod": {
+        "tag": {
           "type": "slug",
-          "prefix": "seccomp-pod"
+          "prefix": "secp"
         }
       },
       "docs": [
@@ -1101,22 +1087,22 @@
     },
     {
       "id": "q42",
-      "title": "Drop ALL Capabilities on Existing Pod",
+      "title": "Grant Only NET_BIND_SERVICE After Dropping ALL",
       "domain": "Minimize Microservice Vulnerabilities",
-      "difficulty": "quick",
+      "difficulty": "core",
       "weight": 6,
-      "targetSeconds": 210,
+      "targetSeconds": 240,
       "params": {
         "namespace": {
           "type": "choice",
           "choices": [
-            "cks-drp-a",
-            "cks-drp-b"
+            "cks-nbs-a",
+            "cks-nbs-b"
           ]
         },
         "pod": {
           "type": "slug",
-          "prefix": "drp-pod"
+          "prefix": "bind-pod"
         }
       },
       "docs": [
@@ -1155,22 +1141,15 @@
     },
     {
       "id": "q44",
-      "title": "Pin Container Image by Digest",
+      "title": "Author Cosign Image Signature Policy",
       "domain": "Supply Chain Security",
       "difficulty": "core",
       "weight": 7,
       "targetSeconds": 240,
       "params": {
-        "namespace": {
-          "type": "choice",
-          "choices": [
-            "cks-dig-a",
-            "cks-dig-b"
-          ]
-        },
-        "pod": {
+        "tag": {
           "type": "slug",
-          "prefix": "pin-pod"
+          "prefix": "cos"
         }
       },
       "docs": [
@@ -1367,7 +1346,7 @@
     },
     {
       "id": "q53",
-      "title": "Falco Rule: Shell Spawn in Container",
+      "title": "Falco Rule: Outbound Connection to Mining Port",
       "domain": "Monitoring, Logging and Runtime Security",
       "difficulty": "core",
       "weight": 8,
@@ -1375,7 +1354,7 @@
       "params": {
         "tag": {
           "type": "slug",
-          "prefix": "fshell"
+          "prefix": "fnet"
         }
       },
       "docs": [
@@ -1474,21 +1453,21 @@
     },
     {
       "id": "q58",
-      "title": "EncryptionConfiguration for Secrets at Rest",
+      "title": "Audit Policy Logging RBAC Role Changes",
       "domain": "Monitoring, Logging and Runtime Security",
       "difficulty": "deep",
       "weight": 9,
-      "targetSeconds": 360,
+      "targetSeconds": 330,
       "params": {
         "tag": {
           "type": "slug",
-          "prefix": "enc"
+          "prefix": "audrb"
         }
       },
       "docs": [
         {
-          "label": "Encrypting Secret Data at Rest",
-          "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
+          "label": "Kubernetes Auditing",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/"
         }
       ]
     }

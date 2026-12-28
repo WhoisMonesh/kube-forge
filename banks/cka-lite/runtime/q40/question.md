@@ -1,3 +1,3 @@
-# Create High-Priority PriorityClass
+# Assign System-Critical Priority
 
-Create PriorityClass **`{{.pc}}`** with value **`{{.val}}`** and `globalDefault: false`.
+In namespace **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) using built-in `priorityClassName: system-cluster-critical`.

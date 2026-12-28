@@ -1,18 +1,18 @@
 [
   {
-    "id": "e",
-    "desc": "Kind EncryptionConfiguration",
+    "id": "g",
+    "desc": "Covers rbac.authorization.k8s.io",
     "kind": "file_contains",
     "points": 4,
-    "path": "/opt/course/kf-enc-{{.tag}}.yaml",
-    "contains": "EncryptionConfiguration"
+    "path": "/opt/course/kf-audrb-{{.tag}}.yaml",
+    "contains": "rbac.authorization.k8s.io"
   },
   {
-    "id": "a",
-    "desc": "Uses aescbc provider",
+    "id": "r",
+    "desc": "Covers rolebindings",
     "kind": "file_contains",
     "points": 5,
-    "path": "/opt/course/kf-enc-{{.tag}}.yaml",
-    "contains": "aescbc"
+    "path": "/opt/course/kf-audrb-{{.tag}}.yaml",
+    "contains": "rolebindings"
   }
 ]

@@ -1,11 +1,12 @@
 [
   {
-    "id": "v",
-    "desc": "PriorityClass value matches",
+    "id": "pc",
+    "desc": "priorityClassName matches",
     "kind": "k8s_jsonpath",
     "points": 6,
-    "resource": "priorityclass/{{.pc}}",
-    "jsonpath": "{.value}",
-    "equals": "{{.val}}"
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.priorityClassName}",
+    "equals": "system-cluster-critical"
   }
 ]

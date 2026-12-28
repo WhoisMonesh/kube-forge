@@ -1,1 +1,1 @@
-Use `kubectl label ns` with `pod-security.kubernetes.io/warn=restricted`.
+Use `kubectl create quota secrets-cap --hard=secrets=5`.

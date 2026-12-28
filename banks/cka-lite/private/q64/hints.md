@@ -1,1 +1,1 @@
-Specify `storageClassName: local-path` and `resources.requests.storage`.
+Set `persistentVolumeReclaimPolicy: Retain` and `hostPath.path`.

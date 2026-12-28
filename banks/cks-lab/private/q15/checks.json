@@ -1,11 +1,21 @@
 [
   {
     "id": "np",
-    "desc": "Egress denied",
+    "desc": "Enforces Egress",
     "kind": "k8s_netpol_exists",
-    "points": 7,
+    "points": 4,
     "namespace": "{{.namespace}}",
-    "resource": "deny-egress",
+    "resource": "egress-internal-only",
     "contains": "Egress"
+  },
+  {
+    "id": "c",
+    "desc": "CIDR is 10.0.0.0/8",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/egress-internal-only",
+    "jsonpath": "{.spec.egress[0].to[0].ipBlock.cidr}",
+    "equals": "10.0.0.0/8"
   }
 ]

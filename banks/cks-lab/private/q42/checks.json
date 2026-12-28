@@ -3,10 +3,20 @@
     "id": "d",
     "desc": "Drops ALL",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].securityContext.capabilities.drop[0]}",
     "equals": "ALL"
+  },
+  {
+    "id": "a",
+    "desc": "Adds NET_BIND_SERVICE",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].securityContext.capabilities.add[0]}",
+    "equals": "NET_BIND_SERVICE"
   }
 ]

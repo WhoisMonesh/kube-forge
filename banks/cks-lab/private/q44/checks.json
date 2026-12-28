@@ -1,12 +1,18 @@
 [
   {
-    "id": "d",
-    "desc": "Image pinned with @sha256:",
-    "kind": "k8s_jsonpath",
-    "points": 7,
-    "namespace": "{{.namespace}}",
-    "resource": "pod/{{.pod}}",
-    "jsonpath": "{.spec.containers[0].image}",
-    "contains": "@sha256:"
+    "id": "c",
+    "desc": "Has cosign",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "/opt/course/kf-cosign-{{.tag}}.yaml",
+    "contains": "cosign"
+  },
+  {
+    "id": "v",
+    "desc": "Has verifySignature: true",
+    "kind": "file_contains",
+    "points": 4,
+    "path": "/opt/course/kf-cosign-{{.tag}}.yaml",
+    "contains": "verifySignature: true"
   }
 ]

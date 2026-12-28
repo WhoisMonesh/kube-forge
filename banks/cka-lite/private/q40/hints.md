@@ -1,1 +1,1 @@
-Use `apiVersion: scheduling.k8s.io/v1`.
+Set `spec.priorityClassName: system-cluster-critical`.

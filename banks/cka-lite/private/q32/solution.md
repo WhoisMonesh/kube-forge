@@ -1,3 +1,3 @@
 ```bash
-kubectl -n {{.namespace}} create quota team-quota --hard=pods={{.maxPods}}
+kubectl -n {{.namespace}} create quota obj-quota --hard=services={{.maxSvc}},secrets=5
 ```

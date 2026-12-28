@@ -1,9 +1,9 @@
 ```bash
-cat <<'EOF' > /opt/course/kf-fshell-{{.tag}}.yaml
-- rule: Shell Spawned in Container
-  desc: Detect interactive shell inside container
-  condition: container.id != host and proc.name in (bash, sh)
-  output: "Shell spawned (proc=%proc.name container=%container.id)"
+cat <<'EOF' > /opt/course/kf-fnet-{{.tag}}.yaml
+- rule: Outbound Mining Port Connection
+  desc: Detect outbound TCP connection to stratum port 3333
+  condition: evt.type = connect and fd.rport = 3333
+  output: "Suspicious outbound connection (ip=%fd.rip port=%fd.rport)"
   priority: WARNING
 EOF
 ```

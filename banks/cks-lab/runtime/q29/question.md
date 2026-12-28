@@ -1,3 +1,3 @@
-# RuntimeDefault Seccomp Profile
+# Custom Seccomp Profile JSON
 
-In **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) with `securityContext.seccompProfile.type: RuntimeDefault`.
+Write a minimal deny-by-default seccomp profile (`defaultAction: SCMP_ACT_ERRNO`) to **`/opt/course/kf-seccomp-{{.tag}}.json`**.

@@ -1,1 +1,1 @@
-Use `kubectl create quota team-quota --hard=pods={{.maxPods}}`.
+Use `kubectl create quota obj-quota --hard=services={{.maxSvc}},secrets=5`.
