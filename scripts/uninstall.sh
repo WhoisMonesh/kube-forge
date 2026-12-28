@@ -35,13 +35,13 @@ main() {
 
   printf "%b" "${CYAN}"
   cat <<'ART'
-    _          _                  __                      
-   | | ___   _| |__   ___        / _| ___  _ __ __ _  ___ 
-   | |/ / | | | '_ \ / _ \ _____| |_ / _ \| '__/ _` |/ _ \
-   |   <| |_| | |_) |  __/_____|  _| (_) | | | (_| |  __/
-   |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
-                                               |___/      
-  ART
+  _          _                  __                      
+ | | ___   _| |__   ___        / _| ___  _ __ __ _  ___ 
+ | |/ / | | | '_ \ / _ \ _____| |_ / _ \| '__/ _` |/ _ \
+ |   <| |_| | |_) |  __/_____|  _| (_) | | | (_| |  __/
+ |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
+                                             |___/      
+ART
   printf "%b" "${RESET}"
   printf "  %bComplete Cleanup / Uninstaller%b  |  macOS & Linux\n\n" "${BOLD}" "${RESET}"
 
@@ -113,7 +113,7 @@ main() {
   # 2. Remove Homebrew formula if installed
   if command -v brew >/dev/null 2>&1 && brew list --formula kube-forge >/dev/null 2>&1; then
     step "Uninstalling Homebrew package"
-    run brew uninstall </dev/null kube-forge || true
+    run brew uninstall kube-forge </dev/null || true
     ok "Removed Homebrew kube-forge"
   fi
 
@@ -136,22 +136,22 @@ main() {
         printf "  %b[dry-run]%b remove kube-forge PATH block from %s\n" "${YELLOW}" "${RESET}" "$rc"
       else
         python3 - "$rc" "$BIN_DIR" <<'PY' 2>/dev/null || true
-  import sys
-  from pathlib import Path
-  p, bindir = Path(sys.argv[1]), sys.argv[2]
-  lines = p.read_text().splitlines()
-  out, skip_next = [], False
-  for ln in lines:
-      if ln.strip() == "# kube-forge CLI":
-          skip_next = True
-          continue
-      if skip_next and bindir in ln and "PATH=" in ln:
-          skip_next = False
-          continue
-      skip_next = False
-      out.append(ln)
-  p.write_text("\n".join(out).rstrip() + "\n")
-  PY
+import sys
+from pathlib import Path
+p, bindir = Path(sys.argv[1]), sys.argv[2]
+lines = p.read_text().splitlines()
+out, skip_next = [], False
+for ln in lines:
+    if ln.strip() == "# kube-forge CLI":
+        skip_next = True
+        continue
+    if skip_next and bindir in ln and "PATH=" in ln:
+        skip_next = False
+        continue
+    skip_next = False
+    out.append(ln)
+p.write_text("\n".join(out).rstrip() + "\n")
+PY
         ok "Cleaned ${rc}"
       fi
     fi
@@ -164,9 +164,9 @@ main() {
       run orbctl stop </dev/null || true
     fi
     if command -v brew >/dev/null 2>&1; then
-      brew list --cask orbstack >/dev/null 2>&1 && run brew uninstall </dev/null --cask orbstack || true
-      brew list --cask docker >/dev/null 2>&1 && run brew uninstall </dev/null --cask docker || true
-      brew list --formula container >/dev/null 2>&1 && run brew uninstall </dev/null container || true
+      brew list --cask orbstack >/dev/null 2>&1 && run brew uninstall --cask orbstack </dev/null || true
+      brew list --cask docker >/dev/null 2>&1 && run brew uninstall --cask docker </dev/null || true
+      brew list --formula container >/dev/null 2>&1 && run brew uninstall container </dev/null || true
     fi
     [ -d "/Applications/OrbStack.app" ] && run rm -rf "/Applications/OrbStack.app" || true
     [ -d "/Applications/Docker.app" ] && run rm -rf "/Applications/Docker.app" || true
