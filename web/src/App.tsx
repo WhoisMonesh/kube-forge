@@ -62,7 +62,9 @@ export function App() {
   const [tipsMd, setTipsMd] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
-  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster" | "tabernetes">("terminal");
+  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster" | "tabernetes">(
+    isWasmMode() ? "tabernetes" : "terminal"
+  );
   const [overview, setOverview] = useState<LabOverview | null>(null);
   const [nodesInfo, setNodesInfo] = useState<LabNodes | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
@@ -768,13 +770,6 @@ export function App() {
             <section className="terminal-pane" style={{ display: "flex", flexDirection: "column" }}>
               <div className="terminal-chrome" style={{ gap: "0.4rem" }}>
                 <div className="row" style={{ gap: "0.3rem" }}>
-                  <button
-                    className={`btn btn-sm ${rightTab === "terminal" ? "btn-primary" : "btn-ghost"}`}
-                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
-                    onClick={() => setRightTab("terminal")}
-                  >
-                    {isWasmMode() ? "Terminal (Sim)" : "Terminal (xterm.js)"}
-                  </button>
                   {isWasmMode() && (
                     <button
                       className={`btn btn-sm ${rightTab === "tabernetes" ? "btn-primary" : "btn-ghost"}`}
@@ -785,12 +780,21 @@ export function App() {
                     </button>
                   )}
                   <button
-                    className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
+                    className={`btn btn-sm ${rightTab === "terminal" ? "btn-primary" : "btn-ghost"}`}
                     style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
-                    onClick={() => setRightTab("desktop")}
+                    onClick={() => setRightTab("terminal")}
                   >
-                    Desktop + Firefox (noVNC)
+                    {isWasmMode() ? "Terminal (Sim)" : "Terminal (xterm.js)"}
                   </button>
+                  {!isWasmMode() && (
+                    <button
+                      className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                      onClick={() => setRightTab("desktop")}
+                    >
+                      Desktop + Firefox (noVNC)
+                    </button>
+                  )}
                   <button
                     className={`btn btn-sm ${rightTab === "docs" ? "btn-primary" : "btn-ghost"}`}
                     style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
@@ -851,8 +855,12 @@ export function App() {
                   {seedMsg}
                 </div>
               )}
+              {isWasmMode() && (
+                <div style={{ flex: 1, display: rightTab === "tabernetes" ? "flex" : "none", flexDirection: "column", minHeight: 0 }}>
+                  <TabernetesPane />
+                </div>
+              )}
               {rightTab === "terminal" && <TerminalPane />}
-              {rightTab === "tabernetes" && <TabernetesPane />}
               {rightTab === "desktop" && (
                 appInfo?.desktopEnabled ? (
                   <iframe

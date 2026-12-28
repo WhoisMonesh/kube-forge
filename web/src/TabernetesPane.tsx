@@ -4,8 +4,7 @@ import type { Cluster } from "@jkroepke/tabernetes";
 export function TabernetesPane() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clusterRef = useRef<Cluster | null>(null);
-  const [started, setStarted] = useState(false);
-  const [status, setStatus] = useState<"idle" | "downloading" | "booting" | "ready" | "error">("idle");
+  const [status, setStatus] = useState<"downloading" | "booting" | "ready" | "error">("downloading");
   const [progress, setProgress] = useState<{ loaded: number; total: number; cached: boolean }>({
     loaded: 0,
     total: 0,
@@ -14,7 +13,7 @@ export function TabernetesPane() {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    if (!started || !hostRef.current) return;
+    if (!hostRef.current) return;
     let cancelled = false;
     setStatus("downloading");
     setErrorMsg("");
@@ -53,14 +52,14 @@ export function TabernetesPane() {
     return () => {
       cancelled = true;
     };
-  }, [started]);
+  }, []);
 
   const pct = progress.total > 0 ? Math.min(100, Math.round((progress.loaded / progress.total) * 100)) : 0;
 
   return (
-    <div className="terminal-pane">
+    <div className="terminal-pane" style={{ display: "flex", flexDirection: "column", flex: 1 }}>
       <div className="terminal-chrome">
-        <span>real Kubernetes control plane · @jkroepke/tabernetes (WASM)</span>
+        <span>real Kubernetes control plane · Tabernetes (WASM, ~14 MB cached)</span>
         <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           {status === "ready" && (
             <button
@@ -78,7 +77,6 @@ export function TabernetesPane() {
               color: status === "ready" ? "#63d68a" : status === "error" ? "#ff7b72" : "#f5c26b",
             }}
           >
-            {status === "idle" && "○ click to boot"}
             {status === "downloading" && `● downloading WASM (${pct}%)`}
             {status === "booting" && "● booting kube-apiserver..."}
             {status === "ready" && "● real K8s ready"}
@@ -87,53 +85,21 @@ export function TabernetesPane() {
         </span>
       </div>
 
-      {!started ? (
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "2rem",
-            color: "#c3ccd9",
-            background: "#0b0f16",
-          }}
-        >
-          <div style={{ maxWidth: 480, textAlign: "center", lineHeight: 1.6 }}>
-            <h3 style={{ marginTop: 0, color: "#fff" }}>Real Kubernetes in Your Browser Tab</h3>
-            <p>
-              Boot upstream <code>kube-apiserver</code>, <code>kube-controller-manager</code>,{" "}
-              <code>kube-scheduler</code>, and <code>kubectl</code> compiled to WebAssembly via{" "}
-              <a href="https://jkroepke.de/tabernetes/" target="_blank" rel="noreferrer" style={{ color: "#7ba3f8" }}>
-                Tabernetes
-              </a>
-              . Includes an embedded Linux WASM pod kernel — zero Docker, zero backend.
-            </p>
-            <p style={{ fontSize: "0.84rem", color: "#9aa7ba" }}>
-              One-time download: ~28 MB compressed (cached in your browser afterwards). Works best in Chrome / Edge.
-            </p>
-            <button className="btn btn-primary" onClick={() => setStarted(true)}>
-              Boot Real K8s WASM (~28 MB)
-            </button>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", position: "relative", background: "#0b0f16" }}>
+        {(status === "downloading" || status === "booting") && (
+          <div style={{ padding: "0.45rem 0.9rem", fontSize: "0.82rem", color: "#9aa7ba", borderBottom: "1px solid #1f2937" }}>
+            {status === "downloading"
+              ? `Auto-loading Tabernetes control plane WASM… ${pct}% ${progress.cached ? "(cached)" : ""}`
+              : "Starting kube-apiserver, controller-manager, scheduler, and in-memory etcdshim…"}
           </div>
-        </div>
-      ) : (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", position: "relative", background: "#0b0f16" }}>
-          {(status === "downloading" || status === "booting") && (
-            <div style={{ padding: "0.5rem 0.9rem", fontSize: "0.82rem", color: "#9aa7ba", borderBottom: "1px solid #1f2937" }}>
-              {status === "downloading"
-                ? `Downloading Tabernetes control plane WASM… ${pct}% ${progress.cached ? "(cached)" : ""}`
-                : "Starting kube-apiserver, controller-manager, scheduler, and in-memory etcdshim…"}
-            </div>
-          )}
-          {status === "error" && (
-            <div style={{ padding: "0.65rem 0.9rem", fontSize: "0.84rem", color: "#ff9b95", borderBottom: "1px solid #5c2424" }}>
-              Failed to boot Tabernetes: {errorMsg}
-            </div>
-          )}
-          <div ref={hostRef} style={{ flex: 1, minHeight: 320, width: "100%" }} />
-        </div>
-      )}
+        )}
+        {status === "error" && (
+          <div style={{ padding: "0.65rem 0.9rem", fontSize: "0.84rem", color: "#ff9b95", borderBottom: "1px solid #5c2424" }}>
+            Failed to boot Tabernetes: {errorMsg}
+          </div>
+        )}
+        <div ref={hostRef} style={{ flex: 1, minHeight: 340, width: "100%" }} />
+      </div>
     </div>
   );
 }
