@@ -38,6 +38,26 @@ func Recorded(mode string) bool {
 	return mode == ModeMastery || mode == ModeExam
 }
 
+// Expired reports whether a timed running session has reached 0:00.
+func (s State) Expired(now time.Time) bool {
+	if s.Status != StateRunning || s.DurationSeconds <= 0 || s.StartedAt.IsZero() {
+		return false
+	}
+	return now.Sub(s.StartedAt) >= time.Duration(s.DurationSeconds)*time.Second
+}
+
+// RemainingSeconds returns seconds left for a timed running session (-1 if untimed/not running).
+func (s State) RemainingSeconds(now time.Time) int {
+	if s.Status != StateRunning || s.DurationSeconds <= 0 || s.StartedAt.IsZero() {
+		return -1
+	}
+	rem := s.DurationSeconds - int(now.Sub(s.StartedAt).Seconds())
+	if rem < 0 {
+		return 0
+	}
+	return rem
+}
+
 type State struct {
 	Status          string                       `json:"state"`
 	BankID          string                       `json:"bankId,omitempty"`
@@ -182,6 +202,9 @@ func (m *Manager) SetAnswer(qid string, selected []int) error {
 	if m.state.Status != StateRunning {
 		return errors.New("no session running")
 	}
+	if m.state.Expired(m.now()) {
+		return errors.New("session time has expired")
+	}
 	if !slices.Contains(m.state.QuestionIDs, qid) {
 		return errors.New("question not in active attempt")
 	}
@@ -200,6 +223,9 @@ func (m *Manager) Focus(qid string) error {
 	defer m.mu.Unlock()
 	if m.state.Status != StateRunning {
 		return errors.New("no session running")
+	}
+	if m.state.Expired(m.now()) {
+		return errors.New("session time has expired")
 	}
 	if !slices.Contains(m.state.QuestionIDs, qid) {
 		return errors.New("question not in active attempt")

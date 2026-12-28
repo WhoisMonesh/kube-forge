@@ -39,6 +39,8 @@ export interface SessionSnapshot {
   seed?: string;
   startedAt?: string;
   durationSeconds: number;
+  remainingSeconds?: number;
+  expired?: boolean;
   answers?: Record<string, number[]>;
   questions?: QuestionMeta[];
   helpAllowed?: boolean;

@@ -85,6 +85,7 @@ services:
     volumes:
       - ../../banks:/app/banks:ro
       - ../../web/dist:/app/web/dist:ro
+      - ./gateway-api.yaml:/etc/kube-forge/gateway-api.yaml:ro
       - kube-shared:/kube:ro
       - course-data:/opt/course
       - backup-data:/opt/backup

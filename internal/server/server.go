@@ -743,22 +743,25 @@ func (s *Server) handleGetSession(w http.ResponseWriter, _ *http.Request) {
 			HintCount:     len(hints),
 		})
 	}
+	now := time.Now()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"state":           snap.Status,
-		"bankId":          snap.BankID,
-		"bankTitle":       b.Title,
-		"certification":   b.Certification,
-		"examType":        b.ExamType,
-		"mode":            snap.Mode,
-		"seed":            snap.Seed,
-		"poolDigest":      snap.PoolDigest,
-		"startedAt":       snap.StartedAt,
-		"endedAt":         snap.EndedAt,
-		"durationSeconds": snap.DurationSeconds,
-		"answers":         snap.Answers,
-		"questions":       qs,
-		"helpAllowed":     session.HelpAllowed(snap.Mode),
-		"gradesPerTask":   session.GradesPerTask(snap.Mode),
+		"state":            snap.Status,
+		"bankId":           snap.BankID,
+		"bankTitle":        b.Title,
+		"certification":    b.Certification,
+		"examType":         b.ExamType,
+		"mode":             snap.Mode,
+		"seed":             snap.Seed,
+		"poolDigest":       snap.PoolDigest,
+		"startedAt":        snap.StartedAt,
+		"endedAt":          snap.EndedAt,
+		"durationSeconds":  snap.DurationSeconds,
+		"remainingSeconds": snap.RemainingSeconds(now),
+		"expired":          snap.Expired(now),
+		"answers":          snap.Answers,
+		"questions":        qs,
+		"helpAllowed":      session.HelpAllowed(snap.Mode),
+		"gradesPerTask":    session.GradesPerTask(snap.Mode),
 	})
 }
 

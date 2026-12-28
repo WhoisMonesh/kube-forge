@@ -59,6 +59,8 @@ export function App() {
   const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster">("terminal");
   const [overview, setOverview] = useState<LabOverview | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewAuto, setOverviewAuto] = useState(true);
+  const [overviewNS, setOverviewNS] = useState("all");
   const [importMsg, setImportMsg] = useState("");
   const [seedMsg, setSeedMsg] = useState("");
   const [error, setError] = useState("");
@@ -243,10 +245,12 @@ export function App() {
   };
 
   useEffect(() => {
-    if (session.state === "running" && rightTab === "cluster") {
-      loadOverview();
-    }
-  }, [session.state, rightTab]);
+    if (session.state !== "running" || rightTab !== "cluster") return;
+    loadOverview();
+    if (!overviewAuto) return;
+    const t = setInterval(loadOverview, 5000);
+    return () => clearInterval(t);
+  }, [session.state, rightTab, overviewAuto]);
 
   const startSession = async (mode: "training" | "mastery" | "exam") => {
     if (!selectedBank) return;
@@ -359,11 +363,12 @@ export function App() {
   }
 
   useEffect(() => {
-    if (session.state === "running" && session.durationSeconds > 0 && remSec === 0 && !autoEndedRef.current) {
+    const isExpired = remSec === 0 || Boolean(session.expired);
+    if (session.state === "running" && session.durationSeconds > 0 && isExpired && !autoEndedRef.current) {
       autoEndedRef.current = true;
       endExam();
     }
-  }, [session.state, session.durationSeconds, remSec]);
+  }, [session.state, session.durationSeconds, remSec, session.expired]);
 
   // RUNNING: HANDS-ON OR MCQ
   if (session.state === "running") {
@@ -706,6 +711,29 @@ export function App() {
                   <div className="callout callout-danger" style={{ marginTop: "1rem", color: "#fca5a5" }}>
                     <strong>Blocked by kf-proxy deny-override:</strong> <code>discuss.kubernetes.io</code>, <code>slack.k8s.io</code>, <code>kubernetes.io/blog/*</code>, <code>stackoverflow.com</code>.
                   </div>
+                  <div className="callout" style={{ marginTop: "1rem" }}>
+                    <div className="row" style={{ marginBottom: "0.35rem" }}>
+                      <strong style={{ fontSize: "0.82rem" }}>Exam Terminal Speed Setup</strong>
+                      <span className="spacer" />
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ padding: "0.18rem 0.5rem", fontSize: "0.72rem" }}
+                        onClick={() => {
+                          const cmd = `alias k=kubectl\nexport do="--dry-run=client -o yaml"\nexport now="--force --grace-period=0"`;
+                          navigator.clipboard?.writeText(cmd);
+                          setSeedMsg("Copied kubectl speed aliases to clipboard");
+                        }}
+                      >
+                        Copy snippet
+                      </button>
+                    </div>
+                    <pre style={{ margin: 0, fontSize: "0.78rem", background: "#0b1120", padding: "0.55rem 0.7rem", borderRadius: 6, overflowX: "auto" }}>
+{`alias k=kubectl
+export do="--dry-run=client -o yaml"
+export now="--force --grace-period=0"`}
+                    </pre>
+                  </div>
                   {labHealth && (
                     <div className="row" style={{ marginTop: "1rem" }}>
                       <span className={`pill ${labHealth.clusterReady ? "pill-green" : "pill-danger"}`}>k3s: {labHealth.clusterReady ? "ready" : "down"}</span>
@@ -716,12 +744,42 @@ export function App() {
                   )}
                 </div>
               )}
-              {rightTab === "cluster" && (
+              {rightTab === "cluster" && (() => {
+                const nsList = overview
+                  ? Array.from(new Set([
+                      ...overview.pods.map((p) => p.namespace),
+                      ...overview.services.map((s) => s.namespace),
+                      ...overview.events.map((e) => e.namespace),
+                    ])).sort()
+                  : [];
+                const activeNS = overviewNS !== "all" && !nsList.includes(overviewNS) ? "all" : overviewNS;
+                const pods = overview ? (activeNS === "all" ? overview.pods : overview.pods.filter((p) => p.namespace === activeNS)) : [];
+                const services = overview ? (activeNS === "all" ? overview.services : overview.services.filter((s) => s.namespace === activeNS)) : [];
+                const events = overview ? (activeNS === "all" ? overview.events : overview.events.filter((e) => e.namespace === activeNS)) : [];
+                return (
                 <div style={{ flex: 1, overflowY: "auto", padding: "1.25rem", color: "#dfe5ee" }}>
-                  <div className="row" style={{ marginBottom: "0.85rem" }}>
+                  <div className="row" style={{ marginBottom: "0.85rem", flexWrap: "wrap", gap: "0.5rem" }}>
                     <h3 style={{ margin: 0 }}>Live Lab Cluster Overview</h3>
                     <span className="pill" style={{ background: "#1b2434", color: "#cbd5e1", borderColor: "#2c3a52" }}>non-system only</span>
                     <span className="spacer" />
+                    {nsList.length > 0 && (
+                      <select
+                        className="input"
+                        style={{ padding: "0.2rem 0.45rem", fontSize: "0.75rem", width: "auto" }}
+                        value={activeNS}
+                        onChange={(e) => setOverviewNS(e.target.value)}
+                        aria-label="Filter by namespace"
+                      >
+                        <option value="all">All namespaces ({nsList.length})</option>
+                        {nsList.map((ns) => (
+                          <option key={ns} value={ns}>{ns}</option>
+                        ))}
+                      </select>
+                    )}
+                    <label className="row" style={{ fontSize: "0.76rem", color: "#9aa7ba", cursor: "pointer", gap: "0.3rem" }}>
+                      <input type="checkbox" checked={overviewAuto} onChange={(e) => setOverviewAuto(e.target.checked)} />
+                      <span>Auto (5s)</span>
+                    </label>
                     <button className="btn btn-sm" onClick={loadOverview} disabled={overviewLoading}>
                       {overviewLoading ? "Refreshing..." : "Refresh"}
                     </button>
@@ -734,16 +792,16 @@ export function App() {
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}>
                       <div className="row">
-                        <span className="pill pill-blue">{overview.pods.length} pods</span>
-                        <span className="pill pill-teal">{overview.services.length} services</span>
-                        <span className={`pill ${overview.events.length > 0 ? "pill-warn" : "pill-green"}`}>
-                          {overview.events.length} warning{overview.events.length === 1 ? "" : "s"}
+                        <span className="pill pill-blue">{pods.length} pod{pods.length === 1 ? "" : "s"}</span>
+                        <span className="pill pill-teal">{services.length} service{services.length === 1 ? "" : "s"}</span>
+                        <span className={`pill ${events.length > 0 ? "pill-warn" : "pill-green"}`}>
+                          {events.length} warning{events.length === 1 ? "" : "s"}
                         </span>
                       </div>
 
                       <div>
                         <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Pods</h4>
-                        {overview.pods.length === 0 ? (
+                        {pods.length === 0 ? (
                           <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No non-system pods running yet.</p>
                         ) : (
                           <table>
@@ -751,7 +809,7 @@ export function App() {
                               <tr><th>Namespace</th><th>Name</th><th>Ready</th><th>Status</th></tr>
                             </thead>
                             <tbody>
-                              {overview.pods.map((p) => {
+                              {pods.map((p) => {
                                 const bad = /CrashLoop|ErrImage|ImagePull|Error|Failed|OOMKilled/i.test(p.status);
                                 const good = p.status === "Running" || p.status === "Succeeded" || p.status === "Completed";
                                 const pillCls = bad ? "pill-danger" : good ? "pill-green" : "pill-warn";
@@ -771,7 +829,7 @@ export function App() {
 
                       <div>
                         <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Services</h4>
-                        {overview.services.length === 0 ? (
+                        {services.length === 0 ? (
                           <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No non-system services present.</p>
                         ) : (
                           <table>
@@ -779,7 +837,7 @@ export function App() {
                               <tr><th>Namespace</th><th>Name</th><th>Type</th><th>ClusterIP</th><th>Ports</th></tr>
                             </thead>
                             <tbody>
-                              {overview.services.map((svc) => (
+                              {services.map((svc) => (
                                 <tr key={`${svc.namespace}/${svc.name}`}>
                                   <td><code>{svc.namespace}</code></td>
                                   <td><code>{svc.name}</code></td>
@@ -795,11 +853,11 @@ export function App() {
 
                       <div>
                         <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>Warning Events</h4>
-                        {overview.events.length === 0 ? (
+                        {events.length === 0 ? (
                           <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No warning events in lab namespaces.</p>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
-                            {overview.events.map((ev, i) => (
+                            {events.map((ev, i) => (
                               <div key={`${ev.namespace}-${ev.object}-${i}`} className="callout callout-warn" style={{ fontSize: "0.8rem", padding: "0.5rem 0.7rem" }}>
                                 <strong>[{ev.namespace}] {ev.reason}</strong> · <code>{ev.object}</code>
                                 <div style={{ marginTop: "0.2rem" }}>{ev.message}</div>
@@ -811,7 +869,8 @@ export function App() {
                     </div>
                   )}
                 </div>
-              )}
+                );
+              })()}
             </section>
           </div>
         ) : (
