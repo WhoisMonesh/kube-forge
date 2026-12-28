@@ -1841,7 +1841,24 @@ export now="--force --grace-period=0"`}
               <p className="page-lead">Every recorded Mastery and Exam attempt is stored locally on your machine.</p>
             </div>
             <div className="row">
-              <a className="btn btn-sm" href="/api/history/export" download="kube-forge-history.json">Export JSON</a>
+              {isWasmMode() ? (
+                <button
+                  className="btn btn-sm"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(history, null, 2)], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "kube-forge-history.json";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  Export JSON
+                </button>
+              ) : (
+                <a className="btn btn-sm" href="/api/history/export" download="kube-forge-history.json">Export JSON</a>
+              )}
               <button className="btn btn-sm" onClick={() => fileInputRef.current?.click()}>Import JSON</button>
               <input
                 ref={fileInputRef}

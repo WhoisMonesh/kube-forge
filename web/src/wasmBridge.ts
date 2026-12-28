@@ -293,7 +293,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
     if (cluster && snap.examType === "hands-on") {
       const graded = await gradeAllOnTabernetes(w);
-      // Mark session ended in WASM engine and persist attempt to localStorage
+      // Mark session ended in WASM engine without duplicating the Tabernetes-graded attempt
       rawWasmCall(w, "POST", "/api/session/end");
       const attempt: Attempt = {
         id: `wasm-${Date.now()}`,
@@ -309,8 +309,10 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
         domains: graded.domains.map((d) => ({ domain: d.domain, earned: d.earned, total: d.total })),
       };
       const existing = loadLocalHistory();
-      saveLocalHistory([attempt, ...existing]);
-      rawWasmCall(w, "POST", "/api/history/import", JSON.stringify([attempt]));
+      const next = [attempt, ...existing];
+      saveLocalHistory(next);
+      rawWasmCall(w, "DELETE", "/api/history");
+      rawWasmCall(w, "POST", "/api/history/import", JSON.stringify(next));
       lastResults = graded;
       return graded as T;
     }
