@@ -2,9 +2,9 @@
 set -euo pipefail
 
 mkdir -p /opt/course /opt/backup
-chown candidate:candidate /opt/course /opt/backup
+chown candidate:candidate /opt/course /opt/backup 2>/dev/null || true
 
-# Wait up to 120s for k3s kubeconfig and rewrite loopback endpoint to the Docker DNS name `k3s`
+# Wait up to 120s for k3s/cluster kubeconfig
 for _ in $(seq 1 60); do
   if [ -s /kube/kubeconfig.yaml ]; then
     break
@@ -13,8 +13,8 @@ for _ in $(seq 1 60); do
 done
 if [ -s /kube/kubeconfig.yaml ]; then
   sed 's#https://127.0.0.1:6443#https://k3s:6443#g' /kube/kubeconfig.yaml > /opt/course/.kubeconfig
-  chown candidate:candidate /opt/course/.kubeconfig
-  chmod 600 /opt/course/.kubeconfig
+  chown candidate:candidate /opt/course/.kubeconfig 2>/dev/null || true
+  chmod 600 /opt/course/.kubeconfig 2>/dev/null || true
 fi
 sed -i 's#KUBECONFIG=/kube/kubeconfig.yaml#KUBECONFIG=/opt/course/.kubeconfig#g' /home/candidate/.bashrc || true
 

@@ -20,6 +20,7 @@
 ## Highlights
 
 - **5 original exam banks (220 questions):** `cka-lite` (**66-task pool**, 16 drawn per 2h exam), `ckad-lite` (16), `cks-lab` (**58-task pool**, 16 drawn per 2h exam), `kcna-original` (40 MCQs), and `kcsa-original` (40 MCQs) — every bank has domain weights summing to 100% and a built-in exam cheat sheet (`tips.md`).
+- **Native Apple `container` support (macOS 26+ Apple Silicon):** Runs the entire simulator — Kubernetes `v1.35.5` cluster, `kf-proxy`, `kf-desktop` (`XFCE4` + `noVNC` + `Firefox ESR`), and `kf-server` — natively via `./kf up --profile apple` with **zero Docker or OrbStack required**.
 - **Full desktop & terminal UX:** Built-in `xterm.js` PTY terminal with resize support, live **`Cluster`** overview tab (non-system Pods, Services, Warning Events), and containerized **XFCE4 + Xvnc + noVNC + Firefox ESR** desktop locked behind `kf-proxy`.
 - **Internal docs opener (`kf-opener`):** Every single hands-on question includes official `docs[]` links that open straight inside VNC Firefox — blocked domains (`discuss.kubernetes.io`, `slack.k8s.io`, `kubernetes.io/blog/*`, `stackoverflow.com`) are enforced by `kf-proxy`.
 - **Seeded anti-memorization tasks:** Deterministic 6-hex-char seed rendering (`{{.namespace}}`, `{{.app}}`, `{{.replicas}}`, etc.) with replayable seeds and adaptive weak-domain boosting.

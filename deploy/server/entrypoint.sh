@@ -10,8 +10,12 @@ for _ in $(seq 1 60); do
 done
 
 if [ -s /kube/kubeconfig.yaml ]; then
-  sed 's#https://127.0.0.1:6443#https://k3s:6443#g' /kube/kubeconfig.yaml > /tmp/kubeconfig.yaml
-  export KUBECONFIG=/tmp/kubeconfig.yaml
+  if grep -q 'https://127.0.0.1:6443' /kube/kubeconfig.yaml; then
+    sed 's#https://127.0.0.1:6443#https://k3s:6443#g' /kube/kubeconfig.yaml > /tmp/kubeconfig.yaml
+    export KUBECONFIG=/tmp/kubeconfig.yaml
+  else
+    export KUBECONFIG=/kube/kubeconfig.yaml
+  fi
 fi
 
 # Non-blocking idempotent bootstrap for fresh k3s-data volumes: installs Gateway API CRDs v1.2.1
