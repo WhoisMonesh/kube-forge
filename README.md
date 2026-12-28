@@ -73,6 +73,21 @@ irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/instal
 
 > Full hands-on labs require Docker or OrbStack (`brew install --cask orbstack` on macOS, `winget install Docker.DockerDesktop` on Windows). **No Node.js or Go needed** — Docker builds both the React UI and Go binaries automatically.
 
+### Complete cleanup / uninstall
+
+Removes all `kube-forge` containers, volumes, networks, images, `~/.kube-forge`, CLI symlinks, and shell `PATH` entries *(leaves Docker/OrbStack and unrelated containers untouched)*:
+
+**macOS & Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninstall.sh | bash
+```
+*(Preview first with `| bash -s -- --dry-run`.)*
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninstall.ps1 | iex
+```
+
 ### 1. Validate banks, run tests & local dev server
 
 ```bash
