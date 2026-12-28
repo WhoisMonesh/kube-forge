@@ -1,1 +1,1 @@
-Set `runAsNonRoot: true` and a non-zero `runAsUser`.
+- Switch `runAsNonRoot: false` to `runAsNonRoot: true` in `/opt/course/cks-q35-nonroot.yaml` and re-apply.

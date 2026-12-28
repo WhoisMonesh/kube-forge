@@ -1,1 +1,1 @@
-Set `readinessProbe.httpGet.path: /`.
+- Fix `path:` in `/opt/course/cks-q56-agent.yaml` and run `kubectl replace --force -f`.

@@ -1,1 +1,1 @@
-Include `USER 1000` in the report.
+- Replace `USER root` with `USER 1000` in `/opt/course/kf-df-{{.tag}}.md`.

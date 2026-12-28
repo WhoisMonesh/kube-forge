@@ -1,1 +1,1 @@
-Ensure `defaultAllow: false` is set under `ImagePolicyWebhook`.
+- Change `defaultAllow: true` to `defaultAllow: false` in `/opt/course/kf-adm-{{.tag}}.yaml`.

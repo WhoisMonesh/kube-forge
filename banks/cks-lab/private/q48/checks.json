@@ -1,10 +1,20 @@
 [
   {
     "id": "f",
-    "desc": "Contains USER 1000",
+    "desc": "Specifies USER 1000",
     "kind": "file_contains",
-    "points": 5,
+    "points": 4,
     "path": "/opt/course/kf-df-{{.tag}}.md",
-    "contains": "USER 1000"
+    "contains": "USER 1000",
+    "minLines": 5
+  },
+  {
+    "id": "no-root",
+    "desc": "USER root removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/kf-df-{{.tag}}.md",
+    "contains": "USER root",
+    "absent": true
   }
 ]

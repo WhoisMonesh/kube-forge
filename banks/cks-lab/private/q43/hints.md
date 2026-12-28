@@ -1,1 +1,1 @@
-Include `{{.registry}}` in `/opt/course/kf-imgpol-{{.tag}}.yaml`.
+- Update `allowedPrefixes` in `/opt/course/kf-imgpol-{{.tag}}.yaml` to `{{.registry}}`.

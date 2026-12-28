@@ -1,7 +1,7 @@
 [
   {
     "id": "u",
-    "desc": "runAsUser matches",
+    "desc": "runAsUser matches UID",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -11,7 +11,7 @@
   },
   {
     "id": "f",
-    "desc": "fsGroup matches",
+    "desc": "fsGroup matches UID",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",

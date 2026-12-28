@@ -1,1 +1,1 @@
-Match `fd.name = /etc/shadow` with `priority: CRITICAL`.
+- Replace `/etc/hostname` with `/etc/shadow` and `INFO` with `CRITICAL` in `/opt/course/kf-fshd-{{.tag}}.yaml`.

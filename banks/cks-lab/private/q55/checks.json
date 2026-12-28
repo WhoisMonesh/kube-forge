@@ -3,8 +3,18 @@
     "id": "f",
     "desc": "Contains kube-system",
     "kind": "file_contains",
-    "points": 5,
+    "points": 4,
     "path": "/opt/course/kf-inv-{{.tag}}.txt",
-    "contains": "kube-system"
+    "contains": "kube-system",
+    "minLines": 2
+  },
+  {
+    "id": "no-stale",
+    "desc": "Stale marker removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/kf-inv-{{.tag}}.txt",
+    "contains": "STALE-NS-INVENTORY",
+    "absent": true
   }
 ]

@@ -1,1 +1,1 @@
-Set `securityContext.capabilities.drop: ["ALL"]`.
+- Replace `- MKNOD` with `- ALL` in `/opt/course/cks-q32-drop-all.yaml` and re-apply.

@@ -1,3 +1,9 @@
-# Enforce runAsNonRoot on Deployment
+### Security Finding: SEC-135 — Deployment Permits Root Execution
 
-In **`{{.namespace}}`**, create Deployment **`{{.dep}}`** (`busybox:1.37`, `sleep 3600`) enforcing `runAsNonRoot: true` and `runAsUser: 1000`.
+`Deployment/{{.dep}}` in namespace `{{.namespace}}` explicitly disables non-root enforcement (`runAsNonRoot: false`).
+
+- **Namespace / Deployment:** `{{.namespace}}` / `{{.dep}}`
+- **Staged manifest:** `/opt/course/cks-q35-nonroot.yaml`
+
+**Acceptance criteria:**
+- Enable `runAsNonRoot: true` in the pod template `securityContext`.

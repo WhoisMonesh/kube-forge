@@ -1,1 +1,1 @@
-Add `imagePullSecrets` on the ServiceAccount.
+- Replace `stale-regcred` with `{{.secret}}` in `/opt/course/cks-q46-ips.yaml` and re-apply.

@@ -1,1 +1,1 @@
-Set `allowPrivilegeEscalation: false` in container `securityContext`.
+- Set `allowPrivilegeEscalation: false` in `/opt/course/cks-q37-pe.yaml` and force-replace the Pod.

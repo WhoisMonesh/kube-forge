@@ -1,10 +1,19 @@
 [
   {
     "id": "f",
-    "desc": "Contains Version:",
+    "desc": "Contains Trivy Version:",
     "kind": "file_contains",
-    "points": 5,
+    "points": 4,
     "path": "/opt/course/kf-trivy-{{.tag}}.txt",
     "contains": "Version:"
+  },
+  {
+    "id": "no-stale",
+    "desc": "Stale marker removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/kf-trivy-{{.tag}}.txt",
+    "contains": "STALE-TRIVY-REPORT",
+    "absent": true
   }
 ]

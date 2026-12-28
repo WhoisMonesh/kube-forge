@@ -1,1 +1,1 @@
-Match `fd.rport = 3333` with `priority: WARNING`.
+- Update `fd.rport` and `priority` in `/opt/course/kf-fnet-{{.tag}}.yaml`.

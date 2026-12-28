@@ -1,7 +1,7 @@
 [
   {
     "id": "pe",
-    "desc": "allowPrivilegeEscalation=false",
+    "desc": "Privilege escalation blocked",
     "kind": "k8s_container_security",
     "points": 6,
     "namespace": "{{.namespace}}",

@@ -1,3 +1,8 @@
-# Audit Policy for RBAC Changes
+### Audit Ticket: AUD-158 — RBAC Binding Changes Not Audited
 
-Create **`/opt/course/kf-audrb-{{.tag}}.yaml`** (`audit.k8s.io/v1`, `Policy`) logging `level: Metadata` for `roles` and `rolebindings` in group `rbac.authorization.k8s.io`.
+`/opt/course/kf-audrb-{{.tag}}.yaml` currently ignores `legacy.example.io/events` instead of auditing `rbac.authorization.k8s.io` `rolebindings` and `clusterrolebindings` at `RequestResponse`.
+
+- **Policy path:** `/opt/course/kf-audrb-{{.tag}}.yaml`
+
+**Acceptance criteria:**
+- Audit API group `rbac.authorization.k8s.io` covering `rolebindings` (and `clusterrolebindings`) at `level: RequestResponse`.

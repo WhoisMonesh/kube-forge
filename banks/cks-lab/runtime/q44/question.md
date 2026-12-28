@@ -1,3 +1,8 @@
-# Cosign Signature Verification Policy
+### Supply Chain Ticket: SUP-144 — Image Signature Verification Disabled
 
-Write a supply-chain policy file at **`/opt/course/kf-cosign-{{.tag}}.yaml`** requiring `cosign` signature verification with `verifySignature: true`.
+`/opt/course/kf-cosign-{{.tag}}.yaml` has signature verification turned off. Enable `cosign` verification.
+
+- **Policy path:** `/opt/course/kf-cosign-{{.tag}}.yaml`
+
+**Acceptance criteria:**
+- Set `verifier: cosign` and `verifySignature: true`.

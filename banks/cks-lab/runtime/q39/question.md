@@ -1,3 +1,9 @@
-# Triple-Hardened Payment Pod
+### PCI Finding: PCI-139 — Payment Pod Fails All Three Core Hardening Controls
 
-In **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) enforcing all 3: `runAsNonRoot: true` (`runAsUser: 1000`), `readOnlyRootFilesystem: true`, and `allowPrivilegeEscalation: false`.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` violates our PCI baseline across root execution, writable root filesystem, and privilege escalation.
+
+- **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
+- **Staged manifest:** `/opt/course/cks-q39-payment.yaml`
+
+**Acceptance criteria:**
+- Enable `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, and `allowPrivilegeEscalation: false`.

@@ -1,18 +1,28 @@
 [
   {
     "id": "p",
-    "desc": "Has ImagePolicyWebhook",
+    "desc": "Configures ImagePolicyWebhook",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "/opt/course/kf-adm-{{.tag}}.yaml",
-    "contains": "ImagePolicyWebhook"
+    "contains": "ImagePolicyWebhook",
+    "minLines": 8
   },
   {
     "id": "d",
-    "desc": "defaultAllow: false",
+    "desc": "Fails closed (defaultAllow: false)",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "/opt/course/kf-adm-{{.tag}}.yaml",
     "contains": "defaultAllow: false"
+  },
+  {
+    "id": "no-t",
+    "desc": "defaultAllow: true removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-adm-{{.tag}}.yaml",
+    "contains": "defaultAllow: true",
+    "absent": true
   }
 ]

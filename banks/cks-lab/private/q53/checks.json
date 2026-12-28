@@ -1,18 +1,28 @@
 [
   {
     "id": "r",
-    "desc": "Matches port 3333",
+    "desc": "Detects fd.rport = 3333",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "/opt/course/kf-fnet-{{.tag}}.yaml",
-    "contains": "fd.rport = 3333"
+    "contains": "fd.rport = 3333",
+    "minLines": 6
   },
   {
     "id": "p",
-    "desc": "Has WARNING priority",
+    "desc": "Priority is WARNING",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "/opt/course/kf-fnet-{{.tag}}.yaml",
     "contains": "WARNING"
+  },
+  {
+    "id": "no-8080",
+    "desc": "Port 8080 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-fnet-{{.tag}}.yaml",
+    "contains": "fd.rport = 8080",
+    "absent": true
   }
 ]

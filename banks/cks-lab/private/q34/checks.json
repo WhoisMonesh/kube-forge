@@ -1,10 +1,20 @@
 [
   {
     "id": "f",
-    "desc": "Contains rp_filter=1",
+    "desc": "Enables rp_filter=1",
     "kind": "file_contains",
-    "points": 5,
+    "points": 4,
     "path": "/opt/course/kf-sysctl-{{.tag}}.conf",
-    "contains": "rp_filter=1"
+    "contains": "rp_filter=1",
+    "minLines": 5
+  },
+  {
+    "id": "no-0",
+    "desc": "rp_filter=0 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-sysctl-{{.tag}}.conf",
+    "contains": "rp_filter=0",
+    "absent": true
   }
 ]

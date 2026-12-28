@@ -1,1 +1,1 @@
-Set `container.securityContext.readOnlyRootFilesystem: true`.
+- Set `readOnlyRootFilesystem: true` in `/opt/course/cks-q36-ro.yaml` and force-replace the Pod.

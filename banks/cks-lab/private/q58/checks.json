@@ -3,16 +3,26 @@
     "id": "g",
     "desc": "Covers rbac.authorization.k8s.io",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "/opt/course/kf-audrb-{{.tag}}.yaml",
-    "contains": "rbac.authorization.k8s.io"
+    "contains": "rbac.authorization.k8s.io",
+    "minLines": 8
   },
   {
     "id": "r",
     "desc": "Covers rolebindings",
     "kind": "file_contains",
-    "points": 5,
+    "points": 3,
     "path": "/opt/course/kf-audrb-{{.tag}}.yaml",
     "contains": "rolebindings"
+  },
+  {
+    "id": "no-leg",
+    "desc": "legacy.example.io removed",
+    "kind": "file_contains",
+    "points": 3,
+    "path": "/opt/course/kf-audrb-{{.tag}}.yaml",
+    "contains": "legacy.example.io",
+    "absent": true
   }
 ]

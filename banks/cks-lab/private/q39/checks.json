@@ -1,7 +1,7 @@
 [
   {
     "id": "nr",
-    "desc": "runAsNonRoot",
+    "desc": "runAsNonRoot enabled",
     "kind": "k8s_container_security",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -10,7 +10,7 @@
   },
   {
     "id": "ro",
-    "desc": "readOnlyRootFilesystem",
+    "desc": "readOnlyRootFilesystem enabled",
     "kind": "k8s_container_security",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -19,7 +19,7 @@
   },
   {
     "id": "pe",
-    "desc": "noPrivilegeEscalation",
+    "desc": "allowPrivilegeEscalation disabled",
     "kind": "k8s_container_security",
     "points": 3,
     "namespace": "{{.namespace}}",

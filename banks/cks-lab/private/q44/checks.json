@@ -1,18 +1,28 @@
 [
   {
     "id": "c",
-    "desc": "Has cosign",
+    "desc": "Uses cosign verifier",
     "kind": "file_contains",
     "points": 3,
     "path": "/opt/course/kf-cosign-{{.tag}}.yaml",
-    "contains": "cosign"
+    "contains": "cosign",
+    "minLines": 7
   },
   {
     "id": "v",
-    "desc": "Has verifySignature: true",
+    "desc": "Enforces verifySignature: true",
     "kind": "file_contains",
     "points": 4,
     "path": "/opt/course/kf-cosign-{{.tag}}.yaml",
     "contains": "verifySignature: true"
+  },
+  {
+    "id": "no-false",
+    "desc": "verifySignature: false removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-cosign-{{.tag}}.yaml",
+    "contains": "verifySignature: false",
+    "absent": true
   }
 ]

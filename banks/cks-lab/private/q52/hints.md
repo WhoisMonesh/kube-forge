@@ -1,1 +1,1 @@
-Set `level: RequestResponse` for `configmaps`.
+- Replace `level: Metadata` with `level: RequestResponse` in `/opt/course/kf-audcm-{{.tag}}.yaml`.

@@ -1,7 +1,7 @@
 [
   {
     "id": "d",
-    "desc": "Drops ALL",
+    "desc": "Drops ALL capabilities",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -11,7 +11,7 @@
   },
   {
     "id": "a",
-    "desc": "Adds NET_BIND_SERVICE",
+    "desc": "Adds only NET_BIND_SERVICE",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",

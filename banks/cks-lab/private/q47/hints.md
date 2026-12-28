@@ -1,1 +1,1 @@
-Redirect `trivy --version` into `/opt/course/kf-trivy-{{.tag}}.txt`.
+- Run `trivy --version > /opt/course/kf-trivy-{{.tag}}.txt`.

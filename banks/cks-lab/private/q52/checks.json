@@ -1,18 +1,28 @@
 [
   {
     "id": "l",
-    "desc": "Has RequestResponse",
+    "desc": "Uses RequestResponse level",
     "kind": "file_contains",
-    "points": 4,
+    "points": 3,
     "path": "/opt/course/kf-audcm-{{.tag}}.yaml",
-    "contains": "RequestResponse"
+    "contains": "RequestResponse",
+    "minLines": 8
   },
   {
     "id": "c",
     "desc": "Covers configmaps",
     "kind": "file_contains",
-    "points": 3,
+    "points": 2,
     "path": "/opt/course/kf-audcm-{{.tag}}.yaml",
     "contains": "configmaps"
+  },
+  {
+    "id": "no-md",
+    "desc": "Metadata replaced",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-audcm-{{.tag}}.yaml",
+    "contains": "level: Metadata",
+    "absent": true
   }
 ]

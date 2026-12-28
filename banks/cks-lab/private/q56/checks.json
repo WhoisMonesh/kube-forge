@@ -1,12 +1,22 @@
 [
   {
     "id": "p",
-    "desc": "Readiness probe path /",
+    "desc": "Readiness probe path is /",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].readinessProbe.httpGet.path}",
     "equals": "/"
+  },
+  {
+    "id": "no-bad",
+    "desc": "/broken-ready removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/cks-q56-agent.yaml",
+    "contains": "/broken-ready",
+    "absent": true,
+    "minLines": 15
   }
 ]

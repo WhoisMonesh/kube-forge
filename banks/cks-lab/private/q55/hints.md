@@ -1,1 +1,1 @@
-Redirect `kubectl get ns` to `/opt/course/kf-inv-{{.tag}}.txt`.
+- Run `kubectl get namespaces --show-labels > /opt/course/kf-inv-{{.tag}}.txt`.

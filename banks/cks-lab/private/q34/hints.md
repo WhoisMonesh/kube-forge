@@ -1,1 +1,1 @@
-Write `net.ipv4.conf.all.rp_filter=1` to the file.
+- Change `rp_filter=0` to `rp_filter=1` in `/opt/course/kf-sysctl-{{.tag}}.conf`.

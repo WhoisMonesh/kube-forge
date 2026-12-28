@@ -1,3 +1,9 @@
-# Read-Only Root Filesystem
+### Security Finding: SEC-136 — Container Root Filesystem Is Writable
 
-In **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) with `readOnlyRootFilesystem: true`.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` allows writes directly into the container root filesystem.
+
+- **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
+- **Staged manifest:** `/opt/course/cks-q36-ro.yaml`
+
+**Acceptance criteria:**
+- Enforce `readOnlyRootFilesystem: true` on `Pod/{{.pod}}`.

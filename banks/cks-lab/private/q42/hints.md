@@ -1,1 +1,1 @@
-Set both `drop: ["ALL"]` and `add: ["NET_BIND_SERVICE"]`.
+- Replace `NET_RAW` with `ALL` and `SYS_ADMIN` with `NET_BIND_SERVICE` in `/opt/course/cks-q42-nbs.yaml`, then force-replace the Pod.

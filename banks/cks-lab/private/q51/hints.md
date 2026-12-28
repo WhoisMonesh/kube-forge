@@ -1,1 +1,1 @@
-Add `nonResourceURLs: ["/healthz*"]` with `level: None`.
+- Change `level: RequestResponse` to `level: None` in `/opt/course/kf-audh-{{.tag}}.yaml`.

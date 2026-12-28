@@ -1,3 +1,9 @@
-# Remediate Privileged Container
+### Critical Finding: SEC-140 — Container Running in Privileged Mode
 
-In **`{{.namespace}}`**, Pod **`{{.pod}}`** runs with `privileged: true`. Recreate it with **`privileged: false`**.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` runs with `privileged: true`, granting near-root access to the underlying host node.
+
+- **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
+- **Staged manifest:** `/opt/course/cks-q40-priv.yaml`
+
+**Acceptance criteria:**
+- Set `privileged: false` on container `app` and recreate `Pod/{{.pod}}`.

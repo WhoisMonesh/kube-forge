@@ -1,1 +1,1 @@
-Set `imagePullPolicy: Always`.
+- Update `imagePullPolicy:` to `Always` in `/opt/course/cks-q49-always.yaml` and force-replace the Pod.

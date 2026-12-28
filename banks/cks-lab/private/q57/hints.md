@@ -1,1 +1,1 @@
-Include `apk` and `priority: ERROR`.
+- Replace `disabled_pkg_mgr` with `apk, apt-get, yum` and `DEBUG` with `ERROR` in `/opt/course/kf-fpkg-{{.tag}}.yaml`.

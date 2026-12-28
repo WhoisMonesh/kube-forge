@@ -3,9 +3,19 @@
     "id": "nr",
     "desc": "runAsNonRoot enforced",
     "kind": "k8s_container_security",
-    "points": 7,
+    "points": 6,
     "namespace": "{{.namespace}}",
     "resource": "deployment/{{.dep}}",
     "contains": "runAsNonRoot"
+  },
+  {
+    "id": "no-false",
+    "desc": "runAsNonRoot: false removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/cks-q35-nonroot.yaml",
+    "contains": "runAsNonRoot: false",
+    "absent": true,
+    "minLines": 20
   }
 ]

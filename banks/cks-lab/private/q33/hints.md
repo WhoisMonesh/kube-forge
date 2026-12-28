@@ -1,1 +1,1 @@
-Set both `runAsUser` and `fsGroup` under `spec.securityContext`.
+- Edit `/opt/course/cks-q33-uid.yaml` and force-replace the immutable Pod.

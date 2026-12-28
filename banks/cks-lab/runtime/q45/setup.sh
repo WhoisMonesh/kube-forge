@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
-kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' | kubectl apply -f -
+mkdir -p /opt/course
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
+cat <<'EOF' > /opt/course/cks-q45-tag.yaml
 apiVersion: v1
 kind: Pod
-metadata: { name: {{.pod}}, namespace: {{.namespace}} }
+metadata:
+  name: {{.pod}}
+  namespace: {{.namespace}}
 spec:
   containers:
-    - { name: app, image: "busybox:latest", command: ["sleep", "3600"] }
+    - name: app
+      image: busybox:latest
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi
 EOF
+kubectl apply -f /opt/course/cks-q45-tag.yaml

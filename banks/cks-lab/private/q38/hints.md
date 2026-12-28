@@ -1,1 +1,1 @@
-Combine `readOnlyRootFilesystem: true` with an `emptyDir` mount at `/tmp`.
+- Fix both `readOnlyRootFilesystem` and `mountPath` in `/opt/course/cks-q38-tmp.yaml`, then force-replace the Pod.

@@ -1,1 +1,1 @@
-Combine pod-level `runAsNonRoot` with container-level `readOnlyRootFilesystem` and `allowPrivilegeEscalation: false`.
+- Fix all three boolean flags in `/opt/course/cks-q39-payment.yaml` and run `kubectl replace --force -f`.

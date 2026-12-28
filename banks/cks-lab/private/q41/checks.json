@@ -1,12 +1,22 @@
 [
   {
     "id": "s",
-    "desc": "Secret references correctly",
+    "desc": "Uses secretKeyRef for DB_PASSWORD",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}",
     "equals": "{{.secret}}"
+  },
+  {
+    "id": "no-pt",
+    "desc": "Hardcoded password removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cks-q41-db-secret.yaml",
+    "contains": "HARDCODED_PLAINTEXT_SECRET",
+    "absent": true,
+    "minLines": 22
   }
 ]

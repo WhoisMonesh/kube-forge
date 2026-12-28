@@ -1,1 +1,1 @@
-Recreate the pod with `securityContext.privileged: false`.
+- Set `privileged: false` in `/opt/course/cks-q40-priv.yaml` and run `kubectl replace --force -f`.

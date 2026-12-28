@@ -1,12 +1,22 @@
 [
   {
     "id": "s",
-    "desc": "imagePullSecrets name matches",
+    "desc": "Pull secret attached to SA",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 6,
     "namespace": "{{.namespace}}",
     "resource": "sa/{{.sa}}",
     "jsonpath": "{.imagePullSecrets[0].name}",
     "equals": "{{.secret}}"
+  },
+  {
+    "id": "no-stale",
+    "desc": "stale-regcred removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/cks-q46-ips.yaml",
+    "contains": "stale-regcred",
+    "absent": true,
+    "minLines": 6
   }
 ]

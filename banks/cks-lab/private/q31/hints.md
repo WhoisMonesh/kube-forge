@@ -1,1 +1,1 @@
-Explicitly set `hostPID`, `hostIPC`, and `hostNetwork` to `false`.
+- Edit `/opt/course/cks-q31-hostns.yaml` and recreate the immutable Pod with `kubectl replace --force -f`.

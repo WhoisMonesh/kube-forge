@@ -1,1 +1,1 @@
-Include `verifySignature: true` in `/opt/course/kf-cosign-{{.tag}}.yaml`.
+- Edit both `verifier` and `verifySignature` in `/opt/course/kf-cosign-{{.tag}}.yaml`.

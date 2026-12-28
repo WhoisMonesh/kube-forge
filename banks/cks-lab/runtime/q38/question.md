@@ -1,3 +1,9 @@
-# Read-Only RootFS + Writable /tmp
+### Security Ticket: SEC-138 — Read-Only RootFS with Isolated `/tmp` Scratch Space
 
-In **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) with `readOnlyRootFilesystem: true` and an `emptyDir` mounted at `/tmp`.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` runs writable and mounts its `emptyDir` scratch volume at `/opt/bad-tmp` instead of `/tmp`.
+
+- **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
+- **Staged manifest:** `/opt/course/cks-q38-tmp.yaml`
+
+**Acceptance criteria:**
+- Enforce `readOnlyRootFilesystem: true` and mount `scratch` at `/tmp`.

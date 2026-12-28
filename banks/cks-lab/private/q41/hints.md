@@ -1,1 +1,1 @@
-Use `secretKeyRef` instead of literal `value:`.
+- Replace the literal `value:` field with a `valueFrom.secretKeyRef` referencing `{{.secret}}` key `DB_PASSWORD`, then force-replace the manifest.

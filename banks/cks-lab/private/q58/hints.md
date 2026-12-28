@@ -1,1 +1,1 @@
-Match `rbac.authorization.k8s.io` with `rolebindings` and `level: Metadata`.
+- Update `level`, `group`, and `resources` in `/opt/course/kf-audrb-{{.tag}}.yaml`.

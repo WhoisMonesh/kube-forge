@@ -1,1 +1,1 @@
-Recreate using `busybox:1.37`.
+- Update the image in `/opt/course/cks-q45-tag.yaml` and run `kubectl set image`.

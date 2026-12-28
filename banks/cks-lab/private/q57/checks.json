@@ -1,18 +1,28 @@
 [
   {
     "id": "a",
-    "desc": "Matches apk",
-    "kind": "file_contains",
-    "points": 4,
-    "path": "/opt/course/kf-fpkg-{{.tag}}.yaml",
-    "contains": "apk"
-  },
-  {
-    "id": "p",
-    "desc": "ERROR priority",
+    "desc": "Detects apk package manager",
     "kind": "file_contains",
     "points": 3,
     "path": "/opt/course/kf-fpkg-{{.tag}}.yaml",
+    "contains": "apk",
+    "minLines": 6
+  },
+  {
+    "id": "p",
+    "desc": "Priority is ERROR",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-fpkg-{{.tag}}.yaml",
     "contains": "ERROR"
+  },
+  {
+    "id": "no-dis",
+    "desc": "disabled_pkg_mgr removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-fpkg-{{.tag}}.yaml",
+    "contains": "disabled_pkg_mgr",
+    "absent": true
   }
 ]

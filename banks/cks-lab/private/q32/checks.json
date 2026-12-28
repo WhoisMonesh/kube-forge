@@ -3,10 +3,20 @@
     "id": "c",
     "desc": "Drops ALL capabilities",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 6,
     "namespace": "{{.namespace}}",
     "resource": "deployment/{{.dep}}",
     "jsonpath": "{.spec.template.spec.containers[0].securityContext.capabilities.drop[0]}",
     "equals": "ALL"
+  },
+  {
+    "id": "no-mk",
+    "desc": "MKNOD removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/cks-q32-drop-all.yaml",
+    "contains": "MKNOD",
+    "absent": true,
+    "minLines": 22
   }
 ]
