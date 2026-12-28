@@ -10,11 +10,21 @@
   },
   {
     "id": "cap",
-    "desc": "Capacity matches",
+    "desc": "PV capacity matches",
     "kind": "k8s_jsonpath",
     "points": 3,
     "resource": "pv/{{.pv}}",
     "jsonpath": "{.spec.capacity.storage}",
     "equals": "{{.size}}"
+  },
+  {
+    "id": "no-del",
+    "desc": "Delete reclaimPolicy removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q64-pv.yaml",
+    "contains": "persistentVolumeReclaimPolicy: Delete",
+    "absent": true,
+    "minLines": 12
   }
 ]

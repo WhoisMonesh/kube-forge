@@ -1,12 +1,22 @@
 [
   {
     "id": "e",
-    "desc": "externalName matches",
+    "desc": "externalName matches target",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "svc/{{.svc}}",
     "jsonpath": "{.spec.externalName}",
     "equals": "{{.target}}"
+  },
+  {
+    "id": "no-leg",
+    "desc": "Retired hostname removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q45-ext.yaml",
+    "contains": "legacy.invalid.example",
+    "absent": true,
+    "minLines": 8
   }
 ]

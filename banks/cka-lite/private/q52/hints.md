@@ -1,1 +1,2 @@
-Configure `spec.strategy.rollingUpdate.maxUnavailable: 0`.
+- Inspect `spec.strategy.rollingUpdate` in `/opt/course/cka-q52-rollout.yaml`.
+- Change `maxUnavailable` to `0` and re-apply.

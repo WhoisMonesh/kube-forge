@@ -1,1 +1,2 @@
-Set `policyTypes: ["Egress"]` with empty `podSelector: {}`.
+- Inspect `kubectl get networkpolicy default-deny-egress -n {{.namespace}} -o yaml`.
+- Update `policyTypes` to `Egress` in `/opt/course/cka-q47-deny-egress.yaml` and re-apply.

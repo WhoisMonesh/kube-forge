@@ -3,18 +3,28 @@
     "id": "s",
     "desc": "StatefulSet exists",
     "kind": "k8s_exists",
-    "points": 4,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "statefulset/{{.sts}}"
   },
   {
     "id": "sn",
-    "desc": "serviceName matches",
+    "desc": "serviceName matches headless svc",
     "kind": "k8s_jsonpath",
     "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "statefulset/{{.sts}}",
     "jsonpath": "{.spec.serviceName}",
     "equals": "{{.sts}}-svc"
+  },
+  {
+    "id": "no-bad",
+    "desc": "wrong-headless-svc removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q56-sts.yaml",
+    "contains": "wrong-headless-svc",
+    "absent": true,
+    "minLines": 25
   }
 ]

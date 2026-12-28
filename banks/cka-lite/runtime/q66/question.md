@@ -1,3 +1,12 @@
-# Bounded emptyDir Volume
+### Reliability Ticket: STO-266 — Cap Ephemeral emptyDir Storage Usage
 
-In namespace **`{{.namespace}}`**, create Pod **`{{.pod}}`** (`busybox:1.37`, `sleep 3600`) mounting an `emptyDir` with `sizeLimit: 64Mi` at **`/cache`**.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` configured a `10Gi` `emptyDir` scratch volume, risking node ephemeral-storage pressure on shared workers.
+
+- **Namespace:** `{{.namespace}}`
+- **Pod:** `{{.pod}}`
+- **Required `sizeLimit`:** `64Mi`
+- **Staged manifest:** `/opt/course/cka-q66-emptydir.yaml`
+
+**Acceptance criteria:**
+- `Pod/{{.pod}}` caps `volumes[0].emptyDir.sizeLimit` at `64Mi`.
+- Old `sizeLimit: 10Gi` is removed from `/opt/course/cka-q66-emptydir.yaml`.

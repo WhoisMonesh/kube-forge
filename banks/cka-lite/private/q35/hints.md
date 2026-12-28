@@ -1,1 +1,2 @@
-Set `automountServiceAccountToken: false` directly on the ServiceAccount.
+- Inspect `kubectl get sa {{.sa}} -n {{.namespace}} -o yaml`.
+- Change `automountServiceAccountToken` to `false` in `/opt/course/cka-q35-sa.yaml` and re-apply.

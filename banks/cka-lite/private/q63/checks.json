@@ -9,12 +9,22 @@
   },
   {
     "id": "e",
-    "desc": "Env var API_TOKEN references secret",
+    "desc": "env references correct Secret",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}",
     "equals": "{{.secret}}"
+  },
+  {
+    "id": "no-bad",
+    "desc": "wrong-secret-name removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q63-secret-env.yaml",
+    "contains": "wrong-secret-name",
+    "absent": true,
+    "minLines": 22
   }
 ]

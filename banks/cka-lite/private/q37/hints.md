@@ -1,1 +1,1 @@
-Define `kind: BackupSchedule` under `spec.names` with `served: true` and `storage: true`.
+- Review `/opt/course/cka-q37-crd.yaml` to verify group, plural, and schema, then apply it with `kubectl apply -f`.

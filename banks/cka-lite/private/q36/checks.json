@@ -1,10 +1,9 @@
 [
   {
     "id": "allow",
-    "desc": "Can list deployments",
+    "desc": "Can list deployments.apps",
     "kind": "k8s_rbac",
     "points": 4,
-    "namespace": "{{.namespace}}",
     "verb": "list",
     "resource": "deployments.apps",
     "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
@@ -12,11 +11,10 @@
   },
   {
     "id": "deny",
-    "desc": "Cannot create deployments",
+    "desc": "Cannot delete deployments.apps",
     "kind": "k8s_rbac",
     "points": 3,
-    "namespace": "{{.namespace}}",
-    "verb": "create",
+    "verb": "delete",
     "resource": "deployments.apps",
     "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
     "expectedAllowed": false

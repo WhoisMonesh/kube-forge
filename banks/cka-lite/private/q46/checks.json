@@ -1,7 +1,7 @@
 [
   {
     "id": "np",
-    "desc": "Policy enforces Ingress",
+    "desc": "NetworkPolicy enforces Ingress",
     "kind": "k8s_netpol_exists",
     "points": 4,
     "namespace": "{{.namespace}}",
@@ -10,12 +10,22 @@
   },
   {
     "id": "sel",
-    "desc": "Selects role=backend",
+    "desc": "Selects role=backend pods",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "networkpolicy/allow-from-frontend",
     "jsonpath": "{.spec.podSelector.matchLabels.role}",
     "equals": "backend"
+  },
+  {
+    "id": "no-wrong",
+    "desc": "wrong-role removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q46-allow-fe.yaml",
+    "contains": "wrong-role",
+    "absent": true,
+    "minLines": 12
   }
 ]

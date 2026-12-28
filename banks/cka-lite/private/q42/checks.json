@@ -1,7 +1,7 @@
 [
   {
     "id": "t",
-    "desc": "Type is ClusterIP",
+    "desc": "Service type is ClusterIP",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -11,10 +11,21 @@
   },
   {
     "id": "ep",
-    "desc": "Has ready endpoint",
+    "desc": "Service has active endpoints",
     "kind": "k8s_service_endpoints",
     "points": 3,
     "namespace": "{{.namespace}}",
-    "resource": "{{.svc}}"
+    "resource": "{{.svc}}",
+    "equals": "1"
+  },
+  {
+    "id": "no-np",
+    "desc": "NodePort drift removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q42-clusterip.yaml",
+    "contains": "cip-wrong",
+    "absent": true,
+    "minLines": 25
   }
 ]

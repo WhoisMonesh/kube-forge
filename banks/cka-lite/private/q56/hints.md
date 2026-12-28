@@ -1,1 +1,1 @@
-Use `kind: StatefulSet` with `spec.serviceName: {{.sts}}-svc`.
+- Note that `StatefulSet.spec.serviceName` is immutable — edit `/opt/course/cka-q56-sts.yaml` and recreate the StatefulSet with `kubectl replace --force -f`.

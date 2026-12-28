@@ -1,1 +1,1 @@
-Set `emptyDir.sizeLimit: 64Mi`.
+- Note that pod volumes are immutable — update `sizeLimit:` to `64Mi` in `/opt/course/cka-q66-emptydir.yaml` and force-replace the Pod.

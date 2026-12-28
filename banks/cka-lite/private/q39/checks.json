@@ -1,10 +1,20 @@
 [
   {
     "id": "f",
-    "desc": "Contains configmaps",
+    "desc": "Inventory contains configmaps",
     "kind": "file_contains",
     "points": 4,
     "path": "/opt/course/kf-{{.tag}}.txt",
-    "contains": "configmaps"
+    "contains": "configmaps",
+    "minLines": 2
+  },
+  {
+    "id": "no-stale",
+    "desc": "Stale marker removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/kf-{{.tag}}.txt",
+    "contains": "STALE-API-INVENTORY",
+    "absent": true
   }
 ]

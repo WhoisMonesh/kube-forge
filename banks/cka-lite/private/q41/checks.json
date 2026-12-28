@@ -1,7 +1,7 @@
 [
   {
     "id": "l",
-    "desc": "Owner label matches",
+    "desc": "owner label matches",
     "kind": "k8s_jsonpath",
     "points": 2,
     "resource": "namespace/{{.namespace}}",
@@ -10,11 +10,21 @@
   },
   {
     "id": "a",
-    "desc": "Tier annotation matches",
+    "desc": "tier annotation is core",
     "kind": "k8s_jsonpath",
     "points": 2,
     "resource": "namespace/{{.namespace}}",
     "jsonpath": "{.metadata.annotations.tier}",
     "equals": "core"
+  },
+  {
+    "id": "no-unk",
+    "desc": "Placeholder values removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q41-ops-ns.yaml",
+    "contains": "unknown",
+    "absent": true,
+    "minLines": 7
   }
 ]

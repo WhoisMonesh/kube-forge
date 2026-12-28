@@ -1,1 +1,1 @@
-Set `persistentVolumeReclaimPolicy: Retain` and `hostPath.path`.
+- Update `storage:` and `persistentVolumeReclaimPolicy:` in `/opt/course/cka-q64-pv.yaml`, then recreate the PV with `kubectl replace --force -f`.

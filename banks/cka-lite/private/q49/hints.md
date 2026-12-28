@@ -1,1 +1,1 @@
-Set `parentRefs[0].name: forge-gw` and `namespace: default`.
+- Update `parentRefs[0].name` and `matches[0].path.value` in `/opt/course/cka-q49-route-prefix.yaml`, then re-apply.

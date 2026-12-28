@@ -1,19 +1,13 @@
 ```bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: Deployment
-metadata: { name: {{.dep}}, namespace: {{.namespace}} }
-spec:
-  replicas: 2
-  selector: { matchLabels: { app: {{.dep}} } }
-  template:
-    metadata: { labels: { app: {{.dep}} } }
-    spec:
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
-          labelSelector: { matchLabels: { app: {{.dep}} } }
-      containers: [{ name: app, image: busybox:1.37, command: ["sleep", "3600"] }]
-EOF
+# 1. Inspect current topologyKey
+kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].topologyKey}{"\n"}'
+
+# 2. Update topologyKey to kubernetes.io/hostname and re-apply
+sed -i.bak 's|topology.kubernetes.io/wrong-key|kubernetes.io/hostname|' /opt/course/cka-q61-tsc.yaml && rm -f /opt/course/cka-q61-tsc.yaml.bak
+kubectl apply -f /opt/course/cka-q61-tsc.yaml
+
+# 3. Verify updated topologyKey
+kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].topologyKey}{"\n"}'
 ```
+
+**Root cause & fix:** `topologySpreadConstraints` targeted `topology.kubernetes.io/wrong-key`, disabling node-level balancing. Setting `topologyKey: kubernetes.io/hostname` spreads replicas cleanly across distinct nodes.

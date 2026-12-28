@@ -1,1 +1,1 @@
-Set `imagePullPolicy: IfNotPresent` on the container spec.
+- Update `imagePullPolicy` in `/opt/course/cka-q60-pullpolicy.yaml` and re-apply.

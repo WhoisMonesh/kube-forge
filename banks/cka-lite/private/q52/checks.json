@@ -17,5 +17,15 @@
     "namespace": "{{.namespace}}",
     "resource": "deployment/{{.dep}}",
     "equals": "2"
+  },
+  {
+    "id": "no-1",
+    "desc": "maxUnavailable: 1 removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q52-rollout.yaml",
+    "contains": "maxUnavailable: 1",
+    "absent": true,
+    "minLines": 22
   }
 ]

@@ -1,11 +1,21 @@
 [
   {
     "id": "np",
-    "desc": "NetworkPolicy enforces Egress",
+    "desc": "Enforces Egress policyType",
     "kind": "k8s_netpol_exists",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "default-deny-egress",
     "contains": "Egress"
+  },
+  {
+    "id": "no-in",
+    "desc": "Stale Ingress entry removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q47-deny-egress.yaml",
+    "contains": "- Ingress",
+    "absent": true,
+    "minLines": 8
   }
 ]

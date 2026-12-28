@@ -1,1 +1,2 @@
-Set `spec.priorityClassName: system-cluster-critical`.
+- Note that `priorityClassName` is immutable on an existing Pod.
+- Edit `/opt/course/cka-q40-crit-pod.yaml` and run `kubectl replace --force -f`.

@@ -1,1 +1,1 @@
-Use `persistentVolumeClaim.claimName: {{.pvc}}` in `spec.volumes`.
+- Fix both `mountPath:` and `claimName:` in `/opt/course/cka-q65-pvc-pod.yaml`, then force-replace the manifest so the Pod recreates cleanly.

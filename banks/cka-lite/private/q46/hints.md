@@ -1,1 +1,2 @@
-Target `role: backend` and allow `from` `podSelector` `role: frontend` on TCP `8080`.
+- Inspect `kubectl get networkpolicy allow-from-frontend -n {{.namespace}} -o yaml`.
+- Fix `spec.podSelector.matchLabels.role` to `backend` in `/opt/course/cka-q46-allow-fe.yaml` and re-apply.

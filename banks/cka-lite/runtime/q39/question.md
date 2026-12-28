@@ -1,3 +1,9 @@
-# Export API Version Inventory
+### Operations Ticket: OPS-439 — Export Live API Resource Inventory
 
-Write the output of `kubectl api-resources --namespaced=true` to **`/opt/course/kf-{{.tag}}.txt`**.
+Before upgrading the cluster control plane, export the live API resource inventory from `kubectl api-resources` to `/opt/course/kf-{{.tag}}.txt`.
+
+- **Output file:** `/opt/course/kf-{{.tag}}.txt`
+
+**Acceptance criteria:**
+- Overwrite `/opt/course/kf-{{.tag}}.txt` with live `kubectl api-resources` output.
+- Must include `configmaps` and remove `STALE-API-INVENTORY`.

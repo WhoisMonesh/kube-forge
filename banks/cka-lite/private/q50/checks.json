@@ -3,9 +3,27 @@
     "id": "gw",
     "desc": "Attached to forge-gw",
     "kind": "k8s_gateway_route",
-    "points": 9,
+    "points": 6,
     "namespace": "{{.namespace}}",
     "resource": "{{.route}}",
     "equals": "forge-gw"
+  },
+  {
+    "id": "hdr",
+    "desc": "Header match preserved",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q50-route-hdr.yaml",
+    "contains": "x-env",
+    "minLines": 12
+  },
+  {
+    "id": "no-stg",
+    "desc": "staging-gw removed",
+    "kind": "file_contains",
+    "points": 1,
+    "path": "/opt/course/cka-q50-route-hdr.yaml",
+    "contains": "staging-gw",
+    "absent": true
   }
 ]

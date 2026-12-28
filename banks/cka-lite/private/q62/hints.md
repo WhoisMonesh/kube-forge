@@ -1,1 +1,2 @@
-Reference the ConfigMap in `spec.volumes[].configMap.name`.
+- Fix both `greeting:` and `mountPath:` in `/opt/course/cka-q62-cm-vol.yaml`.
+- Because `volumeMounts` on a running Pod are immutable, recreate the Pod with `kubectl replace --force -f /opt/course/cka-q62-cm-vol.yaml`.

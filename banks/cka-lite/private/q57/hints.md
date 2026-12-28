@@ -1,1 +1,1 @@
-Configure `spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution`.
+- Inspect `spec.affinity` in `/opt/course/cka-q57-affinity.yaml`, fix the key to `kubernetes.io/os`, and force-replace the Pod.

@@ -1,1 +1,1 @@
-Add `headers: [{ name: X-Canary, value: "true" }]` under `spec.rules[0].matches`.
+- Update `parentRefs[0].name` from `staging-gw` to `forge-gw` in `/opt/course/cka-q50-route-hdr.yaml` and re-apply.

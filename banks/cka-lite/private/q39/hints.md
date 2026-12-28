@@ -1,1 +1,1 @@
-Redirect `kubectl api-resources --namespaced=true` to the file.
+- Run `kubectl api-resources > /opt/course/kf-{{.tag}}.txt` and verify `configmaps` appears in the file.

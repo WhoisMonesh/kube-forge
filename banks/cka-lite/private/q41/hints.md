@@ -1,1 +1,2 @@
-Use `kubectl label ns` and `kubectl annotate ns`.
+- Inspect `kubectl get namespace {{.namespace}} -o yaml`.
+- Update `owner:` and `tier:` in `/opt/course/cka-q41-ops-ns.yaml` and re-apply.

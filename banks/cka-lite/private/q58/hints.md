@@ -1,1 +1,1 @@
-Add `spec.initContainers[0].name: prepare` sharing the `emptyDir` volume.
+- Rename `broken-init` to `prepare` in `/opt/course/cka-q58-init.yaml` and force-replace the Pod.

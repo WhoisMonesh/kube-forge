@@ -1,1 +1,1 @@
-Define both containers in `spec.containers` mounting the same `emptyDir`.
+- Update `name: legacy-tailer` to `name: log-shipper` in `/opt/course/cka-q59-sidecar.yaml` and force-replace the Pod.

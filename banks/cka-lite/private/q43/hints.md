@@ -1,1 +1,1 @@
-Set `spec.type: NodePort`.
+- Change `type: ClusterIP` to `type: NodePort` in `/opt/course/cka-q43-nodeport.yaml` and re-apply.

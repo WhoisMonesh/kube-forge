@@ -1,1 +1,2 @@
-Use `--resource=deployments.apps`.
+- Test permissions with `kubectl auth can-i delete deployments.apps --as=system:serviceaccount:{{.namespace}}:{{.sa}}`.
+- Remove the `delete` verb from `/opt/course/cka-q36-dep-rbac.yaml` and re-apply.

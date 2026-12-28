@@ -1,1 +1,2 @@
-Use `kubectl create service externalname`.
+- Inspect `kubectl get svc {{.svc}} -n {{.namespace}} -o yaml`.
+- Update `externalName:` to `{{.target}}` in `/opt/course/cka-q45-ext.yaml` and re-apply.

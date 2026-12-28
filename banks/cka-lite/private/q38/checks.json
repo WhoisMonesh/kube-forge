@@ -1,12 +1,22 @@
 [
   {
     "id": "pdb",
-    "desc": "minAvailable is 1",
+    "desc": "PDB minAvailable is 1",
     "kind": "k8s_jsonpath",
-    "points": 7,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "pdb/{{.pdb}}",
     "jsonpath": "{.spec.minAvailable}",
     "equals": "1"
+  },
+  {
+    "id": "no-zero",
+    "desc": "minAvailable: 0 removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q38-pdb.yaml",
+    "contains": "minAvailable: 0",
+    "absent": true,
+    "minLines": 8
   }
 ]

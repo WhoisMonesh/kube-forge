@@ -1,1 +1,1 @@
-Set `spec.sessionAffinity: ClientIP`.
+- Update `sessionAffinity:` to `ClientIP` in `/opt/course/cka-q51-affinity.yaml` and re-apply.

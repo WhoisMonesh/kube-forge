@@ -1,7 +1,7 @@
 [
   {
     "id": "p",
-    "desc": "Pod mounts /data",
+    "desc": "Mounts /data",
     "kind": "k8s_jsonpath",
     "points": 4,
     "namespace": "{{.namespace}}",
@@ -11,12 +11,22 @@
   },
   {
     "id": "v",
-    "desc": "Claim name matches",
+    "desc": "Uses correct PVC claimName",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.volumes[0].persistentVolumeClaim.claimName}",
     "equals": "{{.pvc}}"
+  },
+  {
+    "id": "no-bad",
+    "desc": "wrong-pvc removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q65-pvc-pod.yaml",
+    "contains": "wrong-pvc",
+    "absent": true,
+    "minLines": 25
   }
 ]

@@ -1,1 +1,1 @@
-Use `secretKeyRef` under `spec.containers[0].env`.
+- Fix `secretKeyRef.name` in `/opt/course/cka-q63-secret-env.yaml` and force-replace the Pod.

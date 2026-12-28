@@ -1,1 +1,1 @@
-Set `spec.clusterIP: None`.
+- Remember `spec.clusterIP` is immutable — update `/opt/course/cka-q44-headless.yaml` to include `clusterIP: None` and recreate the Service with `kubectl replace --force -f`.

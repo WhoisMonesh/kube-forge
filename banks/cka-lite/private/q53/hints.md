@@ -1,1 +1,1 @@
-Use `kind: DaemonSet` matching `selector.matchLabels` to template labels.
+- Review `/opt/course/cka-q53-daemonset.yaml` and apply it with `kubectl apply -f`.

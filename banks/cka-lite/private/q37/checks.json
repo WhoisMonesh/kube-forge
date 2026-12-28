@@ -1,9 +1,18 @@
 [
   {
     "id": "crd",
-    "desc": "CRD exists",
+    "desc": "BackupSchedule CRD exists",
     "kind": "k8s_exists",
-    "points": 9,
+    "points": 7,
     "resource": "crd/backupschedules.{{.group}}"
+  },
+  {
+    "id": "scope",
+    "desc": "CRD scope is Namespaced",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "resource": "crd/backupschedules.{{.group}}",
+    "jsonpath": "{.spec.scope}",
+    "equals": "Namespaced"
   }
 ]

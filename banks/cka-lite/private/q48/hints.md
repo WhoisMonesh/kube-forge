@@ -1,1 +1,1 @@
-Include both `Ingress` and `Egress` in `spec.policyTypes`.
+- Add `- Egress` under `policyTypes:` in `/opt/course/cka-q48-deny-all.yaml` and re-apply.

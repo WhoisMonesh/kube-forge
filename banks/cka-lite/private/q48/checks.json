@@ -1,7 +1,7 @@
 [
   {
     "id": "in",
-    "desc": "Blocks Ingress",
+    "desc": "Enforces Ingress",
     "kind": "k8s_netpol_exists",
     "points": 4,
     "namespace": "{{.namespace}}",
@@ -10,7 +10,7 @@
   },
   {
     "id": "eg",
-    "desc": "Blocks Egress",
+    "desc": "Enforces Egress",
     "kind": "k8s_netpol_exists",
     "points": 4,
     "namespace": "{{.namespace}}",

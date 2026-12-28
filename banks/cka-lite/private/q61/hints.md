@@ -1,1 +1,1 @@
-Configure `spec.template.spec.topologySpreadConstraints[0].topologyKey: kubernetes.io/hostname`.
+- Inspect `spec.template.spec.topologySpreadConstraints` in `/opt/course/cka-q61-tsc.yaml`, fix `topologyKey`, and re-apply.

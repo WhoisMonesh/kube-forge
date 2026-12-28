@@ -1,12 +1,21 @@
 [
   {
     "id": "h",
-    "desc": "clusterIP is None",
+    "desc": "Service clusterIP is None",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "svc/{{.svc}}",
     "jsonpath": "{.spec.clusterIP}",
     "equals": "None"
+  },
+  {
+    "id": "manifest",
+    "desc": "Manifest contains clusterIP: None",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q44-headless.yaml",
+    "contains": "clusterIP: None",
+    "minLines": 10
   }
 ]

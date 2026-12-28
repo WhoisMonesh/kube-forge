@@ -1,14 +1,13 @@
 ```bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: apps/v1
-kind: DaemonSet
-metadata: { name: {{.ds}}, namespace: {{.namespace}} }
-spec:
-  selector: { matchLabels: { app: {{.ds}} } }
-  template:
-    metadata: { labels: { app: {{.ds}} } }
-    spec:
-      containers:
-        - { name: agent, image: busybox:1.37, command: ["sleep", "3600"] }
-EOF
+# 1. Confirm DaemonSet is currently missing and inspect manifest
+kubectl get daemonset {{.ds}} -n {{.namespace}} 2>&1 || true
+head -n 15 /opt/course/cka-q53-daemonset.yaml
+
+# 2. Deploy the staged DaemonSet manifest
+kubectl apply -f /opt/course/cka-q53-daemonset.yaml
+
+# 3. Verify DaemonSet exists
+kubectl get daemonset {{.ds}} -n {{.namespace}}
 ```
+
+**Root cause & fix:** The node logging DaemonSet manifest was reviewed and staged on disk but never applied to `{{.namespace}}`. Applying `/opt/course/cka-q53-daemonset.yaml` deploys the agent onto cluster nodes.

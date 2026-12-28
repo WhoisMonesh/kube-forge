@@ -8,5 +8,15 @@
     "resource": "deployment/{{.dep}}",
     "jsonpath": "{.spec.template.spec.containers[0].imagePullPolicy}",
     "equals": "IfNotPresent"
+  },
+  {
+    "id": "no-alw",
+    "desc": "Always removed from manifest",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q60-pullpolicy.yaml",
+    "contains": "imagePullPolicy: Always",
+    "absent": true,
+    "minLines": 22
   }
 ]

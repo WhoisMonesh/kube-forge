@@ -3,10 +3,20 @@
     "id": "sa",
     "desc": "sessionAffinity is ClientIP",
     "kind": "k8s_jsonpath",
-    "points": 6,
+    "points": 5,
     "namespace": "{{.namespace}}",
     "resource": "svc/{{.svc}}",
     "jsonpath": "{.spec.sessionAffinity}",
     "equals": "ClientIP"
+  },
+  {
+    "id": "no-none",
+    "desc": "sessionAffinity: None removed",
+    "kind": "file_contains",
+    "points": 2,
+    "path": "/opt/course/cka-q51-affinity.yaml",
+    "contains": "sessionAffinity: None",
+    "absent": true,
+    "minLines": 12
   }
 ]
