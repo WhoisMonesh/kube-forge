@@ -2,6 +2,7 @@ bin/
 dist/
 web/node_modules/
 web/dist/
+web/public/wasm/
 .data/
 *.log
 .DS_Store

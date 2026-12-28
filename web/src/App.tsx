@@ -18,6 +18,7 @@ import {
 } from "./api";
 import { Markdown } from "./components/Markdown";
 import { TerminalPane } from "./TerminalPane";
+import { isWasmMode } from "./wasmBridge";
 
 type Screen = "exams" | "mode" | "progress";
 type Theme = "system" | "light" | "dark";
@@ -851,14 +852,37 @@ export function App() {
                 ) : (
                   <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem", color: "#c3ccd9" }}>
                     <div style={{ maxWidth: 460, textAlign: "center", lineHeight: 1.6 }}>
-                      <h3 style={{ marginTop: 0, color: "#fff" }}>Full Linux Desktop + Restricted Firefox</h3>
-                      <p>
-                        Start the full containerized stack (<code>k3s</code> + <code>kf-proxy</code> + <code>kf-desktop</code> + <code>kf-server</code>) to unlock the live XFCE4 desktop, terminal, and allowlisted Firefox docs browser right inside this pane:
-                      </p>
-                      <pre style={{ background: "#161d2b", padding: "0.75rem", borderRadius: 8, textAlign: "left", overflowX: "auto" }}>
+                      <h3 style={{ marginTop: 0, color: "#fff" }}>
+                        {isWasmMode() ? "In-Browser WASM Sandbox & Real Control Plane Demos" : "Full Linux Desktop + Restricted Firefox"}
+                      </h3>
+                      {isWasmMode() ? (
+                        <>
+                          <p>
+                            You are running the <strong>NIGHTLY pure-browser WASM</strong> build — all <strong>220 questions</strong> (140 hands-on labs + 80 MCQs) execute locally in your browser with zero server or Docker required.
+                          </p>
+                          <p style={{ fontSize: "0.88rem", color: "#9aa7ba" }}>
+                            Want a real upstream Kubernetes control plane or Linux kernel in WASM? Explore these experimental demos alongside kube-forge:
+                          </p>
+                          <div style={{ display: "flex", gap: "0.6rem", justifyContent: "center", flexWrap: "wrap", margin: "0.9rem 0" }}>
+                            <a className="btn btn-primary btn-sm" href="https://jkroepke.de/tabernetes/" target="_blank" rel="noreferrer">
+                              Tabernetes (K8s WASM) ↗
+                            </a>
+                            <a className="btn btn-ghost btn-sm" href="https://unkernel.dev/" target="_blank" rel="noreferrer">
+                              Unkernel (Linux WASM) ↗
+                            </a>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            Start the full containerized stack (<code>k3s</code> + <code>kf-proxy</code> + <code>kf-desktop</code> + <code>kf-server</code>) to unlock the live XFCE4 desktop, terminal, and allowlisted Firefox docs browser right inside this pane:
+                          </p>
+                          <pre style={{ background: "#161d2b", padding: "0.75rem", borderRadius: 8, textAlign: "left", overflowX: "auto" }}>
 {`cd kube-forge
 ./kf up`}
-                      </pre>
+                          </pre>
+                        </>
+                      )}
                     </div>
                   </div>
                 )
@@ -1519,7 +1543,11 @@ export now="--force --grace-period=0"`}
           </nav>
         </div>
         <div className="navbar-right">
-          <span className="pill pill-blue">k3s lite + xterm.js</span>
+          {isWasmMode() ? (
+            <span className="pill pill-warn">NIGHTLY · Browser WASM</span>
+          ) : (
+            <span className="pill pill-blue">k3s lite + xterm.js</span>
+          )}
           <span className="pill pill-green">answer-key isolated</span>
           <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title={`Theme: ${theme}`}>
             {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
