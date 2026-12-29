@@ -1,17 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.initContainers[*].name}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
+
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["initContainers"][0]["name"]="{{.initName}}"; print(json.dumps(o))' | kubectl replace --force -f -
+
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.initContainers[0].name}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|name: legacy-init|name: {{.initName}}|' /opt/course/ckad-q08-{{.pod}}.yaml && rm -f /opt/course/ckad-q08-{{.pod}}.yaml.bak
-kubectl -n {{.namespace}} replace --force -f /opt/course/ckad-q08-{{.pod}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.initContainers[0].name}'
-```
-
-**Root cause & fix:** Pod `{{.pod}}` used the deprecated initContainer name `legacy-init`. Updating it to `{{.initName}}` in place and force-replacing the Pod brings it into compliance while preserving the shared `/work` volume.
+**Root cause & fix:** `Pod/{{.pod}}` still used the legacy initContainer `legacy-init`. Recreating the Pod with initContainer `{{.initName}}` satisfies the boot-gate contract.

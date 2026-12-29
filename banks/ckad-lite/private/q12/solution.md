@@ -1,17 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} get deployment {{.deploy}} -o jsonpath='{.spec.strategy}'
+# 1. Diagnose live cluster state
+kubectl get deployment {{.deploy}} -n {{.namespace}} -o jsonpath='{.spec.strategy}{"\n"}'
+
+# 2. Fix live resource directly
+kubectl patch deployment {{.deploy}} -n {{.namespace}} --type=merge -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":"25%","maxUnavailable":0}}}}'
+
+# 3. Verify live outcome
+kubectl get deployment {{.deploy}} -n {{.namespace}} -o jsonpath='{.spec.strategy.rollingUpdate.maxUnavailable}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|maxUnavailable: 100%|maxUnavailable: {{.maxUnavail}}|' /opt/course/ckad-q12-{{.deploy}}.yaml && rm -f /opt/course/ckad-q12-{{.deploy}}.yaml.bak
-kubectl apply -f /opt/course/ckad-q12-{{.deploy}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get deployment {{.deploy}} -o jsonpath='{.spec.strategy.rollingUpdate.maxUnavailable}'
-```
-
-**Root cause & fix:** `maxUnavailable: 100%` allowed all replicas to terminate simultaneously during a rollout. Setting `maxUnavailable` to `{{.maxUnavail}}` in place enforces the availability budget during updates.
+**Root cause & fix:** `Deployment/{{.deploy}}` allowed `maxUnavailable: 100%`, causing complete outages on rollout. Patching `maxUnavailable` to `0` enforces zero-downtime updates.

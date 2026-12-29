@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q10-{{.sa}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -13,4 +12,3 @@ metadata:
     security-review: pending
 automountServiceAccountToken: true
 EOF
-kubectl apply -f /opt/course/ckad-q10-{{.sa}}.yaml

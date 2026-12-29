@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q06-{{.job}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -28,4 +27,3 @@ spec:
             requests: { cpu: "25m", memory: "32Mi" }
             limits: { memory: "64Mi" }
 EOF
-kubectl apply -f /opt/course/ckad-q06-{{.job}}.yaml

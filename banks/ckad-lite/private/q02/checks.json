@@ -3,16 +3,16 @@
     "id": "gw-attach",
     "desc": "HTTPRoute attached to forge-gw",
     "kind": "k8s_gateway_route",
-    "points": 5,
+    "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "{{.routeName}}",
     "equals": "forge-gw"
   },
   {
     "id": "no-legacy",
-    "desc": "Old legacy-gw reference removed",
+    "desc": "Legacy Gateway parentRef removed live",
     "kind": "k8s_jsonpath",
-    "points": 1,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "httproute/{{.routeName}}",
     "jsonpath": "{.spec.parentRefs[0].name}",
@@ -21,11 +21,12 @@
   },
   {
     "id": "file-struct",
-    "desc": "Staged manifest keeps Gateway API structure",
-    "kind": "file_contains",
+    "desc": "HTTPRoute forwards to backend port 80",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/ckad-q02-{{.routeName}}.yaml",
-    "contains": "kind: HTTPRoute",
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.routeName}}",
+    "jsonpath": "{.spec.rules[0].backendRefs[0].port}",
+    "equals": "80"
   }
 ]

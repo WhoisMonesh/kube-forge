@@ -1,6 +1,6 @@
 # Missing Credential Key in Application Secret
 
-The API service in namespace **`{{.namespace}}`** failed startup validation because Secret **`{{.secret}}`** (staged at **`/opt/course/ckad-q03-{{.secret}}.yaml`**) is missing the required credential key **`{{.key}}`**.
+The API service in namespace **`{{.namespace}}`** failed startup validation because Secret **`{{.secret}}`** (staged at **the live cluster resource**) is missing the required credential key **`{{.key}}`**.
 
 ## Acceptance Criteria
 - Ensure Secret **`{{.secret}}`** in namespace **`{{.namespace}}`** is type **`Opaque`** and contains key **`{{.key}}`** with a non-empty value.

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q03-{{.secret}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -15,4 +14,3 @@ stringData:
   APP_ENV: "production"
   LEGACY_TOKEN: "deprecated-rotate-me"
 EOF
-kubectl apply -f /opt/course/ckad-q03-{{.secret}}.yaml

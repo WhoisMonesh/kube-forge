@@ -11,20 +11,21 @@
   },
   {
     "id": "no-unclass",
-    "desc": "Placeholder unclassified label removed",
-    "kind": "file_contains",
+    "desc": "Unclassified tier label replaced live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q13-{{.pod}}.yaml",
-    "contains": "tier: unclassified",
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.metadata.labels.tier}",
+    "equals": "unclassified",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps full Pod spec",
-    "kind": "file_contains",
+    "desc": "Pod exists in live cluster",
+    "kind": "k8s_exists",
     "points": 1,
-    "path": "/opt/course/ckad-q13-{{.pod}}.yaml",
-    "contains": "kind: Pod",
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}"
   }
 ]

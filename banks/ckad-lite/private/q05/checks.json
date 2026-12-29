@@ -11,20 +11,23 @@
   },
   {
     "id": "no-zero",
-    "desc": "initialDelaySeconds: 0 removed from manifest",
-    "kind": "file_contains",
+    "desc": "Zero initialDelaySeconds replaced live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q05-{{.pod}}.yaml",
-    "contains": "initialDelaySeconds: 0",
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].readinessProbe.initialDelaySeconds}",
+    "equals": "0",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps full Pod spec",
-    "kind": "file_contains",
+    "desc": "readinessProbe HTTP path configured",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q05-{{.pod}}.yaml",
-    "contains": "readinessProbe:",
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].readinessProbe.httpGet.path}",
+    "contains": "/"
   }
 ]

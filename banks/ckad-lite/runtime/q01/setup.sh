@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q01-{{.configmap}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -20,4 +19,3 @@ data:
   REGION: "us-east-1"
   RETRY_LIMIT: "3"
 EOF
-kubectl apply -f /opt/course/ckad-q01-{{.configmap}}.yaml

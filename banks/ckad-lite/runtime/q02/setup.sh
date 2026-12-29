@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q02-{{.routeName}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -62,4 +61,3 @@ spec:
         - name: {{.service}}
           port: 80
 EOF
-kubectl apply -f /opt/course/ckad-q02-{{.routeName}}.yaml
