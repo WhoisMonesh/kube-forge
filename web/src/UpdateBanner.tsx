@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type UpdateStatus } from "./api";
 
 const DISMISS_KEY = "kf.ota.dismissedCommit";
+const AUTOPOP_KEY = "kf.ota.autoPoppedCommit";
 const AUTO_CHECK_KEY = "kf.ota.autoCheck";
-const CHECK_INTERVAL_MS = 5 * 60 * 1000;
+const CHECK_INTERVAL_MS = 2 * 60 * 1000;
 
 function readAutoCheck(): boolean {
   try {
@@ -16,6 +17,14 @@ function readAutoCheck(): boolean {
 function readDismissed(): string {
   try {
     return localStorage.getItem(DISMISS_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function readAutoPopped(): string {
+  try {
+    return sessionStorage.getItem(AUTOPOP_KEY) || "";
   } catch {
     return "";
   }
@@ -86,6 +95,23 @@ export function useOtaUpdater(): UpdateController {
         setApplying(true);
       } else if (applying && (st.state === "updated" || st.state === "restart-required" || st.state === "error")) {
         setApplying(false);
+        if (st.state === "updated") {
+          window.setTimeout(() => window.location.reload(), 1200);
+        }
+      }
+      // Automatically pop up the "New Version Available" suggestion modal once per new commit!
+      if (
+        st.updateAvailable &&
+        st.latestCommit &&
+        st.latestCommit !== readDismissed() &&
+        st.latestCommit !== readAutoPopped()
+      ) {
+        try {
+          sessionStorage.setItem(AUTOPOP_KEY, st.latestCommit);
+        } catch {
+          // ignore storage errors
+        }
+        setModalOpen(true);
       }
     } catch {
       // Keep UI clean when offline or behind air-gapped networks.
@@ -108,19 +134,7 @@ export function useOtaUpdater(): UpdateController {
     };
   }, [autoCheck, checkNow]);
 
-  // Poll rapidly while a direct OTA apply is running in local-go mode.
-  useEffect(() => {
-    if (status?.state !== "updating") return;
-    const id = window.setInterval(() => {
-      api.updateStatus(false).then((st) => {
-        setStatus(st);
-        if (st.state !== "updating") setApplying(false);
-      }).catch(() => {});
-    }, 1200);
-    return () => window.clearInterval(id);
-  }, [status?.state]);
-
-  // After copying CLI update command (Docker/Apple mode), auto-detect restart onto the new commit.
+  // After triggering an upgrade (or copying CLI command), auto-detect restart onto the new commit.
   const startRestartWatcher = useCallback((oldCommit: string) => {
     if (watchingRestartRef.current) return;
     watchingRestartRef.current = true;
@@ -143,6 +157,29 @@ export function useOtaUpdater(): UpdateController {
       watchingRestartRef.current = false;
     }, 5 * 60 * 1000);
   }, []);
+
+  // Poll rapidly while a direct OTA apply is running in local-go mode.
+  useEffect(() => {
+    if (status?.state !== "updating") return;
+    const oldCommit = status.currentCommit;
+    const id = window.setInterval(() => {
+      api.updateStatus(false).then((st) => {
+        setStatus(st);
+        if (st.state !== "updating") {
+          setApplying(false);
+          if (st.state === "restart-required") {
+            startRestartWatcher(oldCommit);
+          } else if (st.state === "updated") {
+            window.setTimeout(() => window.location.reload(), 1200);
+          }
+        }
+      }).catch(() => {
+        // Server likely re-execing into the upgraded binary — switch to restart watcher.
+        startRestartWatcher(oldCommit);
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [status?.state, status?.currentCommit, startRestartWatcher]);
 
   const applyUpdate = useCallback(async () => {
     if (!status) return;
@@ -298,7 +335,7 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
               </button>
             ) : (
               <button className="btn btn-primary btn-sm" onClick={ctrl.applyUpdate} disabled={isBusy}>
-                {isBusy ? "Updating..." : st.canDirectApply ? "Update Now" : "Get Update"}
+                {isBusy ? "Upgrading..." : st.canDirectApply ? "Auto Upgrade" : "Get Update"}
               </button>
             )}
             {!isBusy && !isRestart && (
@@ -318,9 +355,9 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
         <div className="dialog-backdrop" onClick={() => ctrl.setModalOpen(false)}>
           <div className="dialog ota-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <h2>kube-forge OTA Updates</h2>
+              <h2>{st.updateAvailable ? "New Version Available" : "kube-forge OTA Updates"}</h2>
               <span className={`pill ${st.updateAvailable ? "pill-blue" : "pill-green"}`}>
-                {st.updateAvailable ? "Update Available" : "Up to Date"}
+                {st.updateAvailable ? "Auto Upgrade Ready" : "Up to Date"}
               </span>
             </div>
 
@@ -443,7 +480,7 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
                 </button>
               ) : st.updateAvailable && st.canDirectApply ? (
                 <button className="btn btn-primary btn-sm" onClick={ctrl.applyUpdate} disabled={isBusy}>
-                  {isBusy ? "Updating..." : "Update Now"}
+                  {isBusy ? "Upgrading..." : "Auto Upgrade Now"}
                 </button>
               ) : null}
               <button className="btn btn-ghost btn-sm" onClick={() => ctrl.setModalOpen(false)}>
