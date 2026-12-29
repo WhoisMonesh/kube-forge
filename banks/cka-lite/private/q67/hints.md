@@ -1,0 +1,2 @@
+- Check `kubectl rollout status` and `kubectl describe pod` to see why new pods fail.
+- `kubectl rollout history` lists earlier revisions.

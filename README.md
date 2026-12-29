@@ -12,14 +12,14 @@
   <a href="https://github.com/WhoisMonesh/kube-forge/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/WhoisMonesh/kube-forge/ci.yml?branch=main&style=flat-square&label=CI" /></a>
   <a href="https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.4.0"><img alt="Release" src="https://img.shields.io/github/v/release/WhoisMonesh/kube-forge?style=flat-square&label=release&color=2563eb" /></a>
   <img alt="Go stdlib" src="https://img.shields.io/badge/Go-zero%20external%20deps-00ADD8?style=flat-square&logo=go&logoColor=white" />
-  <img alt="Questions" src="https://img.shields.io/badge/questions-220%20original-10b981?style=flat-square" />
+  <img alt="Questions" src="https://img.shields.io/badge/questions-223%20original-10b981?style=flat-square" />
   <img alt="Tracks" src="https://img.shields.io/badge/tracks-CKA%20%7C%20CKAD%20%7C%20CKS%20%7C%20KCNA%20%7C%20KCSA-3b82f6?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-slate?style=flat-square" />
 </p>
 
 ## Highlights
 
-- **5 original exam banks (220 questions):** `cka-lite` (**66-task pool**, 16 drawn per 2h exam), `ckad-lite` (16), `cks-lab` (**58-task pool**, 16 drawn per 2h exam), `kcna-original` (40 MCQs), and `kcsa-original` (40 MCQs) — every bank has domain weights summing to 100% and a built-in exam cheat sheet (`tips.md`).
+- **5 original exam banks (223 questions):** `cka-lite` (**69-task pool**, 16 drawn per 2h exam), `ckad-lite` (16), `cks-lab` (**58-task pool**, 16 drawn per 2h exam), `kcna-original` (40 MCQs), and `kcsa-original` (40 MCQs) — every bank has domain weights summing to 100% and a built-in exam cheat sheet (`tips.md`).
 - **Native Apple `container` support (macOS 26+ Apple Silicon):** Runs the entire simulator — Kubernetes `v1.35.5` cluster, `kf-proxy`, `kf-desktop` (`XFCE4` + `noVNC` + `Firefox ESR`), and `kf-server` — natively via `./kf up --profile apple` with **zero Docker or OrbStack required**.
 - **Full desktop & terminal UX:** Built-in `xterm.js` PTY terminal with resize support, live **`Cluster`** overview tab (non-system Pods, Services, Warning Events), and containerized **XFCE4 + Xvnc + noVNC + Firefox ESR** desktop locked behind `kf-proxy`.
 - **Internal docs opener (`kf-opener`):** Every single hands-on question includes official `docs[]` links that open straight inside VNC Firefox — blocked domains (`discuss.kubernetes.io`, `slack.k8s.io`, `kubernetes.io/blog/*`, `stackoverflow.com`) are enforced by `kf-proxy`.
@@ -45,7 +45,7 @@
 
 ### One-command install & launch (macOS / Linux / Windows)
 
-Everything in **one command** — detects your OS/RAM, offers to install your container runtime, downloads `kube-forge`, validates all 220 tasks, builds, launches `http://localhost:8090`, and opens your browser:
+Everything in **one command** — detects your OS/RAM, offers to install your container runtime, downloads `kube-forge`, validates all 223 tasks, builds, launches `http://localhost:8090`, and opens your browser:
 
 **macOS & Linux (interactive: OrbStack / Docker Desktop / Apple `container`):**
 ```bash
@@ -95,7 +95,7 @@ irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/uninst
 ### 1. Validate banks, run tests & local dev server
 
 ```bash
-./kf validate           # verifies all 5 banks (220 questions), weights, tips, docs[]
+./kf validate           # verifies all 5 banks (223 questions), weights, tips, docs[]
 ./kf test               # runs Go unit tests
 ./kf dev                # starts backend API locally (works without Docker for MCQs/validation)
 ```

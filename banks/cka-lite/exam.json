@@ -2,7 +2,7 @@
   "id": "cka-lite",
   "title": "CKA Full Lab (Parameterized)",
   "certification": "CKA",
-  "description": "66-question randomized CKA hands-on pool (16 domain-weighted tasks drawn per 2-hour exam): Troubleshooting, RBAC, Gateway API, Networking, Workloads, and Storage.",
+  "description": "69-question randomized CKA hands-on pool (16 domain-weighted tasks drawn per 2-hour exam): Troubleshooting, RBAC, Gateway API, Networking, Workloads, and Storage.",
   "examType": "hands-on",
   "duration": "120m",
   "masteryDuration": "60m",
@@ -1937,6 +1937,90 @@
         {
           "label": "Persistent Volumes & PVCs",
           "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+        }
+      ]
+    },
+    {
+      "id": "q67",
+      "title": "Roll Back a Broken Release",
+      "domain": "Workloads and Scheduling",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "release-hub",
+            "shop-web"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "storefront"
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments: rolling back",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        }
+      ]
+    },
+    {
+      "id": "q68",
+      "title": "Fix Scale-Out Blocked by Namespace Quota",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "orders-ns",
+            "billing-ns"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "orders-api"
+        },
+        "replicas": {
+          "type": "choice",
+          "choices": [
+            "3",
+            "4"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Resource Quotas",
+          "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+        }
+      ]
+    },
+    {
+      "id": "q69",
+      "title": "Producer Cannot Push Data to the Collector",
+      "domain": "Troubleshooting",
+      "difficulty": "core",
+      "weight": 9,
+      "targetSeconds": 540,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ingest-lab",
+            "data-intake"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
         }
       ]
     }
