@@ -5,7 +5,6 @@ Namespace `{{.namespace}}` currently permits `50` Services and `50` Secrets unde
 - **Namespace:** `{{.namespace}}`
 - **ResourceQuota:** `obj-quota`
 - **Required caps:** `services: {{.maxSvc}}`, `secrets: 5`
-- **Staged manifest:** `/opt/course/cka-q32-obj-quota.yaml`
 
 **Acceptance criteria:**
 - `ResourceQuota/obj-quota` enforces `services={{.maxSvc}}` and `secrets=5`.

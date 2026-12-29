@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q21-cfg.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{.cm}}
   namespace: {{.namespace}}
-  labels:
-    app: cfg-app
 data:
   APP_MODE: staging
   LOG_LEVEL: info
@@ -17,26 +14,27 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: cfg-app
+  name: api-deploy
   namespace: {{.namespace}}
-  labels:
-    app: cfg-app
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: cfg-app
+      app: api-deploy
   template:
     metadata:
       labels:
-        app: cfg-app
+        app: api-deploy
     spec:
       containers:
         - name: app
           image: nginx:1.27-alpine
-          envFrom:
-            - configMapRef:
-                name: {{.cm}}
+          env:
+            - name: APP_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{.cm}}-stale
+                  key: APP_MODE
           resources:
             requests:
               cpu: 10m
@@ -44,4 +42,3 @@ spec:
             limits:
               memory: 64Mi
 EOF
-kubectl apply -f /opt/course/cka-q21-cfg.yaml

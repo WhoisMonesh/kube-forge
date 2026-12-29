@@ -5,8 +5,6 @@ Tenant namespace `{{.namespace}}` currently has an overly generous `ResourceQuot
 - **Namespace:** `{{.namespace}}`
 - **ResourceQuota:** `{{.quota}}`
 - **Required `pods` hard cap:** `{{.pods}}`
-- **Staged manifest:** `/opt/course/cka-q09-quota.yaml`
 
 **Acceptance criteria:**
 - `ResourceQuota/{{.quota}}` enforces `spec.hard.pods` equal to `{{.pods}}`.
-- Staged manifest retains full `ResourceQuota` YAML structure with the old `100` cap removed.

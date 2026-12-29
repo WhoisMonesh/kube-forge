@@ -1,2 +1,2 @@
 - Inspect `spec.strategy` with `kubectl get deployment {{.dep}} -n {{.namespace}} -o yaml`.
-- Update `spec.strategy` in `/opt/course/cka-q18-strategy.yaml` to `RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`, then re-apply.
+- Update `spec.strategy` in the live cluster resource to `RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`, then re-apply.

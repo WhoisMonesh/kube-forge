@@ -1,14 +1,13 @@
-### Change Ticket: NET-204 — Broken Gateway API HTTPRoute Cutover
+### Change Ticket: NET-204 — Gateway API Cutover Returns 404
 
-External traffic routed through the cluster Gateway `forge-gw` is failing to reach `{{.service}}` in namespace `{{.namespace}}`. The draft HTTPRoute manifest `{{.routeName}}` was committed with stale Gateway and backend target settings during migration.
+After migrating `{{.service}}` in namespace `{{.namespace}}` onto the Gateway API gateway `forge-gw`, all inbound requests fail to route. Inspect the live `HTTPRoute`, `Service`, and backend workload configuration to locate every mismatch.
 
 - **Namespace:** `{{.namespace}}`
 - **HTTPRoute:** `{{.routeName}}`
 - **Target Gateway:** `forge-gw`
 - **Backend Service & Port:** `{{.service}}` on port `{{.port}}`
-- **Staged manifest:** `/opt/course/cka-q02-httproute.yaml`
 
 **Acceptance criteria:**
-- `HTTPRoute/{{.routeName}}` is attached to parent Gateway `forge-gw`.
-- Its first rule forwards requests to backend Service `{{.service}}` on port `{{.port}}`.
-- Staged manifest retains full `HTTPRoute` structure with no legacy Gateway or dummy backend references.
+- `HTTPRoute/{{.routeName}}` attaches to parent Gateway `forge-gw`.
+- Its routing rule forwards traffic to `{{.service}}` on port `{{.port}}`.
+- Neither the retired Gateway nor the placeholder backend reference remains on the live route.

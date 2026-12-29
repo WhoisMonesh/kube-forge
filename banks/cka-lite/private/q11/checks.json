@@ -17,12 +17,12 @@
   },
   {
     "id": "no-cluster",
-    "desc": "Cluster scope removed from manifest",
-    "kind": "file_contains",
+    "desc": "Cluster scope removed from live CRD",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q11-crd.yaml",
-    "contains": "scope: Cluster",
-    "absent": true,
-    "minLines": 20
+    "resource": "crd/{{.plural}}.{{.group}}",
+    "jsonpath": "{.spec.scope}",
+    "equals": "Cluster",
+    "absent": true
   }
 ]

@@ -1,2 +1,2 @@
 - Inspect `kubectl get resourcequota obj-quota -n {{.namespace}} -o yaml`.
-- Update both `services` and `secrets` in `/opt/course/cka-q32-obj-quota.yaml` and re-apply.
+- Update both `services` and `secrets` in the live cluster resource and re-apply.

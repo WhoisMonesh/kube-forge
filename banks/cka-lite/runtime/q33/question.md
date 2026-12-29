@@ -5,8 +5,6 @@ The default memory limit in `LimitRange/default-limits` inside namespace `{{.nam
 - **Namespace:** `{{.namespace}}`
 - **LimitRange:** `default-limits`
 - **Required default memory limit:** `{{.mem}}`
-- **Staged manifest:** `/opt/course/cka-q33-limitrange.yaml`
 
 **Acceptance criteria:**
 - `LimitRange/default-limits` enforces `default.memory: {{.mem}}` for containers.
-- Staged manifest has `memory: 2Gi` removed.

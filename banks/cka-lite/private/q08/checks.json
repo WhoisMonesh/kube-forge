@@ -21,12 +21,13 @@
   },
   {
     "id": "no-95",
-    "desc": "Stale 95% threshold removed",
-    "kind": "file_contains",
+    "desc": "Drifted 95% CPU target removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q08-hpa.yaml",
-    "contains": "averageUtilization: 95",
-    "absent": true,
-    "minLines": 25
+    "namespace": "{{.namespace}}",
+    "resource": "hpa/{{.deploy}}",
+    "jsonpath": "{.spec.metrics[0].resource.target.averageUtilization}",
+    "equals": "95",
+    "absent": true
   }
 ]

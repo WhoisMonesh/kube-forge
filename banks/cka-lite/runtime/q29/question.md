@@ -4,7 +4,6 @@ The storage auditing ServiceAccount `{{.sa}}` in namespace `{{.namespace}}` shou
 
 - **ServiceAccount:** `{{.namespace}}/{{.sa}}`
 - **ClusterRole:** `{{.sa}}-role`
-- **Staged manifest:** `/opt/course/cka-q29-pv-rbac.yaml`
 
 **Acceptance criteria:**
 - `{{.sa}}` can `list` `persistentvolumes` (and `storageclasses`).

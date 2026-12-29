@@ -1,2 +1,2 @@
-- Inspect `kubectl describe pod {{.pod}} -n {{.namespace}}` and look at the container command path.
-- Update only the binary path inside `/opt/course/cka-q19-loop-pod.yaml` and force-replace the Pod.
+- Run `kubectl get secrets -n {{.namespace}}` and compare with `spec.containers[0].env[0].valueFrom.secretKeyRef.name`.
+- Inspect `spec.containers[0].command` and replace `/bin/nonexistent_cmd` with `/bin/sh` via `kubectl replace --force -f -`.

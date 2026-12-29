@@ -1,14 +1,16 @@
 ```bash
-# 1. Compare pod labels with Service selector and check endpoints
+# 1. Inspect Service selector, targetPort, Endpoints, and backend pod labels/ports
+kubectl get svc {{.svc}} -n {{.namespace}} -o yaml
+kubectl get endpoints {{.svc}} -n {{.namespace}}
 kubectl get pods -n {{.namespace}} --show-labels
-kubectl get endpoints {{.svc}} -n {{.namespace}}
 
-# 2. Fix the mismatched selector in place and re-apply
-sed -i.bak 's/app: api-typo/app: api-app/' /opt/course/cka-q17-svc-selector.yaml && rm -f /opt/course/cka-q17-svc-selector.yaml.bak
-kubectl apply -f /opt/course/cka-q17-svc-selector.yaml
+# 2. Patch both selector and targetPort live
+kubectl patch svc {{.svc}} -n {{.namespace}} --type=merge -p '{"spec":{"selector":{"app":"api-app"},"ports":[{"name":"http","port":80,"targetPort":8080}]}}'
 
-# 3. Verify Service now has active endpoints
+# 3. Verify endpoints populate and targetPort matches 8080
 kubectl get endpoints {{.svc}} -n {{.namespace}}
+kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.selector.app} targetPort={.spec.ports[0].targetPort}{"
+"}'
 ```
 
-**Root cause & fix:** `Service/{{.svc}}` selected `app: api-typo` while the `api-app` pods carry `app: api-app`, producing zero Endpoints. Fixing the selector aligns the Service with the running pods and populates Endpoints immediately.
+**Root cause & fix:** Dual Service fault: `Service/{{.svc}}` selected `app: api-typo` instead of `app: api-app` (leaving zero endpoints) and forwarded to `targetPort: 80` while `nginx` listens on `8080`. Fixing both fields restores live routing.

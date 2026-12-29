@@ -1,11 +1,12 @@
-### Incident Ticket: INC-430 — Worker Pod Stuck in CrashLoopBackOff
+### Incident Ticket: RUN-404 — Worker Pod Stuck in CrashLoopBackOff
 
-`Pod/{{.pod}}` in namespace `{{.namespace}}` repeatedly fails to start container `app` immediately after creation.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` cannot stay running after a recent config migration. Investigate both its container entrypoint and its environment Secret reference.
 
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
-- **Staged manifest:** `/opt/course/cka-q19-loop-pod.yaml`
+- **Valid Secret in namespace:** `db-creds` (key `TOKEN`)
 
 **Acceptance criteria:**
-- Fix the invalid container entrypoint command so the container runs cleanly using `/bin/sh`.
-- `Pod/{{.pod}}` reaches `Running` phase and the broken binary path is removed from `/opt/course/cka-q19-loop-pod.yaml`.
+- `Pod/{{.pod}}` launches cleanly using `/bin/sh` with no broken command binary remaining.
+- Environment variable `DB_TOKEN` references existing Secret `db-creds`.
+- `Pod/{{.pod}}` reaches `Running` phase.

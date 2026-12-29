@@ -1,9 +1,9 @@
 [
   {
     "id": "phase",
-    "desc": "Pod is Running",
+    "desc": "Pod reaches Running phase",
     "kind": "k8s_jsonpath",
-    "points": 4,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.status.phase}",
@@ -11,7 +11,7 @@
   },
   {
     "id": "cmd",
-    "desc": "Uses /bin/sh entrypoint",
+    "desc": "Container uses /bin/sh entrypoint",
     "kind": "k8s_jsonpath",
     "points": 2,
     "namespace": "{{.namespace}}",
@@ -20,13 +20,24 @@
     "equals": "/bin/sh"
   },
   {
+    "id": "secret-ref",
+    "desc": "Env references live db-creds Secret",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}",
+    "equals": "db-creds"
+  },
+  {
     "id": "no-bad",
-    "desc": "Broken binary removed from manifest",
-    "kind": "file_contains",
-    "points": 2,
-    "path": "/opt/course/cka-q19-loop-pod.yaml",
+    "desc": "Broken command binary removed live",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].command[0]}",
     "contains": "nonexistent_cmd",
-    "absent": true,
-    "minLines": 12
+    "absent": true
   }
 ]

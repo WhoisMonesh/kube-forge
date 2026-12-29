@@ -1,2 +1,2 @@
-- Inspect `securityContext` and `volumeMounts` in `/opt/course/cka-q25-ro-cache.yaml`.
+- Inspect `securityContext` and `volumeMounts` in the live cluster resource.
 - Update both fields in place and recreate the Pod with `kubectl replace --force -f`.

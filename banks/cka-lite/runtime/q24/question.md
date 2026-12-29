@@ -1,12 +1,12 @@
-### Incident Ticket: INC-455 — Kubelet Restarting Web Pod on 404 Liveness Probe
+### Incident Ticket: OBS-602 — Pod Fails Both Health Probes
 
-`Pod/{{.pod}}` in namespace `{{.namespace}}` starts serving HTTP traffic on port `80`, then gets killed and restarted every few seconds because its liveness probe hits a path returning `404`.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` runs an `nginx` server configured via `ConfigMap/{{.pod}}-nginx` serving `/healthz` on port `8080`. However, both its liveness and readiness probes are misconfigured.
 
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
-- **Working HTTP path:** `/` on port `80`
-- **Staged manifest:** `/opt/course/cka-q24-probe.yaml`
+- **ConfigMap:** `{{.pod}}-nginx`
 
 **Acceptance criteria:**
-- `livenessProbe.httpGet.path` is updated to `/` on `Pod/{{.pod}}`.
-- Stale failing probe path is removed from `/opt/course/cka-q24-probe.yaml`.
+- `livenessProbe.httpGet.path` checks the live health endpoint (`/healthz`) with no broken path remaining.
+- `readinessProbe.httpGet.port` targets the actual listening port (`8080`).
+- `Pod/{{.pod}}` stays in `Running` phase.

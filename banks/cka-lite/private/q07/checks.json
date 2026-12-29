@@ -19,12 +19,12 @@
   },
   {
     "id": "no-imm",
-    "desc": "Immediate binding removed from manifest",
-    "kind": "file_contains",
+    "desc": "Immediate binding mode removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q07-sc.yaml",
-    "contains": "Immediate",
-    "absent": true,
-    "minLines": 8
+    "resource": "storageclass/{{.sc}}",
+    "jsonpath": "{.volumeBindingMode}",
+    "equals": "Immediate",
+    "absent": true
   }
 ]

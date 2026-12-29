@@ -1,13 +1,13 @@
 ```bash
-# 1. Inspect current deployment replicas
+# 1. Diagnose live cluster state
 kubectl get deployment {{.dep}} -n {{.namespace}}
 
-# 2. Restore replica count in live cluster and manifest
+# 2. Fix live resource directly
 kubectl scale deployment/{{.dep}} -n {{.namespace}} --replicas={{.replicas}}
-sed -i.bak 's/^\(  replicas: \)0$/\1{{.replicas}}/' /opt/course/cka-q28-revive.yaml && rm -f /opt/course/cka-q28-revive.yaml.bak
 
-# 3. Verify ready replicas
+# 3. Verify live outcome
+kubectl rollout status deployment/{{.dep}} -n {{.namespace}}
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.replicas}{"\n"}'
 ```
 
-**Root cause & fix:** `Deployment/{{.dep}}` was left at `replicas: 0`, causing complete unavailability. Scaling back to `{{.replicas}}` and syncing `/opt/course/cka-q28-revive.yaml` restores service capacity.
+**Root cause & fix:** `Deployment/{{.dep}}` was accidentally scaled to `0` replicas. Scaling it live back to `{{.replicas}}` restores service availability.

@@ -10,12 +10,13 @@
   },
   {
     "id": "no-zero",
-    "desc": "replicas: 0 removed from manifest",
-    "kind": "file_contains",
+    "desc": "Zero replicas replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q28-revive.yaml",
-    "contains": "replicas: 0",
-    "absent": true,
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.replicas}",
+    "equals": "0",
+    "absent": true
   }
 ]

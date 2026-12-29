@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q09-quota.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -16,4 +15,3 @@ spec:
     requests.cpu: "2"
     requests.memory: 2Gi
 EOF
-kubectl apply -f /opt/course/cka-q09-quota.yaml

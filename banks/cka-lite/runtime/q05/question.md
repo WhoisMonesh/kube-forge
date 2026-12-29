@@ -4,9 +4,7 @@ During a zero-trust review, namespace `{{.namespace}}` was found allowing unrest
 
 - **Namespace:** `{{.namespace}}`
 - **NetworkPolicy:** `{{.policy}}`
-- **Staged manifest:** `/opt/course/cka-q05-netpol.yaml`
 
 **Acceptance criteria:**
 - `NetworkPolicy/{{.policy}}` selects all pods (`podSelector: {}`) in `{{.namespace}}`.
 - Its `policyTypes` enforces `Ingress` default-deny (no allow-all `ingress` rules).
-- The staged manifest retains full `NetworkPolicy` YAML structure.

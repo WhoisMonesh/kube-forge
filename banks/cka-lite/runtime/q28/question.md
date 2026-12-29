@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Deployment:** `{{.dep}}`
 - **Required replica count:** `{{.replicas}}`
-- **Staged manifest:** `/opt/course/cka-q28-revive.yaml`
 
 **Acceptance criteria:**
 - `Deployment/{{.dep}}` has `{{.replicas}}` ready replicas.
-- `/opt/course/cka-q28-revive.yaml` reflects `replicas: {{.replicas}}`.
+- the live cluster resource reflects `replicas: {{.replicas}}`.

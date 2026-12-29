@@ -4,7 +4,6 @@
 
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
-- **Staged manifest:** `/opt/course/cka-q23-nodesel.yaml`
 
 **Acceptance criteria:**
 - Replace the impossible `nodeSelector` constraint with standard Linux node selection (`kubernetes.io/os: linux`).

@@ -10,11 +10,12 @@
   },
   {
     "id": "manifest",
-    "desc": "Manifest synced without old replicas: 1",
-    "kind": "file_contains",
+    "desc": "Deployment spec.replicas matches target",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q03-deploy.yaml",
-    "contains": "replicas: {{.replicas}}",
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.app}}",
+    "jsonpath": "{.spec.replicas}",
+    "equals": "{{.replicas}}"
   }
 ]

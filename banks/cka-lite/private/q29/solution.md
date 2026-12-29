@@ -1,14 +1,13 @@
 ```bash
-# 1. Check effective RBAC permissions
-kubectl auth can-i delete persistentvolumes --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 1. Diagnose live cluster state
+kubectl describe clusterrole {{.sa}}-role
 
-# 2. Remove delete verb in place and re-apply ClusterRole
-sed -i.bak 's/"get", "list", "delete"/"get", "list", "watch"/' /opt/course/cka-q29-pv-rbac.yaml && rm -f /opt/course/cka-q29-pv-rbac.yaml.bak
-kubectl apply -f /opt/course/cka-q29-pv-rbac.yaml
+# 2. Fix live resource directly
+kubectl patch clusterrole {{.sa}}-role --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["persistentvolumes"],"verbs":["get","list","watch"]},{"apiGroups":["storage.k8s.io"],"resources":["storageclasses"],"verbs":["get","list","watch"]}]}'
 
-# 3. Verify read allowed and delete denied
+# 3. Verify live outcome
 kubectl auth can-i list persistentvolumes --as=system:serviceaccount:{{.namespace}}:{{.sa}}
 kubectl auth can-i delete persistentvolumes --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** `ClusterRole/{{.sa}}-role` granted `delete` on `persistentvolumes`, violating read-only audit requirements. Removing `delete` in `/opt/course/cka-q29-pv-rbac.yaml` and re-applying locks the role to read-only inspection.
+**Root cause & fix:** `ClusterRole/{{.sa}}-role` granted `delete` on `persistentvolumes`. Patching it to read-only `get`, `list`, `watch` enforces least-privilege storage auditing.

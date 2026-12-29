@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current ResourceQuota limits
+# 1. Diagnose live cluster state
 kubectl describe resourcequota {{.quota}} -n {{.namespace}}
 
-# 2. Tighten the pods hard limit in place and re-apply
-sed -i.bak 's/pods: "100"/pods: "{{.pods}}"/' /opt/course/cka-q09-quota.yaml && rm -f /opt/course/cka-q09-quota.yaml.bak
-kubectl apply -f /opt/course/cka-q09-quota.yaml
+# 2. Fix live resource directly
+kubectl patch resourcequota {{.quota}} -n {{.namespace}} --type=merge -p '{"spec":{"hard":{"pods":"{{.pods}}"}}}'
 
-# 3. Verify updated hard cap
+# 3. Verify live outcome
 kubectl get resourcequota {{.quota}} -n {{.namespace}} -o jsonpath='{.spec.hard.pods}{"\n"}'
 ```
 
-**Root cause & fix:** `ResourceQuota/{{.quota}}` left the pod limit at `100`, failing tenant isolation requirements. Lowering `spec.hard.pods` to `{{.pods}}` in `/opt/course/cka-q09-quota.yaml` and re-applying enforces the approved namespace budget.
+**Root cause & fix:** `ResourceQuota/{{.quota}}` allowed up to `100` pods, exceeding the tenant guardrails. Patching `spec.hard.pods` live to `"{{.pods}}"` enforces the approved ceiling.

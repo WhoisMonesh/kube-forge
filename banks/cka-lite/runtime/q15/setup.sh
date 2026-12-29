@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q15-pod.yaml
+kubectl apply -f - <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{.pod}}-nginx
+  namespace: {{.namespace}}
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location /healthz { return 200 "healthy
+"; }
+      location / { return 200 "web-ok
+"; }
+    }
+---
 apiVersion: v1
 kind: Pod
 metadata:
@@ -16,9 +30,15 @@ spec:
     - name: web
       image: nginx:does-not-exist-999
       imagePullPolicy: IfNotPresent
-      command: ["sh", "-c", "sleep 3600"]
       ports:
-        - containerPort: 80
+        - containerPort: 8080
+          name: http
+      readinessProbe:
+        httpGet:
+          path: /healthz
+          port: 80
+        initialDelaySeconds: 2
+        periodSeconds: 5
       resources:
         requests:
           cpu: 10m
@@ -26,4 +46,3 @@ spec:
         limits:
           memory: 64Mi
 EOF
-kubectl apply -f /opt/course/cka-q15-pod.yaml

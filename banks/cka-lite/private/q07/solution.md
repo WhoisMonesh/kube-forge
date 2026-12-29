@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect the drifted StorageClass manifest
-cat /opt/course/cka-q07-sc.yaml
+# 1. Diagnose live cluster state
+kubectl get storageclass {{.sc}} -o yaml
 
-# 2. Fix volumeBindingMode and reclaimPolicy in place and replace the immutable StorageClass
-sed -i.bak   -e 's/volumeBindingMode: Immediate/volumeBindingMode: WaitForFirstConsumer/'   -e 's/reclaimPolicy: Recycle/reclaimPolicy: {{.reclaim}}/'   /opt/course/cka-q07-sc.yaml && rm -f /opt/course/cka-q07-sc.yaml.bak
-kubectl replace --force -f /opt/course/cka-q07-sc.yaml
+# 2. Fix live resource directly
+kubectl get storageclass {{.sc}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["volumeBindingMode"]="WaitForFirstConsumer"; o["reclaimPolicy"]="{{.reclaim}}"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify StorageClass fields
-kubectl get storageclass {{.sc}} -o jsonpath='{.volumeBindingMode} / {.reclaimPolicy}{"\n"}'
+# 3. Verify live outcome
+kubectl get storageclass {{.sc}} -o jsonpath='{.volumeBindingMode} {.reclaimPolicy}{"\n"}'
 ```
 
-**Root cause & fix:** `StorageClass/{{.sc}}` used `Immediate` binding and a deprecated `Recycle` reclaim policy. Updating both fields in `/opt/course/cka-q07-sc.yaml` and recreating the StorageClass ensures volumes wait for pod scheduling and honor `{{.reclaim}}`.
+**Root cause & fix:** `StorageClass/{{.sc}}` used `Immediate` binding and `Recycle` reclaim policy, which are immutable on existing StorageClasses. Replacing it live with `WaitForFirstConsumer` and `{{.reclaim}}` enforces topology-aware dynamic provisioning.

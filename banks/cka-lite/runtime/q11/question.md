@@ -5,8 +5,7 @@ The platform API team drafted `CustomResourceDefinition/{{.plural}}.{{.group}}` 
 - **CRD Name:** `{{.plural}}.{{.group}}`
 - **API Group:** `{{.group}}`
 - **Required `spec.scope`:** `Namespaced`
-- **Staged manifest:** `/opt/course/cka-q11-crd.yaml`
 
 **Acceptance criteria:**
 - `CustomResourceDefinition/{{.plural}}.{{.group}}` exists in the cluster with `spec.scope: Namespaced`.
-- Full OpenAPI v3 schema remains intact in `/opt/course/cka-q11-crd.yaml`.
+- Full OpenAPI v3 schema remains intact in the live cluster.

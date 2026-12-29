@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect the drifted NetworkPolicy
+# 1. Diagnose live cluster state
 kubectl get networkpolicy {{.policy}} -n {{.namespace}} -o yaml
 
-# 2. Switch policyTypes to Ingress default-deny and drop the permissive egress block
-sed -i.bak   -e 's/- Egress/- Ingress/'   -e '/^  egress:/d'   -e '/^    - {}/d'   /opt/course/cka-q05-netpol.yaml && rm -f /opt/course/cka-q05-netpol.yaml.bak
-kubectl apply -f /opt/course/cka-q05-netpol.yaml
+# 2. Fix live resource directly
+kubectl patch networkpolicy {{.policy}} -n {{.namespace}} --type=merge -p '{"spec":{"podSelector":{},"policyTypes":["Ingress"],"egress":null}}'
 
-# 3. Verify policyTypes
+# 3. Verify live outcome
 kubectl get networkpolicy {{.policy}} -n {{.namespace}} -o jsonpath='{.spec.policyTypes[*]}{"\n"}'
 ```
 
-**Root cause & fix:** `NetworkPolicy/{{.policy}}` declared `policyTypes: [Egress]` with a wildcard allow rule instead of `Ingress` with no ingress rules. Updating `policyTypes` to `Ingress` and stripping the allow rule enforces default-deny inbound traffic for every pod in `{{.namespace}}`.
+**Root cause & fix:** `NetworkPolicy/{{.policy}}` drifted to `Egress` policyType instead of `Ingress`. Patching `policyTypes` back to `["Ingress"]` and clearing stray egress rules enforces default-deny ingress.

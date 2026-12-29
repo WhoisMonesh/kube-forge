@@ -1,2 +1,2 @@
 - Inspect `kubectl describe resourcequota {{.quota}} -n {{.namespace}}`.
-- Adjust `spec.hard.pods` in `/opt/course/cka-q09-quota.yaml` and re-apply.
+- Adjust `spec.hard.pods` in the live cluster resource and re-apply.

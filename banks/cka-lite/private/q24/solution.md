@@ -1,13 +1,15 @@
 ```bash
-# 1. Inspect current liveness probe path
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}{"\n"}'
+# 1. Inspect nginx ConfigMap and Pod probes
+kubectl get configmap {{.pod}}-nginx -n {{.namespace}} -o yaml
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='liveness={.spec.containers[0].livenessProbe.httpGet} readiness={.spec.containers[0].readinessProbe.httpGet}{"
+"}'
 
-# 2. Fix probe path in place and recreate the pod
-sed -i.bak 's|path: /wrong-healthz-endpoint|path: /|' /opt/course/cka-q24-probe.yaml && rm -f /opt/course/cka-q24-probe.yaml.bak
-kubectl replace --force -f /opt/course/cka-q24-probe.yaml
+# 2. Replace Pod fixing both probe path and probe port
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); c=o["spec"]["containers"][0]; c["livenessProbe"]["httpGet"]["path"]="/healthz"; c["readinessProbe"]["httpGet"]["port"]=8080; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated probe path
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}{"\n"}'
+# 3. Verify updated probes and Running status
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='phase={.status.phase} live={.spec.containers[0].livenessProbe.httpGet.path} readyPort={.spec.containers[0].readinessProbe.httpGet.port}{"
+"}'
 ```
 
-**Root cause & fix:** The liveness probe requested `/wrong-healthz-endpoint`, which returns HTTP 404 on stock nginx and triggers kubelet restarts. Updating the path to `/` and recreating the Pod stabilizes health checks.
+**Root cause & fix:** Dual probe fault: `livenessProbe` hit `/wrong-healthz-endpoint` and `readinessProbe` targeted port `80` instead of `8080`. Updating both fields to match `ConfigMap/{{.pod}}-nginx` stabilizes the pod.

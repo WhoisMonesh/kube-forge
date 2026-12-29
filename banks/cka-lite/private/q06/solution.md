@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current PVC request
-kubectl get pvc {{.pvc}} -n {{.namespace}} -o jsonpath='{.spec.resources.requests.storage}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pvc {{.pvc}} -n {{.namespace}} -o yaml
 
-# 2. Update the storage request in place and recreate the PVC cleanly
-sed -i.bak 's/storage: 256Mi/storage: {{.size}}/' /opt/course/cka-q06-pvc.yaml && rm -f /opt/course/cka-q06-pvc.yaml.bak
-kubectl replace --force -f /opt/course/cka-q06-pvc.yaml
+# 2. Fix live resource directly
+kubectl patch pvc {{.pvc}} -n {{.namespace}} --type=merge -p '{"spec":{"resources":{"requests":{"storage":"{{.size}}"}}}}'
 
-# 3. Verify updated PVC request
+# 3. Verify live outcome
 kubectl get pvc {{.pvc}} -n {{.namespace}} -o jsonpath='{.spec.resources.requests.storage}{"\n"}'
 ```
 
-**Root cause & fix:** `PersistentVolumeClaim/{{.pvc}}` was staged with `256Mi` instead of `{{.size}}`. Updating the staged manifest and force-replacing the PVC aligns capacity with the workload requirement.
+**Root cause & fix:** `PersistentVolumeClaim/{{.pvc}}` was sized at `256Mi`, below workload demand. Expanding its storage request live to `{{.size}}` resolves the capacity shortfall.

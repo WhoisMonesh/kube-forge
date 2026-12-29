@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current PriorityClass value
+# 1. Diagnose live cluster state
 kubectl get priorityclass {{.pc}} -o yaml
 
-# 2. Update value in place and replace the immutable PriorityClass
-sed -i.bak 's/value: 500/value: {{.value}}/' /opt/course/cka-q10-priorityclass.yaml && rm -f /opt/course/cka-q10-priorityclass.yaml.bak
-kubectl replace --force -f /opt/course/cka-q10-priorityclass.yaml
+# 2. Fix live resource directly
+kubectl get priorityclass {{.pc}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["value"]={{.value}}; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated priority value
+# 3. Verify live outcome
 kubectl get priorityclass {{.pc}} -o jsonpath='{.value}{"\n"}'
 ```
 
-**Root cause & fix:** `PriorityClass/{{.pc}}` had `value: 500`, below production scheduling tiers. Because `value` is immutable, updating `/opt/course/cka-q10-priorityclass.yaml` and force-replacing the object applies `{{.value}}` without making it the global default.
+**Root cause & fix:** `PriorityClass/{{.pc}}` carried value `500` (immutable in Kubernetes). Recreating it with value `{{.value}}` gives critical workloads proper scheduling priority.

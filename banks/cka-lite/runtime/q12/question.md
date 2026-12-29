@@ -6,8 +6,6 @@ Clients connecting to `Service/{{.svc}}` in namespace `{{.namespace}}` are recei
 - **Service:** `{{.svc}}`
 - **Required Service port:** `{{.port}}`
 - **Required `targetPort`:** named port `http`
-- **Staged manifest:** `/opt/course/cka-q12-svc.yaml`
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` listens on port `{{.port}}` and routes to named `targetPort: http`.
-- Staged manifest `/opt/course/cka-q12-svc.yaml` matches live state.

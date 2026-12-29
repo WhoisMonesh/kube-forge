@@ -1,14 +1,17 @@
 ```bash
-# 1. Inspect current ConfigMap data and deployment status
+# 1. Inspect ConfigMap data and Deployment env reference
 kubectl get configmap {{.cm}} -n {{.namespace}} -o yaml
-kubectl get deployment cfg-app -n {{.namespace}}
+kubectl get deployment api-deploy -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].env[0]}{"
+"}'
 
-# 2. Update APP_MODE in place and re-apply
-sed -i.bak 's/APP_MODE: staging/APP_MODE: prod/' /opt/course/cka-q21-cfg.yaml && rm -f /opt/course/cka-q21-cfg.yaml.bak
-kubectl apply -f /opt/course/cka-q21-cfg.yaml
+# 2. Patch ConfigMap value and Deployment configMapKeyRef live
+kubectl patch configmap {{.cm}} -n {{.namespace}} --type=merge -p '{"data":{"APP_MODE":"prod"}}'
+kubectl patch deployment api-deploy -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","env":[{"name":"APP_MODE","valueFrom":{"configMapKeyRef":{"name":"{{.cm}}","key":"APP_MODE"}}}]}]}}}}'
 
-# 3. Verify ConfigMap value and deployment readiness
-kubectl get configmap {{.cm}} -n {{.namespace}} -o jsonpath='{.data.APP_MODE}{"\n"}'
+# 3. Verify ready replicas and config value
+kubectl get configmap {{.cm}} -n {{.namespace}} -o jsonpath='{.data.APP_MODE}{"
+"}'
+kubectl rollout status deployment/api-deploy -n {{.namespace}}
 ```
 
-**Root cause & fix:** `ConfigMap/{{.cm}}` was seeded with `APP_MODE: staging` instead of `prod`. Updating the value in `/opt/course/cka-q21-cfg.yaml` and re-applying configures `Deployment/cfg-app` for production mode.
+**Root cause & fix:** Dual configuration fault: `ConfigMap/{{.cm}}` drifted to `APP_MODE: staging`, and `Deployment/api-deploy` referenced nonexistent `{{.cm}}-stale`. Patching both objects live restores production config and brings the Deployment ready.

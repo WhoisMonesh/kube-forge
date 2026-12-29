@@ -1,12 +1,11 @@
-### Incident Ticket: INC-422 — Service Has Zero Ready Endpoints
+### Incident Ticket: NET-309 — Service Has Zero Endpoints and Fails Traffic
 
-Requests to `Service/{{.svc}}` in namespace `{{.namespace}}` time out immediately. The `api-app` Deployment is healthy, yet `kubectl get endpoints {{.svc}}` shows no backend pod IPs.
+Clients calling `Service/{{.svc}}` in namespace `{{.namespace}}` receive connection failures. `kubectl get endpoints {{.svc}} -n {{.namespace}}` returns no addresses, and backend pods listen on port `8080`.
 
 - **Namespace:** `{{.namespace}}`
 - **Service:** `{{.svc}}`
-- **Backend Deployment:** `api-app`
-- **Staged manifest:** `/opt/course/cka-q17-svc-selector.yaml`
 
 **Acceptance criteria:**
-- `Service/{{.svc}}` matches the labels of `api-app` pods and exposes at least `1` ready endpoint address.
-- The mismatched selector is removed from `/opt/course/cka-q17-svc-selector.yaml`.
+- `Service/{{.svc}}` matches the running backend Deployment pods so at least 1 ready endpoint exists.
+- `Service/{{.svc}}` forwards port `80` to the backend's actual listening port (`8080`).
+- No typoed selector remains on the live Service.

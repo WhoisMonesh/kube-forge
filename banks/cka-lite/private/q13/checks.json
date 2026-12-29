@@ -31,12 +31,13 @@
   },
   {
     "id": "no-wrong",
-    "desc": "Stale wrong-key removed",
-    "kind": "file_contains",
+    "desc": "Wrong toleration key removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q13-toleration.yaml",
-    "contains": "wrong-key",
-    "absent": true,
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.tolerations[0].key}",
+    "equals": "wrong-key",
+    "absent": true
   }
 ]

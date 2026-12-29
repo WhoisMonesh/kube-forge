@@ -1,2 +1,2 @@
 - Note that `PriorityClass.value` is immutable after creation.
-- Update `value:` in `/opt/course/cka-q10-priorityclass.yaml` and run `kubectl replace --force -f`.
+- Update `value:` in the live cluster resource and run `kubectl replace --force -f`.

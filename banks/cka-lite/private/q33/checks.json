@@ -11,12 +11,13 @@
   },
   {
     "id": "no-2gi",
-    "desc": "Old 2Gi default removed",
-    "kind": "file_contains",
+    "desc": "Excessive 2Gi LimitRange default removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q33-limitrange.yaml",
-    "contains": "memory: 2Gi",
-    "absent": true,
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "limitrange/default-limits",
+    "jsonpath": "{.spec.limits[0].default.memory}",
+    "equals": "2Gi",
+    "absent": true
   }
 ]

@@ -4,7 +4,6 @@ Automation ServiceAccount `{{.sa}}` in namespace `{{.namespace}}` needs to creat
 
 - **Namespace:** `{{.namespace}}`
 - **ServiceAccount / Role:** `{{.sa}}` / `{{.sa}}-role`
-- **Staged manifest:** `/opt/course/cka-q31-cm-rbac.yaml`
 
 **Acceptance criteria:**
 - `{{.sa}}` can `create` `configmaps` in `{{.namespace}}`.

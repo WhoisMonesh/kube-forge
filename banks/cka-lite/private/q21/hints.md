@@ -1,2 +1,2 @@
-- Inspect `kubectl get configmap {{.cm}} -n {{.namespace}} -o yaml`.
-- Update `APP_MODE` to `prod` in `/opt/course/cka-q21-cfg.yaml` and re-apply.
+- List ConfigMaps with `kubectl get cm -n {{.namespace}}` and compare against `Deployment/api-deploy`'s `env[0].valueFrom.configMapKeyRef.name`.
+- Don't forget to inspect `APP_MODE` inside `ConfigMap/{{.cm}}` as well!

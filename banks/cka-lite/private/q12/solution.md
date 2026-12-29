@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current Service port mapping
+# 1. Diagnose live cluster state
 kubectl get svc {{.svc}} -n {{.namespace}} -o yaml
 
-# 2. Update port and targetPort to named port http in place
-sed -i.bak   -e 's/port: 9090/port: {{.port}}/'   -e 's/targetPort: 8081/targetPort: http/'   /opt/course/cka-q12-svc.yaml && rm -f /opt/course/cka-q12-svc.yaml.bak
-kubectl apply -f /opt/course/cka-q12-svc.yaml
+# 2. Fix live resource directly
+kubectl patch service {{.svc}} -n {{.namespace}} --type=merge -p '{"spec":{"ports":[{"name":"http","port":{{.port}},"targetPort":"http"}]}}'
 
-# 3. Verify Service port mapping
-kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.ports[0].port} -> {.spec.ports[0].targetPort}{"\n"}'
+# 3. Verify live outcome
+kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.ports[0].port}->{.spec.ports[0].targetPort}{"\n"}'
 ```
 
-**Root cause & fix:** `Service/{{.svc}}` exposed port `9090` and targeted unlistening port `8081` instead of the backend's named port `http`. Updating both fields in `/opt/course/cka-q12-svc.yaml` and re-applying restores connectivity on `{{.port}}`.
+**Root cause & fix:** `Service/{{.svc}}` exposed port `9090` forwarding to numeric port `8081` instead of the named container port `http`. Patching the Service port mapping restores backend routing.
