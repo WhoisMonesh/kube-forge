@@ -63,6 +63,7 @@ type State struct {
 	BankID          string                       `json:"bankId,omitempty"`
 	Mode            string                       `json:"mode,omitempty"`
 	Seed            string                       `json:"seed,omitempty"`
+	RetryOfSeed     string                       `json:"retryOfSeed,omitempty"`
 	PoolDigest      string                       `json:"poolDigest,omitempty"`
 	DomainFilter    []string                     `json:"domainFilter,omitempty"`
 	QuestionIDs     []string                     `json:"questionIds,omitempty"`
@@ -194,6 +195,14 @@ func (m *Manager) Start(bankID, mode, seed, poolDigest string, domainFilter, qid
 		return State{}, err
 	}
 	return m.state, nil
+}
+
+// SetRetryOfSeed records the previous attempt seed when running a retry-failed session.
+func (m *Manager) SetRetryOfSeed(prevSeed string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.state.RetryOfSeed = prevSeed
+	return m.saveLocked()
 }
 
 func (m *Manager) SetAnswer(qid string, selected []int) error {

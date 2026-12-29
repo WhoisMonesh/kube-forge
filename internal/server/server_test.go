@@ -135,3 +135,84 @@ func TestReadyAndSecurityGates(t *testing.T) {
 		t.Fatalf("expected 403 for check-all while idle, got %d", resp.StatusCode)
 	}
 }
+
+func TestRetryFailedTasksUsesFreshSeedAndNames(t *testing.T) {
+	s, err := server.New(server.Config{
+		BanksDir: "../../banks",
+		StateDir: t.TempDir(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	defer ts.Close()
+
+	// Start an initial CKA session with a known seed.
+	resp, err := http.Post(ts.URL+"/api/session/start", "application/json", bytes.NewBufferString(`{"bankId":"cka-lite","mode":"training","seed":"a1b2c3"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first struct {
+		Seed        string                       `json:"seed"`
+		QuestionIDs []string                     `json:"questionIds"`
+		Params      map[string]map[string]string `json:"params"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&first)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || len(first.QuestionIDs) < 2 {
+		t.Fatalf("initial start failed: %d %+v", resp.StatusCode, first)
+	}
+
+	// Reset session so we can retry a subset of failed tasks.
+	reqDel, _ := http.NewRequest(http.MethodDelete, ts.URL+"/api/session", nil)
+	rDel, err := http.DefaultClient.Do(reqDel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rDel.Body.Close()
+
+	retryIDs := []string{first.QuestionIDs[0], first.QuestionIDs[1]}
+	payload, _ := json.Marshal(map[string]any{
+		"bankId":      "cka-lite",
+		"mode":        "training",
+		"questionIds": retryIDs,
+		"retryOfSeed": first.Seed,
+	})
+	resp, err = http.Post(ts.URL+"/api/session/start", "application/json", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var retried struct {
+		Seed        string                       `json:"seed"`
+		RetryOfSeed string                       `json:"retryOfSeed"`
+		QuestionIDs []string                     `json:"questionIds"`
+		Params      map[string]map[string]string `json:"params"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&retried)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("retry start failed: %d", resp.StatusCode)
+	}
+	if retried.Seed == first.Seed {
+		t.Fatalf("expected fresh seed != %s, got %s", first.Seed, retried.Seed)
+	}
+	if retried.RetryOfSeed != first.Seed {
+		t.Fatalf("expected retryOfSeed=%s, got %s", first.Seed, retried.RetryOfSeed)
+	}
+	if len(retried.QuestionIDs) != 2 || retried.QuestionIDs[0] != retryIDs[0] || retried.QuestionIDs[1] != retryIDs[1] {
+		t.Fatalf("expected exact retried IDs %v, got %v", retryIDs, retried.QuestionIDs)
+	}
+	// Verify at least one rendered param changed across the retried tasks.
+	changed := false
+	for _, id := range retryIDs {
+		for k, v := range first.Params[id] {
+			if retried.Params[id][k] != v {
+				changed = true
+				break
+			}
+		}
+	}
+	if !changed {
+		t.Fatalf("expected retry params to differ from original seed params")
+	}
+}

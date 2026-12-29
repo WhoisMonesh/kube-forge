@@ -423,6 +423,33 @@ export function App() {
     await refresh();
   };
 
+  const retryFailed = async (bankId: string, prevSeed: string, failedIds: string[]) => {
+    if (!failedIds.length) return;
+    setError("");
+    setStarting(true);
+    autoEndedRef.current = false;
+    try {
+      await api.reset().catch(() => {});
+      await api.start(bankId, "training", "", [], false, {
+        questionIds: failedIds,
+        retryOfSeed: prevSeed,
+      });
+      setActiveQ(0);
+      setViewed(new Set());
+      setFlagged(new Set());
+      setCheckAllMap({});
+      setResults(null);
+      setLiveCheck(null);
+      setHint("");
+      setSolution("");
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setStarting(false);
+    }
+  };
+
   const toggleFlag = (qid: string) => {
     setFlagged((prev) => {
       const next = new Set(prev);
@@ -544,6 +571,11 @@ export function App() {
             <strong style={{ fontSize: "0.94rem" }}>{session.bankTitle}</strong>
             <span className="pill pill-blue">{session.mode}</span>
             <span className="pill pill-warn">seed: {session.seed}</span>
+            {session.retryOfSeed && (
+              <span className="pill pill-green" title={`Retrying failed tasks from seed ${session.retryOfSeed} with fresh namespaces & resource names`}>
+                retry · fresh names
+              </span>
+            )}
           </div>
           <div className="row" style={{ gap: "0.8rem" }}>
             <div className="exam-progress">
@@ -1381,9 +1413,22 @@ export now="--force --grace-period=0"`}
               </p>
             </div>
             <div className="row">
+              {(() => {
+                const failedIds = results.questions.filter((q) => q.verdict !== "correct").map((q) => q.id);
+                return failedIds.length > 0 ? (
+                  <button
+                    className="btn btn-primary"
+                    disabled={starting}
+                    onClick={() => retryFailed(results.bankId, results.seed, failedIds)}
+                    title="Re-runs the exact concepts you missed with fresh namespaces & resource names"
+                  >
+                    {starting ? "Starting..." : `Retry Failed (${failedIds.length}) · Fresh Names`}
+                  </button>
+                ) : null;
+              })()}
               <button className="btn" onClick={() => downloadReport(results)}>Download Report (.md)</button>
               <button className="btn" onClick={() => replaySeed(results.bankId, results.seed)}>Replay seed {results.seed}</button>
-              <button className="btn btn-primary" onClick={backToLobby}>Back to Exams</button>
+              <button className="btn" onClick={backToLobby}>Back to Exams</button>
             </div>
           </div>
 
@@ -1933,6 +1978,19 @@ export now="--force --grace-period=0"`}
                           <button className="btn btn-ghost btn-sm" style={{ padding: "0.1rem 0.35rem", fontSize: "0.72rem" }} onClick={() => replaySeed(a.bankId, a.seed)}>
                             Replay
                           </button>
+                          {a.failedIds && a.failedIds.length > 0 && (
+                            <>
+                              {" "}
+                              <button
+                                className="btn btn-sm"
+                                style={{ padding: "0.1rem 0.4rem", fontSize: "0.72rem" }}
+                                onClick={() => retryFailed(a.bankId, a.seed, a.failedIds!)}
+                                title="Retry missed tasks with fresh namespaces & resource names"
+                              >
+                                Retry ({a.failedIds.length})
+                              </button>
+                            </>
+                          )}
                         </td>
                         <td>{a.percent}%</td>
                         <td><span className={`pill ${a.passed ? "pill-green" : "pill-danger"}`}>{a.passed ? "PASS" : "FAIL"}</span></td>
