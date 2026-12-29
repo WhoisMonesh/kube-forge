@@ -182,7 +182,38 @@ case "$cmd" in
     fi
     ;;
   dev)
-    exec go run ./cmd/kf-server
+    banner
+    # Foolproof UI check: rebuild web/dist automatically if missing or tainted by dev Pages VITE_BASE.
+    if [ ! -f web/dist/index.html ] || grep -q '/kube-forge/assets/' web/dist/index.html 2>/dev/null; then
+      if command -v npm >/dev/null 2>&1 && [ -d web/node_modules ]; then
+        echo "==> Rebuilding web/dist for local root path (/)..."
+        (cd web && npm run build)
+      fi
+    fi
+    # Rebuild kf-server binary cleanly with current version/commit metadata.
+    if [ ! -x bin/kf-server ] || [ "${2:-}" = "--rebuild" ]; then
+      "$SCRIPT_DIR/kf" build
+    fi
+    # Pick a free port automatically if :8090 is already taken (e.g. Docker / Apple stack running).
+    DEV_PORT="8090"
+    if command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:8090 -sTCP:LISTEN >/dev/null 2>&1; then
+      for p in 8095 8096 8097 8098 8099; do
+        if ! lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then
+          DEV_PORT="$p"
+          echo "==> Port 8090 is already in use — launching on http://localhost:${DEV_PORT}"
+          break
+        fi
+      done
+    fi
+    for arg in "${@:2}"; do
+      if [ "$arg" = "--test-ota" ]; then
+        export KF_COMMIT="0000000"
+        echo "==> OTA preview mode enabled (KF_COMMIT=0000000)"
+      fi
+    done
+    export KF_LISTEN="${KF_LISTEN:-127.0.0.1:${DEV_PORT}}"
+    echo "==> Open: http://${KF_LISTEN}"
+    exec ./bin/kf-server
     ;;
   up)
     banner
