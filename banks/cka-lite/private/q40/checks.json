@@ -11,12 +11,13 @@
   },
   {
     "id": "no-low",
-    "desc": "default-low removed from manifest",
-    "kind": "file_contains",
+    "desc": "Low priorityClassName replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q40-crit-pod.yaml",
-    "contains": "default-low",
-    "absent": true,
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.priorityClassName}",
+    "equals": "default-low",
+    "absent": true
   }
 ]

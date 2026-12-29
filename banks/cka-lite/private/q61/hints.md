@@ -1,1 +1,1 @@
-- Inspect `spec.template.spec.topologySpreadConstraints` in `/opt/course/cka-q61-tsc.yaml`, fix `topologyKey`, and re-apply.
+- Inspect `spec.template.spec.topologySpreadConstraints` in the live cluster resource, fix `topologyKey`, and re-apply.

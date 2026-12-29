@@ -11,11 +11,12 @@
   },
   {
     "id": "manifest",
-    "desc": "Manifest contains clusterIP: None",
-    "kind": "file_contains",
+    "desc": "Headless Service exposes port 5432",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q44-headless.yaml",
-    "contains": "clusterIP: None",
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.ports[0].port}",
+    "equals": "5432"
   }
 ]

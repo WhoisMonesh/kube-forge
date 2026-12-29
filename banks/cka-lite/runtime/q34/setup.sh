@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
-cat <<'EOF' > /opt/course/cka-q34-ns.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -10,4 +9,3 @@ metadata:
     env: unassigned
     app.kubernetes.io/managed-by: kube-forge
 EOF
-kubectl apply -f /opt/course/cka-q34-ns.yaml

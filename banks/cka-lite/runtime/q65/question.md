@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **PVC:** `{{.pvc}}`
 - **Pod:** `{{.pod}}` (required `mountPath: /data`)
-- **Staged manifest:** `/opt/course/cka-q65-pvc-pod.yaml`
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` references `claimName: {{.pvc}}` and mounts it at `/data`.
-- `wrong-pvc` and `/wrong-data` are removed from `/opt/course/cka-q65-pvc-pod.yaml`.
+- `wrong-pvc` and `/wrong-data` are removed from the live cluster resource.

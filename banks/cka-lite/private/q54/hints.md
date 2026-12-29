@@ -1,1 +1,1 @@
-- Note that `spec.completions` on a Job is immutable — update `/opt/course/cka-q54-job.yaml` and run `kubectl replace --force -f`.
+- Note that `spec.completions` on a Job is immutable — update the live cluster resource and run `kubectl replace --force -f`.

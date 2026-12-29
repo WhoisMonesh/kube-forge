@@ -1,13 +1,15 @@
 ```bash
-# 1. Inspect current NetworkPolicy selector
-kubectl get networkpolicy allow-from-frontend -n {{.namespace}} -o yaml
+# 1. Inspect existing NetworkPolicies and pod labels
+kubectl get netpol -n {{.namespace}} -o yaml
+kubectl get pods -n {{.namespace}} --show-labels
 
-# 2. Target backend pods in place and re-apply
-sed -i.bak 's/role: wrong-role/role: backend/' /opt/course/cka-q46-allow-fe.yaml && rm -f /opt/course/cka-q46-allow-fe.yaml.bak
-kubectl apply -f /opt/course/cka-q46-allow-fe.yaml
+# 2. Patch allow-frontend to admit only role=frontend on TCP 8080
+kubectl patch networkpolicy allow-frontend -n {{.namespace}} --type=merge -p '{"spec":{"podSelector":{"matchLabels":{"role":"api"}},"policyTypes":["Ingress"],"ingress":[{"from":[{"podSelector":{"matchLabels":{"role":"frontend"}}}],"ports":[{"protocol":"TCP","port":8080}]}]}}'
 
-# 3. Verify updated NetworkPolicy
-kubectl get networkpolicy allow-from-frontend -n {{.namespace}} -o jsonpath='{.spec.podSelector.matchLabels.role} / {.spec.policyTypes[*]}{"\n"}'
+# 3. Verify positive (8080 allowed) and negative (9090 & db blocked) traffic
+kubectl exec -n {{.namespace}} pod/frontend -- wget -qO- -T 3 http://api:8080
+! kubectl exec -n {{.namespace}} pod/frontend -- wget -qO- -T 2 http://api:9090
+! kubectl exec -n {{.namespace}} pod/db -- wget -qO- -T 2 http://api:8080
 ```
 
-**Root cause & fix:** `NetworkPolicy/allow-from-frontend` selected `role: wrong-role`, leaving `role: backend` pods unprotected. Fixing the selector to `role: backend` restricts inbound access strictly to `frontend` pods.
+**Root cause & fix:** `NetworkPolicy/allow-frontend` admitted `role: wrong-role` on admin port `9090` instead of `role: frontend` on public port `8080`. Patching both the peer selector and port restores frontend-to-API traffic while keeping admin port `9090` and `db` callers blocked.

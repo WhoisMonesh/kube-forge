@@ -21,12 +21,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "wrong-pvc removed from manifest",
-    "kind": "file_contains",
+    "desc": "Wrong PVC claimName removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q65-pvc-pod.yaml",
-    "contains": "wrong-pvc",
-    "absent": true,
-    "minLines": 25
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.volumes[0].persistentVolumeClaim.claimName}",
+    "equals": "wrong-pvc",
+    "absent": true
   }
 ]

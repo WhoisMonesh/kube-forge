@@ -5,8 +5,6 @@ During a recent node drain test, `PodDisruptionBudget/{{.pdb}}` in namespace `{{
 - **Namespace:** `{{.namespace}}`
 - **PodDisruptionBudget:** `{{.pdb}}`
 - **Required `minAvailable`:** `1`
-- **Staged manifest:** `/opt/course/cka-q38-pdb.yaml`
 
 **Acceptance criteria:**
 - `PodDisruptionBudget/{{.pdb}}` requires `minAvailable: 1`.
-- Staged manifest no longer specifies `minAvailable: 0`.

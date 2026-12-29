@@ -1,1 +1,1 @@
-- Note that pod volumes are immutable — update `sizeLimit:` to `64Mi` in `/opt/course/cka-q66-emptydir.yaml` and force-replace the Pod.
+- Note that pod volumes are immutable — update `sizeLimit:` to `64Mi` in the live cluster resource and force-replace the Pod.

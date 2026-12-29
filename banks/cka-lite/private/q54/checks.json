@@ -21,12 +21,13 @@
   },
   {
     "id": "no-1",
-    "desc": "parallelism: 1 removed from manifest",
-    "kind": "file_contains",
+    "desc": "Parallelism=1 replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q54-job.yaml",
-    "contains": "parallelism: 1",
-    "absent": true,
-    "minLines": 18
+    "namespace": "{{.namespace}}",
+    "resource": "job/{{.job}}",
+    "jsonpath": "{.spec.parallelism}",
+    "equals": "1",
+    "absent": true
   }
 ]

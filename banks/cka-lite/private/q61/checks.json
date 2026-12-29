@@ -11,12 +11,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "wrong-key removed from manifest",
-    "kind": "file_contains",
+    "desc": "Invalid topologyKey removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q61-tsc.yaml",
-    "contains": "wrong-key",
-    "absent": true,
-    "minLines": 25
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.template.spec.topologySpreadConstraints[0].topologyKey}",
+    "equals": "wrong-key",
+    "absent": true
   }
 ]

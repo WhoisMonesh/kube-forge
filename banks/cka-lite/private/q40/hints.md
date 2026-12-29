@@ -1,2 +1,2 @@
 - Note that `priorityClassName` is immutable on an existing Pod.
-- Edit `/opt/course/cka-q40-crit-pod.yaml` and run `kubectl replace --force -f`.
+- Edit the live cluster resource and run `kubectl replace --force -f`.

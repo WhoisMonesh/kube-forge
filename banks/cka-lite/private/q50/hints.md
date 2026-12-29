@@ -1,1 +1,1 @@
-- Update `parentRefs[0].name` from `staging-gw` to `forge-gw` in `/opt/course/cka-q50-route-hdr.yaml` and re-apply.
+- Update `parentRefs[0].name` from `staging-gw` to `forge-gw` in the live cluster resource and re-apply.

@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
 - **Required second container name:** `log-shipper`
-- **Staged manifest:** `/opt/course/cka-q59-sidecar.yaml`
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` runs `log-shipper` as `containers[1].name`.
-- `legacy-tailer` is removed from `/opt/course/cka-q59-sidecar.yaml`.
+- `legacy-tailer` is removed from the live cluster resource.

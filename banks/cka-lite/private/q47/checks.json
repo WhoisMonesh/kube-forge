@@ -10,12 +10,13 @@
   },
   {
     "id": "no-in",
-    "desc": "Stale Ingress entry removed",
-    "kind": "file_contains",
+    "desc": "Drifted Ingress policyType removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q47-deny-egress.yaml",
-    "contains": "- Ingress",
-    "absent": true,
-    "minLines": 8
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/default-deny-egress",
+    "jsonpath": "{.spec.policyTypes[*]}",
+    "contains": "Ingress",
+    "absent": true
   }
 ]

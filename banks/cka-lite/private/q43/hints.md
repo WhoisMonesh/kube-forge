@@ -1,1 +1,1 @@
-- Change `type: ClusterIP` to `type: NodePort` in `/opt/course/cka-q43-nodeport.yaml` and re-apply.
+- Change `type: ClusterIP` to `type: NodePort` in the live cluster resource and re-apply.

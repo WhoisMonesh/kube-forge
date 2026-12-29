@@ -1,1 +1,1 @@
-- Fix `secretKeyRef.name` in `/opt/course/cka-q63-secret-env.yaml` and force-replace the Pod.
+- Fix `secretKeyRef.name` in the live cluster resource and force-replace the Pod.

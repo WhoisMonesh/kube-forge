@@ -1,2 +1,2 @@
 - Inspect `kubectl get networkpolicy default-deny-egress -n {{.namespace}} -o yaml`.
-- Update `policyTypes` to `Egress` in `/opt/course/cka-q47-deny-egress.yaml` and re-apply.
+- Update `policyTypes` to `Egress` in the live cluster resource and re-apply.

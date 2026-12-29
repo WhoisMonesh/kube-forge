@@ -19,12 +19,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "wrong-secret-name removed",
-    "kind": "file_contains",
+    "desc": "Wrong secretKeyRef removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q63-secret-env.yaml",
-    "contains": "wrong-secret-name",
-    "absent": true,
-    "minLines": 22
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}",
+    "equals": "wrong-secret-name",
+    "absent": true
   }
 ]

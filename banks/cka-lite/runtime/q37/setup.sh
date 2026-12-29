@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
-cat <<'EOF' > /opt/course/cka-q37-crd.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   name: backupschedules.{{.group}}
 spec:
   group: {{.group}}
-  scope: Namespaced
+  scope: Cluster
   names:
     plural: backupschedules
     singular: backupschedule
@@ -29,4 +28,3 @@ spec:
                 retention:
                   type: integer
 EOF
-kubectl delete crd backupschedules.{{.group}} --ignore-not-found=true

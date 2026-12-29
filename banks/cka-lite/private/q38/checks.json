@@ -11,12 +11,13 @@
   },
   {
     "id": "no-zero",
-    "desc": "minAvailable: 0 removed from manifest",
-    "kind": "file_contains",
+    "desc": "Zero minAvailable replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q38-pdb.yaml",
-    "contains": "minAvailable: 0",
-    "absent": true,
-    "minLines": 8
+    "namespace": "{{.namespace}}",
+    "resource": "pdb/{{.pdb}}",
+    "jsonpath": "{.spec.minAvailable}",
+    "equals": "0",
+    "absent": true
   }
 ]

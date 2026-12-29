@@ -21,12 +21,13 @@
   },
   {
     "id": "no-allow",
-    "desc": "Allow policy removed",
-    "kind": "file_contains",
+    "desc": "concurrencyPolicy=Allow replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q55-cronjob.yaml",
-    "contains": "concurrencyPolicy: Allow",
-    "absent": true,
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "cronjob/{{.cj}}",
+    "jsonpath": "{.spec.concurrencyPolicy}",
+    "equals": "Allow",
+    "absent": true
   }
 ]

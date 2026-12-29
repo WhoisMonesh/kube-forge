@@ -6,7 +6,6 @@
 - **HTTPRoute:** `{{.route}}`
 - **Required Gateway:** `forge-gw`
 - **Required PathPrefix:** `{{.path}}`
-- **Staged manifest:** `/opt/course/cka-q49-route-prefix.yaml`
 
 **Acceptance criteria:**
 - `HTTPRoute/{{.route}}` attaches to `forge-gw` and matches `PathPrefix: {{.path}}`.

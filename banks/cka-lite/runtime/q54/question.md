@@ -5,8 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **Job:** `{{.job}}`
 - **Required:** `completions: {{.completions}}`, `parallelism: 2`
-- **Staged manifest:** `/opt/course/cka-q54-job.yaml`
 
 **Acceptance criteria:**
 - `Job/{{.job}}` has `completions={{.completions}}` and `parallelism=2`.
-- Staged manifest reflects both updated values.

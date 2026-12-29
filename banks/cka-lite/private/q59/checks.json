@@ -11,12 +11,13 @@
   },
   {
     "id": "no-leg",
-    "desc": "legacy-tailer removed from manifest",
-    "kind": "file_contains",
+    "desc": "Legacy sidecar name replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q59-sidecar.yaml",
-    "contains": "legacy-tailer",
-    "absent": true,
-    "minLines": 25
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[1].name}",
+    "equals": "legacy-tailer",
+    "absent": true
   }
 ]

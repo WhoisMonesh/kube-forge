@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current imagePullPolicy
+# 1. Diagnose live cluster state
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].imagePullPolicy}{"\n"}'
 
-# 2. Switch imagePullPolicy to IfNotPresent and re-apply
-sed -i.bak 's/imagePullPolicy: Always/imagePullPolicy: IfNotPresent/' /opt/course/cka-q60-pullpolicy.yaml && rm -f /opt/course/cka-q60-pullpolicy.yaml.bak
-kubectl apply -f /opt/course/cka-q60-pullpolicy.yaml
+# 2. Fix live resource directly
+kubectl patch deployment {{.dep}} -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","imagePullPolicy":"IfNotPresent"}]}}}}'
 
-# 3. Verify updated pull policy
+# 3. Verify live outcome
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].imagePullPolicy}{"\n"}'
 ```
 
-**Root cause & fix:** Setting `imagePullPolicy: Always` on an immutable version tag caused unnecessary registry pulls on restart. Changing it to `IfNotPresent` reuses the cached node image safely.
+**Root cause & fix:** `Deployment/{{.dep}}` used `imagePullPolicy: Always`, causing unnecessary registry pulls and rate-limit failures. Patching to `IfNotPresent` stabilizes rollouts.

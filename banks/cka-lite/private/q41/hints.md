@@ -1,2 +1,2 @@
 - Inspect `kubectl get namespace {{.namespace}} -o yaml`.
-- Update `owner:` and `tier:` in `/opt/course/cka-q41-ops-ns.yaml` and re-apply.
+- Update `owner:` and `tier:` in the live cluster resource and re-apply.

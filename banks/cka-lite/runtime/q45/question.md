@@ -5,8 +5,7 @@ Applications resolving `Service/{{.svc}}` in namespace `{{.namespace}}` are fail
 - **Namespace:** `{{.namespace}}`
 - **Service:** `{{.svc}}`
 - **Target FQDN:** `{{.target}}`
-- **Staged manifest:** `/opt/course/cka-q45-ext.yaml`
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` resolves via `spec.externalName: {{.target}}`.
-- Old `legacy.invalid.example` reference is removed from `/opt/course/cka-q45-ext.yaml`.
+- Old `legacy.invalid.example` reference is removed from the live cluster resource.

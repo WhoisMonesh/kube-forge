@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
-cat <<'EOF' > /opt/course/cka-q41-ops-ns.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -11,4 +10,3 @@ metadata:
   annotations:
     tier: sandbox
 EOF
-kubectl apply -f /opt/course/cka-q41-ops-ns.yaml

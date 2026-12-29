@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current emptyDir sizeLimit
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.volumes[0].emptyDir.sizeLimit}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
 
-# 2. Cap emptyDir sizeLimit at 64Mi and recreate the immutable Pod
-sed -i.bak 's/sizeLimit: 10Gi/sizeLimit: 64Mi/' /opt/course/cka-q66-emptydir.yaml && rm -f /opt/course/cka-q66-emptydir.yaml.bak
-kubectl replace --force -f /opt/course/cka-q66-emptydir.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["volumes"][0]["emptyDir"]["sizeLimit"]="64Mi"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated sizeLimit
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.volumes[0].emptyDir.sizeLimit}{"\n"}'
 ```
 
-**Root cause & fix:** Allowing a `10Gi` `emptyDir` exposed worker nodes to ephemeral disk exhaustion. Capping `sizeLimit` at `64Mi` and recreating the Pod protects node stability.
+**Root cause & fix:** `Pod/{{.pod}}` set an unbounded `10Gi` emptyDir `sizeLimit`. Replacing it with `64Mi` caps ephemeral disk consumption.

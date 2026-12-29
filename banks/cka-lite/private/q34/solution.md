@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current namespace labels
+# 1. Diagnose live cluster state
 kubectl get namespace {{.namespace}} --show-labels
 
-# 2. Update the environment label in place and re-apply
-sed -i.bak 's/env: unassigned/env: {{.env}}/' /opt/course/cka-q34-ns.yaml && rm -f /opt/course/cka-q34-ns.yaml.bak
-kubectl apply -f /opt/course/cka-q34-ns.yaml
+# 2. Fix live resource directly
+kubectl label namespace {{.namespace}} env={{.env}} --overwrite
 
-# 3. Verify updated label
+# 3. Verify live outcome
 kubectl get namespace {{.namespace}} -o jsonpath='{.metadata.labels.env}{"\n"}'
 ```
 
-**Root cause & fix:** `Namespace/{{.namespace}}` retained the placeholder `env: unassigned` label. Updating it to `env: {{.env}}` and re-applying brings the namespace into tagging compliance.
+**Root cause & fix:** `Namespace/{{.namespace}}` carried placeholder label `env=unassigned`. Relabeling it live to `env={{.env}}` fixes selector targeting and billing attribution.

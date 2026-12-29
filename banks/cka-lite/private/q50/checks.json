@@ -10,20 +10,23 @@
   },
   {
     "id": "hdr",
-    "desc": "Header match preserved",
-    "kind": "file_contains",
+    "desc": "HTTPRoute matches x-env request header",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q50-route-hdr.yaml",
-    "contains": "x-env",
-    "minLines": 12
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.route}}",
+    "jsonpath": "{.spec.rules[0].matches[0].headers[0].name}",
+    "equals": "x-env"
   },
   {
     "id": "no-stg",
-    "desc": "staging-gw removed",
-    "kind": "file_contains",
+    "desc": "Staging Gateway parentRef removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cka-q50-route-hdr.yaml",
-    "contains": "staging-gw",
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.route}}",
+    "jsonpath": "{.spec.parentRefs[0].name}",
+    "equals": "staging-gw",
     "absent": true
   }
 ]

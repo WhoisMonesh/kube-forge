@@ -21,12 +21,13 @@
   },
   {
     "id": "no-old",
-    "desc": "broken-init removed from manifest",
-    "kind": "file_contains",
+    "desc": "Broken initContainer name replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q58-init.yaml",
-    "contains": "broken-init",
-    "absent": true,
-    "minLines": 22
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.initContainers[0].name}",
+    "equals": "broken-init",
+    "absent": true
   }
 ]

@@ -19,12 +19,12 @@
   },
   {
     "id": "no-unk",
-    "desc": "Placeholder values removed",
-    "kind": "file_contains",
+    "desc": "Unknown tier label replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q41-ops-ns.yaml",
-    "contains": "unknown",
-    "absent": true,
-    "minLines": 7
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.tier}",
+    "equals": "unknown",
+    "absent": true
   }
 ]

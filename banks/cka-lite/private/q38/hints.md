@@ -1,2 +1,2 @@
 - Inspect `kubectl get pdb {{.pdb}} -n {{.namespace}} -o yaml`.
-- Update `minAvailable` to `1` in `/opt/course/cka-q38-pdb.yaml` and re-apply.
+- Update `minAvailable` to `1` in the live cluster resource and re-apply.

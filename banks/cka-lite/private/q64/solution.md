@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current PV capacity and reclaimPolicy
-kubectl get pv {{.pv}} -o jsonpath='{.spec.capacity.storage} / {.spec.persistentVolumeReclaimPolicy}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pv {{.pv}} -o yaml
 
-# 2. Update capacity and reclaim policy in place and replace the PV
-sed -i.bak   -e 's/storage: 500Mi/storage: {{.size}}/'   -e 's/persistentVolumeReclaimPolicy: Delete/persistentVolumeReclaimPolicy: Retain/'   /opt/course/cka-q64-pv.yaml && rm -f /opt/course/cka-q64-pv.yaml.bak
-kubectl replace --force -f /opt/course/cka-q64-pv.yaml
+# 2. Fix live resource directly
+kubectl get pv {{.pv}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["persistentVolumeReclaimPolicy"]="Retain"; o["spec"]["capacity"]["storage"]="{{.size}}"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated PV
-kubectl get pv {{.pv}} -o jsonpath='{.spec.capacity.storage} / {.spec.persistentVolumeReclaimPolicy}{"\n"}'
+# 3. Verify live outcome
+kubectl get pv {{.pv}} -o jsonpath='{.spec.persistentVolumeReclaimPolicy} {.spec.capacity.storage}{"\n"}'
 ```
 
-**Root cause & fix:** `PersistentVolume/{{.pv}}` was provisioned at `500Mi` with `Delete` reclaim policy. Updating capacity to `{{.size}}` and setting `Retain` safeguards archival data against accidental claim deletion.
+**Root cause & fix:** `PersistentVolume/{{.pv}}` used `Delete` reclaim policy and wrong capacity (`500Mi`). Recreating it with `Retain` and `{{.size}}` protects volume data.

@@ -1,2 +1,2 @@
-- Fix both `greeting:` and `mountPath:` in `/opt/course/cka-q62-cm-vol.yaml`.
-- Because `volumeMounts` on a running Pod are immutable, recreate the Pod with `kubectl replace --force -f /opt/course/cka-q62-cm-vol.yaml`.
+- Fix both `greeting:` and `mountPath:` in the live cluster resource.
+- Because `volumeMounts` on a running Pod are immutable, recreate the Pod with `kubectl replace --force -f the live cluster resource`.

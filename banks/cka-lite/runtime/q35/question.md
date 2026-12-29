@@ -4,8 +4,6 @@ Workloads using `ServiceAccount/{{.sa}}` in namespace `{{.namespace}}` do not co
 
 - **Namespace:** `{{.namespace}}`
 - **ServiceAccount:** `{{.sa}}`
-- **Staged manifest:** `/opt/course/cka-q35-sa.yaml`
 
 **Acceptance criteria:**
 - `ServiceAccount/{{.sa}}` sets `automountServiceAccountToken: false`.
-- Staged manifest retains full YAML with `automountServiceAccountToken: true` removed.

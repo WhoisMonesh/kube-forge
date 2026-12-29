@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q56-sts.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -44,4 +43,3 @@ spec:
             limits:
               memory: 64Mi
 EOF
-kubectl apply -f /opt/course/cka-q56-sts.yaml

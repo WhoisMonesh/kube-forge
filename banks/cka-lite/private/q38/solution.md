@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current PDB protection
-kubectl get pdb {{.pdb}} -n {{.namespace}} -o jsonpath='{.spec.minAvailable}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pdb {{.pdb}} -n {{.namespace}} -o yaml
 
-# 2. Enforce minAvailable: 1 in place and re-apply
-sed -i.bak 's/minAvailable: 0/minAvailable: 1/' /opt/course/cka-q38-pdb.yaml && rm -f /opt/course/cka-q38-pdb.yaml.bak
-kubectl apply -f /opt/course/cka-q38-pdb.yaml
+# 2. Fix live resource directly
+kubectl patch pdb {{.pdb}} -n {{.namespace}} --type=merge -p '{"spec":{"minAvailable":1}}'
 
-# 3. Verify updated PDB
+# 3. Verify live outcome
 kubectl get pdb {{.pdb}} -n {{.namespace}} -o jsonpath='{.spec.minAvailable}{"\n"}'
 ```
 
-**Root cause & fix:** `PodDisruptionBudget/{{.pdb}}` had `minAvailable: 0`, offering zero disruption protection during node drains. Updating it to `minAvailable: 1` keeps at least one `app=web` replica online during voluntary evictions.
+**Root cause & fix:** `PodDisruptionBudget/{{.pdb}}` had `minAvailable: 0`, allowing total eviction during node drains. Patching `minAvailable` to `1` preserves availability during voluntary disruptions.

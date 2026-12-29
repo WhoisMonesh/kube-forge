@@ -5,8 +5,7 @@ Users are being logged out between requests because `Service/{{.svc}}` in namesp
 - **Namespace:** `{{.namespace}}`
 - **Service:** `{{.svc}}`
 - **Required `sessionAffinity`:** `ClientIP`
-- **Staged manifest:** `/opt/course/cka-q51-affinity.yaml`
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` enables `sessionAffinity: ClientIP`.
-- `sessionAffinity: None` is removed from `/opt/course/cka-q51-affinity.yaml`.
+- `sessionAffinity: None` is removed from the live cluster resource.

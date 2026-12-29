@@ -1,2 +1,2 @@
 - Inspect `kubectl get svc {{.svc}} -n {{.namespace}} -o yaml` and `kubectl get pods --show-labels -n {{.namespace}}`.
-- Fix both `type:` and `selector.app:` in `/opt/course/cka-q42-clusterip.yaml` and re-apply.
+- Fix both `type:` and `selector.app:` in the live cluster resource and re-apply.

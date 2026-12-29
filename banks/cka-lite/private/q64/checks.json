@@ -19,12 +19,12 @@
   },
   {
     "id": "no-del",
-    "desc": "Delete reclaimPolicy removed",
-    "kind": "file_contains",
+    "desc": "Delete reclaim policy replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q64-pv.yaml",
-    "contains": "persistentVolumeReclaimPolicy: Delete",
-    "absent": true,
-    "minLines": 12
+    "resource": "pv/{{.pv}}",
+    "jsonpath": "{.spec.persistentVolumeReclaimPolicy}",
+    "equals": "Delete",
+    "absent": true
   }
 ]

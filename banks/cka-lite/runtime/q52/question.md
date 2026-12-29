@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Deployment:** `{{.dep}}`
 - **Required `maxUnavailable`:** `0`
-- **Staged manifest:** `/opt/course/cka-q52-rollout.yaml`
 
 **Acceptance criteria:**
 - `Deployment/{{.dep}}` has `strategy.rollingUpdate.maxUnavailable=0` and `2` ready replicas.
-- Old `maxUnavailable: 1` is removed from `/opt/course/cka-q52-rollout.yaml`.
+- Old `maxUnavailable: 1` is removed from the live cluster resource.

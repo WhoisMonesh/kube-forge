@@ -1,1 +1,1 @@
-- Review `/opt/course/cka-q53-daemonset.yaml` and apply it with `kubectl apply -f`.
+- Review the live cluster resource and apply it with `kubectl apply -f`.

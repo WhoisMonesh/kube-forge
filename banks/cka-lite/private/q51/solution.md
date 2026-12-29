@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current session affinity
-kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.sessionAffinity}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get svc {{.svc}} -n {{.namespace}} -o yaml
 
-# 2. Enable ClientIP session affinity in place and re-apply
-sed -i.bak 's/sessionAffinity: None/sessionAffinity: ClientIP/' /opt/course/cka-q51-affinity.yaml && rm -f /opt/course/cka-q51-affinity.yaml.bak
-kubectl apply -f /opt/course/cka-q51-affinity.yaml
+# 2. Fix live resource directly
+kubectl patch service {{.svc}} -n {{.namespace}} --type=merge -p '{"spec":{"sessionAffinity":"ClientIP"}}'
 
-# 3. Verify updated Service affinity
+# 3. Verify live outcome
 kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.sessionAffinity}{"\n"}'
 ```
 
-**Root cause & fix:** `Service/{{.svc}}` used `sessionAffinity: None`, scattering repeat requests across replicas. Switching to `ClientIP` pins client traffic consistently to the same backend pod.
+**Root cause & fix:** `Service/{{.svc}}` used `sessionAffinity: None`, scattering stateful client sessions across backends. Patching it to `ClientIP` restores sticky routing.

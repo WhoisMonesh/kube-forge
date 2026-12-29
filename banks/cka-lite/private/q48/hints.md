@@ -1,1 +1,1 @@
-- Add `- Egress` under `policyTypes:` in `/opt/course/cka-q48-deny-all.yaml` and re-apply.
+- Add `- Egress` under `policyTypes:` in the live cluster resource and re-apply.
