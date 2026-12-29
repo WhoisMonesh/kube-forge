@@ -591,6 +591,24 @@ def main():
         print(f"{ck.lower()}.{nm} scaled")
         return
 
+    if cmd == "rollout":
+        sub = pos[1]
+        if sub == "undo":
+            k, nm = pos[2].split("/", 1)
+            o = st["objects"].get(f"{canon_kind(k)}/{ns}/{nm}")
+            if not o or "_previousContainers" not in o:
+                sys.exit(1)
+            o["spec"]["template"]["spec"]["containers"] = o.pop("_previousContainers")
+            save_state(st)
+        return
+
+    if cmd == "exec":
+        # Model default-deny ingress: traffic passes only once an allow rule exists.
+        pols = [o for o in st["objects"].values() if o.get("kind") == "NetworkPolicy" and o.get("metadata", {}).get("namespace") == ns]
+        if pols and not any(p.get("spec", {}).get("ingress") for p in pols):
+            sys.exit(1)
+        return
+
     if cmd == "set":
         sub = pos[1]
         tgt = pos[2]
@@ -603,6 +621,7 @@ def main():
         if sub == "image":
             cname, img = pos[3].split("=", 1)
             containers = o["spec"]["template"]["spec"]["containers"] if ck == "Deployment" else o["spec"]["containers"]
+            o["_previousContainers"] = json.loads(json.dumps(containers))
             for c in containers:
                 if c.get("name") == cname:
                     c["image"] = img

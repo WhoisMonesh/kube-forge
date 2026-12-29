@@ -11,8 +11,8 @@ func TestParameterizedDeterminismAndSplit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadBank failed: %v", err)
 	}
-	if len(b.Questions) != 66 {
-		t.Fatalf("expected 66 questions, got %d", len(b.Questions))
+	if len(b.Questions) != 69 {
+		t.Fatalf("expected 69 questions, got %d", len(b.Questions))
 	}
 	q := b.Questions[0]
 	p1 := bank.ResolveParams("a1b2c3", q)
