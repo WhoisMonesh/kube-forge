@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -71,8 +72,10 @@ type Options struct {
 	APIBaseURL    string // override for tests (defaults to https://api.github.com)
 	CacheTTL      time.Duration
 	Disabled      bool
+	WebhookURL    string // optional host OTA trigger for Docker/Apple modes (KF_UPDATE_WEBHOOK)
 	HTTPClient    *http.Client
 	OnReloadBanks func() (int, int, error)
+	OnRestart     func() // optional hook; defaults to in-place binary re-exec in local-go mode
 }
 
 type Manager struct {
@@ -109,7 +112,10 @@ func New(opts Options) *Manager {
 		opts.BuiltAt = envOr("KF_BUILT_AT", DefaultBuiltAt)
 	}
 	if opts.CacheTTL <= 0 {
-		opts.CacheTTL = 10 * time.Minute
+		opts.CacheTTL = 2 * time.Minute
+	}
+	if opts.WebhookURL == "" {
+		opts.WebhookURL = envOr("KF_UPDATE_WEBHOOK", "")
 	}
 	if opts.APIBaseURL == "" {
 		opts.APIBaseURL = strings.TrimRight(envOr("KF_UPDATE_API_BASE", "https://api.github.com"), "/")
@@ -145,6 +151,10 @@ func New(opts Options) *Manager {
 	}
 
 	mode, canApply, applyMethod, manualCmd := detectMode(opts.Profile, opts.RepoDir, opts.Branch)
+	if opts.WebhookURL != "" && !canApply {
+		canApply = true
+		applyMethod = "webhook-auto-upgrade"
+	}
 	m := &Manager{
 		opts:   opts,
 		client: client,
@@ -371,10 +381,46 @@ func (m *Manager) StartApply() (Status, error) {
 			m.mu.Unlock()
 			m.applyMu.Unlock()
 		}()
+		if m.opts.ApplyMethodWebhook() {
+			m.runWebhookUpdate(context.Background())
+			return
+		}
 		m.runLocalGitUpdate(context.Background())
 	}()
 
 	return st, nil
+}
+
+func (o Options) ApplyMethodWebhook() bool {
+	return o.WebhookURL != ""
+}
+
+func (m *Manager) runWebhookUpdate(ctx context.Context) {
+	m.setStep("Triggering host auto-upgrade...", "POST "+m.opts.WebhookURL)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, m.opts.WebhookURL, bytes.NewBufferString(`{"action":"upgrade"}`))
+	if err != nil {
+		m.failApply(err)
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if tok := os.Getenv("KF_UPDATE_WEBHOOK_TOKEN"); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+	resp, err := m.client.Do(req)
+	if err != nil {
+		m.failApply(fmt.Errorf("host OTA webhook failed: %w", err))
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		m.failApply(fmt.Errorf("host OTA webhook returned HTTP %d", resp.StatusCode))
+		return
+	}
+	m.mu.Lock()
+	m.status.State = "restart-required"
+	m.status.Step = "Host upgrade triggered — waiting for updated server to restart & auto-reload..."
+	m.appendLogLocked("Host OTA upgrade accepted; browser will reload automatically once ready")
+	m.mu.Unlock()
 }
 
 func (m *Manager) appendLogLocked(line string) {
@@ -473,12 +519,15 @@ func (m *Manager) runLocalGitUpdate(ctx context.Context) {
 	}
 
 	diffFiles, _ := run("git", "diff", "--name-only", prevSHA+".."+newSHA)
-	needsRestart := false
+	goChanged := false
+	webChanged := false
 	for _, f := range strings.Split(diffFiles, "\n") {
 		f = strings.TrimSpace(f)
-		if strings.HasPrefix(f, "cmd/") || strings.HasPrefix(f, "internal/") || strings.HasPrefix(f, "web/") {
-			needsRestart = true
-			break
+		if strings.HasPrefix(f, "cmd/") || strings.HasPrefix(f, "internal/") || f == "go.mod" {
+			goChanged = true
+		}
+		if strings.HasPrefix(f, "web/") {
+			webChanged = true
 		}
 	}
 
@@ -494,14 +543,6 @@ func (m *Manager) runLocalGitUpdate(ctx context.Context) {
 		}
 	}
 
-	if needsRestart && hasExec("go") {
-		m.setStep("Rebuilding server binary...", "Building bin/kf-server and bin/kf-proxy")
-		if _, err := run("go", "build", "-o", "bin/kf-server", "./cmd/kf-server"); err != nil {
-			m.failApply(fmt.Errorf("rebuild failed: %w", err))
-			return
-		}
-	}
-
 	newVer := m.status.LatestVersion
 	if raw, err := os.ReadFile(filepath.Join(dir, "VERSION")); err == nil {
 		if v := strings.TrimSpace(string(raw)); v != "" {
@@ -509,21 +550,95 @@ func (m *Manager) runLocalGitUpdate(ctx context.Context) {
 		}
 	}
 
+	if webChanged && hasExec("npm") && fileExists(filepath.Join(dir, "web", "package.json")) {
+		m.setStep("Rebuilding Web UI...", "Running npm run build in web/")
+		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		cmd := exec.CommandContext(cctx, "npm", "run", "build")
+		cmd.Dir = filepath.Join(dir, "web")
+		var out, errb bytes.Buffer
+		cmd.Stdout = &out
+		cmd.Stderr = &errb
+		err := cmd.Run()
+		cancel()
+		if err != nil {
+			msg := strings.TrimSpace(errb.String())
+			if msg == "" {
+				msg = err.Error()
+			}
+			m.failApply(fmt.Errorf("web build failed: %s", msg))
+			return
+		}
+		m.setStep("Web UI rebuilt.", "web/dist updated")
+	}
+
+	rebuiltServer := false
+	if goChanged && hasExec("go") {
+		m.setStep("Rebuilding server binary...", fmt.Sprintf("Building bin/kf-server (%s/%s)", newVer, newSHA))
+		builtAt := time.Now().UTC().Format(time.RFC3339)
+		ldflags := fmt.Sprintf(
+			"-X kube-forge/internal/updater.DefaultVersion=%s -X kube-forge/internal/updater.DefaultCommit=%s -X kube-forge/internal/updater.DefaultChannel=%s -X kube-forge/internal/updater.DefaultBuiltAt=%s",
+			newVer, newSHA, m.opts.Channel, builtAt,
+		)
+		if _, err := run("go", "build", "-ldflags="+ldflags, "-o", "bin/kf-server", "./cmd/kf-server"); err != nil {
+			m.failApply(fmt.Errorf("rebuild failed: %w", err))
+			return
+		}
+		rebuiltServer = true
+	}
+
 	m.mu.Lock()
 	m.status.CurrentCommit = newSHA
 	m.status.CurrentVersion = newVer
 	m.status.UpdateAvailable = false
 	m.status.Error = ""
-	if needsRestart {
+	if rebuiltServer {
 		m.status.State = "restart-required"
-		m.status.Step = "Updated! Restart kf-server to activate binary/UI changes."
-		m.appendLogLocked(fmt.Sprintf("Updated %s -> %s (restart required for Go/UI changes)", prevSHA, newSHA))
-	} else {
-		m.status.State = "updated"
-		m.status.Step = "Updated live! All banks hot-reloaded."
-		m.appendLogLocked(fmt.Sprintf("Updated %s -> %s (hot-reloaded with zero downtime)", prevSHA, newSHA))
+		m.status.Step = "Upgraded! Restarting live server automatically..."
+		m.appendLogLocked(fmt.Sprintf("Updated %s -> %s — auto-restarting kf-server", prevSHA, newSHA))
+		m.mu.Unlock()
+		if m.opts.OnRestart != nil {
+			go func() {
+				time.Sleep(900 * time.Millisecond)
+				m.opts.OnRestart()
+			}()
+		} else {
+			go func() {
+				time.Sleep(900 * time.Millisecond)
+				target := filepath.Join(dir, "bin", "kf-server")
+				if fileExists(target) && strings.HasSuffix(os.Args[0], "kf-server") {
+					args := append([]string{target}, os.Args[1:]...)
+					env := filteredEnv(os.Environ(), "KF_COMMIT", "KF_VERSION", "KF_BUILT_AT")
+					_ = syscall.Exec(target, args, env)
+				}
+			}()
+		}
+		return
 	}
+	m.status.State = "updated"
+	if webChanged {
+		m.status.Step = "Upgraded UI & banks live! Reloading page..."
+	} else {
+		m.status.Step = "Upgraded live! All banks hot-reloaded."
+	}
+	m.appendLogLocked(fmt.Sprintf("Updated %s -> %s (ready)", prevSHA, newSHA))
 	m.mu.Unlock()
+}
+
+func filteredEnv(env []string, dropKeys ...string) []string {
+	out := make([]string, 0, len(env))
+	for _, kv := range env {
+		drop := false
+		for _, k := range dropKeys {
+			if strings.HasPrefix(kv, k+"=") {
+				drop = true
+				break
+			}
+		}
+		if !drop {
+			out = append(out, kv)
+		}
+	}
+	return out
 }
 
 type ghCommitItem struct {
