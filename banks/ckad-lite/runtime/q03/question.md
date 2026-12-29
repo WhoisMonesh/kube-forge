@@ -5,4 +5,4 @@ The API service in namespace **`{{.namespace}}`** failed startup validation beca
 ## Acceptance Criteria
 - Ensure Secret **`{{.secret}}`** in namespace **`{{.namespace}}`** is type **`Opaque`** and contains key **`{{.key}}`** with a non-empty value.
 - Keep the existing `APP_ENV` entry and Secret metadata intact.
-- Remove the deprecated placeholder key **`LEGACY_TOKEN`** from the live Secret and staged manifest.
+- Remove the deprecated placeholder key **`LEGACY_TOKEN`** from the live Secret.

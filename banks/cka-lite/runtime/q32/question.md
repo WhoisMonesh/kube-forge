@@ -8,4 +8,4 @@ Namespace `{{.namespace}}` currently permits `50` Services and `50` Secrets unde
 
 **Acceptance criteria:**
 - `ResourceQuota/obj-quota` enforces `services={{.maxSvc}}` and `secrets=5`.
-- Old `"50"` caps are removed from the staged manifest.
+- Old `"50"` caps are removed from the live `ResourceQuota`.
