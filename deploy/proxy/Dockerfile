@@ -14,4 +14,4 @@ RUN CGO_ENABLED=0 go build -o /kf-proxy ./cmd/kf-proxy
 FROM alpine:3.21
 COPY --from=build /kf-proxy /usr/local/bin/kf-proxy
 EXPOSE 3128
-ENTRYPOINT ["/kf-proxy"]
+ENTRYPOINT ["/usr/local/bin/kf-proxy"]

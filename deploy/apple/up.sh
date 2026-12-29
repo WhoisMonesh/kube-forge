@@ -59,16 +59,23 @@ echo "==> Ensuring network '${NET_NAME}'..."
 container network list 2>/dev/null | grep -qw "$NET_NAME" || container network create "$NET_NAME"
 
 # Build only if images do not exist yet (pass --rebuild to force rebuild).
+# Remove existing tag first to avoid Apple container 1.8.x descriptor mismatch on overwrite.
 if [ "${1:-}" = "--rebuild" ] || ! container image list 2>/dev/null | grep -q "kube-forge-proxy:apple"; then
   echo "==> Building kube-forge-proxy:apple..."
+  container rm -f kube-forge-proxy >/dev/null 2>&1 || true
+  container image rm kube-forge-proxy:apple >/dev/null 2>&1 || true
   container build -f "$REPO_ROOT/deploy/proxy/Dockerfile" -t kube-forge-proxy:apple "$REPO_ROOT"
 fi
 if [ "${1:-}" = "--rebuild" ] || ! container image list 2>/dev/null | grep -q "kube-forge-desktop:apple"; then
   echo "==> Building kube-forge-desktop:apple..."
+  container rm -f kube-forge-desktop >/dev/null 2>&1 || true
+  container image rm kube-forge-desktop:apple >/dev/null 2>&1 || true
   container build -f "$REPO_ROOT/deploy/desktop/Dockerfile" -t kube-forge-desktop:apple "$REPO_ROOT"
 fi
 if [ "${1:-}" = "--rebuild" ] || ! container image list 2>/dev/null | grep -q "kube-forge-server:apple"; then
   echo "==> Building kube-forge-server:apple..."
+  container rm -f kube-forge-server >/dev/null 2>&1 || true
+  container image rm kube-forge-server:apple >/dev/null 2>&1 || true
   KF_COMMIT="$(git -C "$REPO_ROOT" rev-parse --short=7 HEAD 2>/dev/null || true)"
   KF_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/VERSION" 2>/dev/null || echo 0.5.0)"
   KF_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
