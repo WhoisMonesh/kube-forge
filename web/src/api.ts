@@ -39,6 +39,7 @@ export interface SessionSnapshot {
   examType?: "hands-on" | "mcq";
   mode?: "training" | "mastery" | "exam";
   seed?: string;
+  retryOfSeed?: string;
   startedAt?: string;
   durationSeconds: number;
   remainingSeconds?: number;
@@ -119,6 +120,7 @@ export interface Attempt {
   passingScore: number;
   passed: boolean;
   domains?: { domain: string; earned: number; total: number }[];
+  failedIds?: string[];
 }
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
@@ -288,7 +290,14 @@ export const api = {
     }),
   banks: () => req<{ banks: BankSummary[] }>("/api/banks"),
   session: () => req<SessionSnapshot>("/api/session"),
-  start: (bankId: string, mode: string, seed: string, domains: string[], adaptiveWeak: boolean) =>
+  start: (
+    bankId: string,
+    mode: string,
+    seed: string,
+    domains: string[],
+    adaptiveWeak: boolean,
+    opts?: { questionIds?: string[]; retryOfSeed?: string }
+  ) =>
     req<SessionSnapshot>("/api/session/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -298,6 +307,8 @@ export const api = {
         seed: seed || undefined,
         domains: domains.length > 0 ? domains : undefined,
         adaptiveWeak,
+        questionIds: opts?.questionIds && opts.questionIds.length > 0 ? opts.questionIds : undefined,
+        retryOfSeed: opts?.retryOfSeed || undefined,
       }),
     }),
   end: () => req<Results>("/api/session/end", { method: "POST" }),

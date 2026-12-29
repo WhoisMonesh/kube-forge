@@ -29,6 +29,7 @@ type Attempt struct {
 	PassingScore    int           `json:"passingScore"`
 	Passed          bool          `json:"passed"`
 	Domains         []DomainScore `json:"domains"`
+	FailedIDs       []string      `json:"failedIds,omitempty"`
 }
 
 type Store struct {

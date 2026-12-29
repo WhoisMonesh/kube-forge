@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"io/fs"
 	"net/http"
@@ -939,6 +941,7 @@ func (s *Server) handleGetSession(w http.ResponseWriter, _ *http.Request) {
 		"examType":         b.ExamType,
 		"mode":             snap.Mode,
 		"seed":             snap.Seed,
+		"retryOfSeed":      snap.RetryOfSeed,
 		"poolDigest":       snap.PoolDigest,
 		"startedAt":        snap.StartedAt,
 		"endedAt":          snap.EndedAt,
@@ -952,6 +955,24 @@ func (s *Server) handleGetSession(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
+func randomHexSeed() string {
+	var b [3]byte
+	_, _ = rand.Read(b[:])
+	return hex.EncodeToString(b[:])
+}
+
+func sameParamsMap(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		BankID       string   `json:"bankId"`
@@ -959,6 +980,8 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		Seed         string   `json:"seed"`
 		Domains      []string `json:"domains"`
 		AdaptiveWeak bool     `json:"adaptiveWeak"`
+		QuestionIDs  []string `json:"questionIds"`
+		RetryOfSeed  string   `json:"retryOfSeed"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body")
@@ -984,18 +1007,84 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	var weak map[string]float64
-	if req.AdaptiveWeak {
-		weak = s.history.WeakBoost(b.ID)
-	}
-	dr, err := draw.Draw(b, draw.Options{
-		Seed:         req.Seed,
-		DomainFilter: req.Domains,
-		WeakBoost:    weak,
-	})
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
+	var dr draw.Result
+	var err error
+	if len(req.QuestionIDs) > 0 {
+		// Retry Failed Mode: keep the exact failed concept IDs, but guarantee a fresh seed
+		// with different namespaces and resource names so candidates test understanding, not recall.
+		seen := map[string]bool{}
+		picked := make([]bank.Question, 0, len(req.QuestionIDs))
+		qids := make([]string, 0, len(req.QuestionIDs))
+		for _, id := range req.QuestionIDs {
+			id = strings.TrimSpace(id)
+			if id == "" || seen[id] {
+				continue
+			}
+			q, found := b.FindQuestion(id)
+			if !found {
+				writeErr(w, http.StatusBadRequest, "unknown question id: "+id)
+				return
+			}
+			seen[id] = true
+			picked = append(picked, q)
+			qids = append(qids, id)
+		}
+		if len(qids) == 0 {
+			writeErr(w, http.StatusBadRequest, "questionIds must not be empty")
+			return
+		}
+		prevSeed := strings.TrimSpace(req.RetryOfSeed)
+		chosenSeed := strings.TrimSpace(req.Seed)
+		params := make(map[string]map[string]string, len(picked))
+		if chosenSeed == "" {
+			for attempt := 0; attempt < 24; attempt++ {
+				cand := randomHexSeed()
+				if prevSeed != "" && strings.EqualFold(cand, prevSeed) {
+					continue
+				}
+				allDifferent := true
+				candParams := make(map[string]map[string]string, len(picked))
+				for _, q := range picked {
+					np := bank.ResolveParams(cand, q)
+					candParams[q.ID] = np
+					if prevSeed != "" && len(q.Params) > 0 {
+						op := bank.ResolveParams(prevSeed, q)
+						if sameParamsMap(op, np) {
+							allDifferent = false
+						}
+					}
+				}
+				chosenSeed = cand
+				params = candParams
+				if prevSeed == "" || allDifferent {
+					break
+				}
+			}
+		} else {
+			for _, q := range picked {
+				params[q.ID] = bank.ResolveParams(chosenSeed, q)
+			}
+		}
+		dr = draw.Result{
+			Seed:        chosenSeed,
+			PoolDigest:  b.PoolDigest(),
+			QuestionIDs: qids,
+			Params:      params,
+		}
+	} else {
+		var weak map[string]float64
+		if req.AdaptiveWeak {
+			weak = s.history.WeakBoost(b.ID)
+		}
+		dr, err = draw.Draw(b, draw.Options{
+			Seed:         req.Seed,
+			DomainFilter: req.Domains,
+			WeakBoost:    weak,
+		})
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 	dur := b.Duration
 	if req.Mode == session.ModeMastery {
@@ -1005,6 +1094,10 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeErr(w, http.StatusConflict, err.Error())
 		return
+	}
+	if req.RetryOfSeed != "" {
+		_ = s.sessions.SetRetryOfSeed(req.RetryOfSeed)
+		st.RetryOfSeed = req.RetryOfSeed
 	}
 	var seeded []seedResult
 	if b.ExamType == bank.TypeHandsOn && s.clusterReady() {
@@ -1017,6 +1110,7 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		"bankId":          st.BankID,
 		"mode":            st.Mode,
 		"seed":            st.Seed,
+		"retryOfSeed":     st.RetryOfSeed,
 		"poolDigest":      st.PoolDigest,
 		"questionIds":     st.QuestionIDs,
 		"params":          st.Params,
@@ -1055,6 +1149,12 @@ func (s *Server) handleEnd(w http.ResponseWriter, r *http.Request) {
 		for _, d := range res.Domains {
 			doms = append(doms, history.DomainScore{Domain: d.Domain, Earned: d.Earned, Total: d.Total})
 		}
+		var failedIDs []string
+		for _, qr := range res.Questions {
+			if qr.Verdict != "correct" {
+				failedIDs = append(failedIDs, qr.ID)
+			}
+		}
 		_, _ = s.history.Record(history.Attempt{
 			BankID:         b.ID,
 			Certification:  b.Certification,
@@ -1066,6 +1166,7 @@ func (s *Server) handleEnd(w http.ResponseWriter, r *http.Request) {
 			PassingScore:   res.PassingScore,
 			Passed:         res.Passed,
 			Domains:        doms,
+			FailedIDs:      failedIDs,
 		})
 	}
 	writeJSON(w, http.StatusOK, res)
