@@ -1,13 +1,12 @@
 ```bash
-# 1. Confirm DaemonSet is currently missing and inspect manifest
-kubectl get daemonset {{.ds}} -n {{.namespace}} 2>&1 || true
-head -n 15 /opt/course/cka-q53-daemonset.yaml
+# 1. Diagnose live cluster state
+kubectl get daemonset {{.ds}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 
-# 2. Deploy the staged DaemonSet manifest
-kubectl apply -f /opt/course/cka-q53-daemonset.yaml
+# 2. Fix live resource directly
+kubectl patch daemonset {{.ds}} -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"agent","image":"busybox:1.37","command":["sh","-c","sleep 3600"]}]}}}}'
 
-# 3. Verify DaemonSet exists
-kubectl get daemonset {{.ds}} -n {{.namespace}}
+# 3. Verify live outcome
+kubectl get daemonset {{.ds}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 ```
 
-**Root cause & fix:** The node logging DaemonSet manifest was reviewed and staged on disk but never applied to `{{.namespace}}`. Applying `/opt/course/cka-q53-daemonset.yaml` deploys the agent onto cluster nodes.
+**Root cause & fix:** `DaemonSet/{{.ds}}` referenced nonexistent image tag `busybox:does-not-exist-999`. Patching the container image to `busybox:1.37` restores node agents.

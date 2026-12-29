@@ -1,17 +1,15 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} describe pod {{.pod}}
+# 1. Inspect ConfigMap server block and live Pod probe
+kubectl get configmap {{.pod}}-cfg -n {{.namespace}} -o yaml
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].livenessProbe.httpGet}{"
+"}'
+
+# 2. Replace Pod fixing both liveness path and port
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); hp=o["spec"]["containers"][0]["livenessProbe"]["httpGet"]; hp["path"]="{{.path}}"; hp["port"]=8080; print(json.dumps(o))' | kubectl replace --force -f -
+
+# 3. Verify probe and Pod status
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='phase={.status.phase} path={.spec.containers[0].livenessProbe.httpGet.path} port={.spec.containers[0].livenessProbe.httpGet.port}{"
+"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|path: /wrong-health-endpoint|path: {{.path}}|' /opt/course/ckad-q04-{{.pod}}.yaml && rm -f /opt/course/ckad-q04-{{.pod}}.yaml.bak
-kubectl -n {{.namespace}} replace --force -f /opt/course/ckad-q04-{{.pod}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}'
-```
-
-**Root cause & fix:** Pod `{{.pod}}` was configured to probe `/wrong-health-endpoint`. Updating `livenessProbe.httpGet.path` in the staged manifest to `{{.path}}` and force-replacing the immutable Pod restores the required health probe spec.
+**Root cause & fix:** `Pod/{{.pod}}` probed `/wrong-health-endpoint` on port `80`, whereas `ConfigMap/{{.pod}}-cfg` serves `{{.path}}` on port `8080`. Updating both fields resolves the probe failures.

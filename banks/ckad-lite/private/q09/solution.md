@@ -1,17 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.initContainers[0]}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
+
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["initContainers"][0]["restartPolicy"]="Always"; print(json.dumps(o))' | kubectl replace --force -f -
+
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.initContainers[0].restartPolicy}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|restartPolicy: Never|restartPolicy: Always|' /opt/course/ckad-q09-{{.pod}}.yaml && rm -f /opt/course/ckad-q09-{{.pod}}.yaml.bak
-kubectl -n {{.namespace}} replace --force -f /opt/course/ckad-q09-{{.pod}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.spec.initContainers[0].restartPolicy}'
-```
-
-**Root cause & fix:** A long-running initContainer without `restartPolicy: Always` blocks main container startup indefinitely. Setting `restartPolicy: Always` on `log-shipper` turns it into a native Kubernetes sidecar container.
+**Root cause & fix:** `Pod/{{.pod}}` ran `log-shipper` with `restartPolicy: Never`, so it exited before the app stayed up. Setting `restartPolicy: Always` turns it into a native Kubernetes sidecar.

@@ -3,8 +3,18 @@
     "id": "ds",
     "desc": "DaemonSet exists",
     "kind": "k8s_exists",
-    "points": 7,
+    "points": 4,
     "namespace": "{{.namespace}}",
     "resource": "daemonset/{{.ds}}"
+  },
+  {
+    "id": "img",
+    "desc": "DaemonSet uses valid busybox:1.37 image",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "daemonset/{{.ds}}",
+    "jsonpath": "{.spec.template.spec.containers[0].image}",
+    "equals": "busybox:1.37"
   }
 ]

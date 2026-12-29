@@ -11,12 +11,13 @@
   },
   {
     "id": "no-mk",
-    "desc": "MKNOD removed",
-    "kind": "file_contains",
+    "desc": "Weak MKNOD-only drop replaced live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q32-drop-all.yaml",
-    "contains": "MKNOD",
-    "absent": true,
-    "minLines": 22
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.template.spec.containers[0].securityContext.capabilities.drop[0]}",
+    "equals": "MKNOD",
+    "absent": true
   }
 ]

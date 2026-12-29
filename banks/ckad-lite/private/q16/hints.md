@@ -1,3 +1,2 @@
-Inspect `spec.ingress[0].from[0].podSelector.matchLabels` on NetworkPolicy `{{.policy}}`.
----
-Replace `untrusted` with `{{.role}}` in `/opt/course/ckad-q16-{{.policy}}.yaml` and re-apply.
+- Check `kubectl get pods -n {{.namespace}} --show-labels` and match `web-client`'s label inside `spec.ingress[0].from[0].podSelector`.
+- Verify both that `web-client` succeeds and `rogue-client` is blocked.

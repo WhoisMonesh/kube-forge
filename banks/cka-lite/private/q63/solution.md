@@ -1,14 +1,12 @@
 ```bash
-# 1. Inspect current secretKeyRef
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
 
-# 2. Point secretKeyRef to the existing Secret and recreate the immutable Pod
-sed -i.bak 's/name: wrong-secret-name/name: {{.secret}}/' /opt/course/cka-q63-secret-env.yaml && rm -f /opt/course/cka-q63-secret-env.yaml.bak
-kubectl replace --force -f /opt/course/cka-q63-secret-env.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0]["env"][0]["valueFrom"]["secretKeyRef"]["name"]="{{.secret}}"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify Secret and env ref
-kubectl get secret {{.secret}} -n {{.namespace}}
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}{"\n"}'
 ```
 
-**Root cause & fix:** `Pod/{{.pod}}` referenced `wrong-secret-name` instead of `{{.secret}}`, preventing container startup. Updating `secretKeyRef.name` and force-replacing resolves the configuration error.
+**Root cause & fix:** `Pod/{{.pod}}` referenced nonexistent Secret `wrong-secret-name`. Recreating the Pod referencing `{{.secret}}` restores credential injection.

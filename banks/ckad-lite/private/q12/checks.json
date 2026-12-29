@@ -11,20 +11,23 @@
   },
   {
     "id": "no-100",
-    "desc": "Aggressive 100% setting removed",
-    "kind": "file_contains",
+    "desc": "maxUnavailable=100% replaced live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q12-{{.deploy}}.yaml",
-    "contains": "maxUnavailable: 100%",
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.strategy.rollingUpdate.maxUnavailable}",
+    "equals": "100%",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps full Deployment spec",
-    "kind": "file_contains",
+    "desc": "Deployment uses RollingUpdate strategy",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q12-{{.deploy}}.yaml",
-    "contains": "kind: Deployment",
-    "minLines": 18
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.strategy.type}",
+    "equals": "RollingUpdate"
   }
 ]

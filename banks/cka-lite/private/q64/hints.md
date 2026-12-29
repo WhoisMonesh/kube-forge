@@ -1,1 +1,1 @@
-- Update `storage:` and `persistentVolumeReclaimPolicy:` in `/opt/course/cka-q64-pv.yaml`, then recreate the PV with `kubectl replace --force -f`.
+- Update `storage:` and `persistentVolumeReclaimPolicy:` in the live cluster resource, then recreate the PV with `kubectl replace --force -f`.

@@ -21,20 +21,22 @@
   },
   {
     "id": "no-root",
-    "desc": "runAsUser: 0 removed from manifest",
-    "kind": "file_contains",
+    "desc": "runAsUser=0 replaced live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q14-{{.pod}}.yaml",
-    "contains": "runAsUser: 0",
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.runAsUser}",
+    "equals": "0",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps full Pod structure",
-    "kind": "file_contains",
+    "desc": "runAsNonRoot enforced live",
+    "kind": "k8s_container_security",
     "points": 1,
-    "path": "/opt/course/ckad-q14-{{.pod}}.yaml",
-    "contains": "securityContext:",
-    "minLines": 12
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "contains": "runAsNonRoot"
   }
 ]

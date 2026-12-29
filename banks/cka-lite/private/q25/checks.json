@@ -20,12 +20,13 @@
   },
   {
     "id": "no-false",
-    "desc": "readOnlyRootFilesystem: false removed",
-    "kind": "file_contains",
+    "desc": "Wrong cache mountPath removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q25-ro-cache.yaml",
-    "contains": "readOnlyRootFilesystem: false",
-    "absent": true,
-    "minLines": 18
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].volumeMounts[0].mountPath}",
+    "equals": "/var/wrong-cache",
+    "absent": true
   }
 ]

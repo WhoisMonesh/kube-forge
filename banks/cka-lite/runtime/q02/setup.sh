@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f - <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{.service}}-nginx
+  namespace: {{.namespace}}
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / { return 200 "orders-ok
+"; }
+      location /healthz { return 200 "ok
+"; }
+    }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,14 +40,26 @@ spec:
         - name: web
           image: nginx:1.27-alpine
           ports:
-            - containerPort: 80
+            - containerPort: 8080
               name: http
+          volumeMounts:
+            - name: nginx-cfg
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
           resources:
             requests:
               cpu: 20m
               memory: 32Mi
             limits:
               memory: 64Mi
+      volumes:
+        - name: nginx-cfg
+          configMap:
+            name: {{.service}}-nginx
 ---
 apiVersion: v1
 kind: Service
@@ -48,9 +74,8 @@ spec:
   ports:
     - name: http
       port: {{.port}}
-      targetPort: 80
-EOF
-cat <<'EOF' > /opt/course/cka-q02-httproute.yaml
+      targetPort: 8080
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -72,4 +97,3 @@ spec:
         - name: wrong-backend
           port: 9999
 EOF
-kubectl apply -f /opt/course/cka-q02-httproute.yaml || true

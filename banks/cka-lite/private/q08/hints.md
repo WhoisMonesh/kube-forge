@@ -1,2 +1,2 @@
 - Inspect `kubectl describe hpa {{.deploy}} -n {{.namespace}}`.
-- Update `maxReplicas` and `averageUtilization` in `/opt/course/cka-q08-hpa.yaml` and re-apply.
+- Update `maxReplicas` and `averageUtilization` in the live cluster resource and re-apply.

@@ -5,8 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **Deployment:** `{{.dep}}`
 - **Required container memory limit:** `128Mi`
-- **Staged manifest:** `/opt/course/cka-q22-mem.yaml`
 
 **Acceptance criteria:**
 - Container `app` in `Deployment/{{.dep}}` has `resources.limits.memory` set to `128Mi`.
-- Staged manifest `/opt/course/cka-q22-mem.yaml` matches live state with `32Mi` removed.

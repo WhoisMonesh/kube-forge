@@ -1,14 +1,12 @@
-### Incident Ticket: CFG-121 — Deployment Running in Wrong Application Mode
+### Incident Ticket: CFG-215 — Deployment Stuck in CreateContainerConfigError
 
-`Deployment/cfg-app` in namespace `{{.namespace}}` loads its runtime environment from `ConfigMap/{{.cm}}`. Smoke tests caught that the application booted in the wrong mode instead of production.
+`Deployment/api-deploy` in namespace `{{.namespace}}` cannot roll out new pods after a config cutover. Check both the Deployment's ConfigMap reference and the values inside `ConfigMap/{{.cm}}`.
 
 - **Namespace:** `{{.namespace}}`
-- **ConfigMap:** `{{.cm}}`
-- **Deployment:** `cfg-app`
-- **Required value:** `APP_MODE=prod`
-- **Staged manifest:** `/opt/course/cka-q21-cfg.yaml`
+- **Deployment:** `api-deploy`
+- **ConfigMap:** `{{.cm}}` (must run with `APP_MODE=prod`)
 
 **Acceptance criteria:**
-- `ConfigMap/{{.cm}}` sets `APP_MODE` to `prod`.
-- `Deployment/cfg-app` has `1` ready replica.
-- Staged manifest no longer contains `APP_MODE: staging`.
+- `ConfigMap/{{.cm}}` sets `APP_MODE` to `prod` (no `staging` drift left).
+- `Deployment/api-deploy` references `ConfigMap/{{.cm}}` for `APP_MODE`.
+- All replicas of `Deployment/api-deploy` are ready.

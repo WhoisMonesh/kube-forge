@@ -1,1 +1,1 @@
-- Set `privileged: false` in `/opt/course/cks-q40-priv.yaml` and run `kubectl replace --force -f`.
+- Set `privileged: false` in the live cluster resource and run `kubectl replace --force -f`.

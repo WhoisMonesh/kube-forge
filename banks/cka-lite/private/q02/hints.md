@@ -1,3 +1,2 @@
-- Inspect `/opt/course/cka-q02-httproute.yaml` and `kubectl get httproute {{.routeName}} -n {{.namespace}} -o yaml`.
-- Update `parentRefs[0].name`, `backendRefs[0].name`, and `backendRefs[0].port` to match `forge-gw`, `{{.service}}`, and `{{.port}}`.
-- Re-apply the manifest and verify with `kubectl get httproute`.
+- Compare `HTTPRoute/{{.routeName}}` `spec.parentRefs` and `spec.rules[0].backendRefs` against the target Gateway (`forge-gw`) and live `Service/{{.service}}`.
+- Fix both faults in a single `kubectl patch httproute ... --type=merge` call.

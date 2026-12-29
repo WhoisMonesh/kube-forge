@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Required label:** `owner={{.owner}}`
 - **Required annotation:** `tier=core`
-- **Staged manifest:** `/opt/course/cka-q41-ops-ns.yaml`
 
 **Acceptance criteria:**
 - `Namespace/{{.namespace}}` has label `owner={{.owner}}` and annotation `tier=core`.
-- Placeholder values are removed from `/opt/course/cka-q41-ops-ns.yaml`.
+- Placeholder values are removed from the live cluster resource.

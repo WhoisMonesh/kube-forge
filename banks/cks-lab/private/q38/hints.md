@@ -1,1 +1,1 @@
-- Fix both `readOnlyRootFilesystem` and `mountPath` in `/opt/course/cks-q38-tmp.yaml`, then force-replace the Pod.
+- Fix both `readOnlyRootFilesystem` and `mountPath` in the live cluster resource, then force-replace the Pod.

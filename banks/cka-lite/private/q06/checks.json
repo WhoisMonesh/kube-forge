@@ -19,12 +19,13 @@
   },
   {
     "id": "no-old",
-    "desc": "Old 256Mi request removed",
-    "kind": "file_contains",
+    "desc": "Undersized 256Mi request replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q06-pvc.yaml",
-    "contains": "256Mi",
-    "absent": true,
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "pvc/{{.pvc}}",
+    "jsonpath": "{.spec.resources.requests.storage}",
+    "equals": "256Mi",
+    "absent": true
   }
 ]

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q07-{{.cron}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -27,4 +26,3 @@ spec:
               resources:
                 requests: { cpu: "20m", memory: "32Mi" }
 EOF
-kubectl apply -f /opt/course/ckad-q07-{{.cron}}.yaml

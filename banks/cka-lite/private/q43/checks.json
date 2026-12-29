@@ -11,12 +11,13 @@
   },
   {
     "id": "no-cip",
-    "desc": "ClusterIP removed from manifest",
-    "kind": "file_contains",
+    "desc": "ClusterIP type replaced with NodePort live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q43-nodeport.yaml",
-    "contains": "type: ClusterIP",
-    "absent": true,
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.type}",
+    "equals": "ClusterIP",
+    "absent": true
   }
 ]

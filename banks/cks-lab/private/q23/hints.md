@@ -1,1 +1,1 @@
-- Remove `"delete"` from the Role verbs in `/opt/course/cks-q23-ci-secrets.yaml` and re-apply.
+- Remove `"delete"` from the Role verbs in the live cluster resource and re-apply.

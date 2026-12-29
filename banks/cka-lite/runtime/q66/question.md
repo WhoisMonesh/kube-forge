@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
 - **Required `sizeLimit`:** `64Mi`
-- **Staged manifest:** `/opt/course/cka-q66-emptydir.yaml`
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` caps `volumes[0].emptyDir.sizeLimit` at `64Mi`.
-- Old `sizeLimit: 10Gi` is removed from `/opt/course/cka-q66-emptydir.yaml`.
+- Old `sizeLimit: 10Gi` is removed from the live cluster resource.

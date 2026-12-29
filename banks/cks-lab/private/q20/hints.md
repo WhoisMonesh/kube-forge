@@ -1,1 +1,1 @@
-- Remove `"delete"` from `Role/{{.sa}}-role` in `/opt/course/cks-q20-cm-ro.yaml` and re-apply.
+- Remove `"delete"` from `Role/{{.sa}}-role` in the live cluster resource and re-apply.

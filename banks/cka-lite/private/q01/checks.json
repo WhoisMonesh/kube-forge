@@ -3,14 +3,14 @@
     "id": "ns",
     "desc": "Namespace exists",
     "kind": "k8s_exists",
-    "points": 2,
+    "points": 1,
     "resource": "namespace/{{.namespace}}"
   },
   {
     "id": "sa",
     "desc": "ServiceAccount exists",
     "kind": "k8s_exists",
-    "points": 2,
+    "points": 1,
     "namespace": "{{.namespace}}",
     "resource": "serviceaccount/{{.sa}}"
   },
@@ -26,6 +26,17 @@
     "expectedAllowed": true
   },
   {
+    "id": "allow-log",
+    "desc": "Can read pods/log",
+    "kind": "k8s_rbac",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "pods/log",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": true
+  },
+  {
     "id": "deny-del",
     "desc": "Cannot delete pods",
     "kind": "k8s_rbac",
@@ -33,6 +44,17 @@
     "namespace": "{{.namespace}}",
     "verb": "delete",
     "resource": "pods",
+    "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
+    "expectedAllowed": false
+  },
+  {
+    "id": "deny-secret",
+    "desc": "Cannot read secrets",
+    "kind": "k8s_rbac",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "verb": "get",
+    "resource": "secrets",
     "as": "system:serviceaccount:{{.namespace}}:{{.sa}}",
     "expectedAllowed": false
   }

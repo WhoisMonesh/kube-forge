@@ -1,2 +1,2 @@
-- Compare `kubectl get pods --show-labels -n {{.namespace}}` against `kubectl get svc {{.svc}} -n {{.namespace}} -o yaml`.
-- Fix `spec.selector.app` in `/opt/course/cka-q17-svc-selector.yaml` and re-apply.
+- Compare `kubectl get pods -n {{.namespace}} --show-labels` against `Service/{{.svc}}` `spec.selector`.
+- Also inspect the Deployment's `containerPort` and make sure `targetPort` matches it.

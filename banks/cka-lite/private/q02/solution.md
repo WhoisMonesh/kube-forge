@@ -1,14 +1,14 @@
 ```bash
-# 1. Inspect the drifted HTTPRoute manifest and live resource
-cat /opt/course/cka-q02-httproute.yaml
-kubectl get svc {{.service}} -n {{.namespace}}
+# 1. Inspect the live HTTPRoute and target Service
+kubectl get httproute {{.routeName}} -n {{.namespace}} -o yaml
+kubectl get svc {{.service}} -n {{.namespace}} -o yaml
 
-# 2. Surgically update parentRef, backend service name, and backend port
-sed -i.bak   -e 's/legacy-gw/forge-gw/'   -e 's/wrong-backend/{{.service}}/'   -e 's/port: 9999/port: {{.port}}/'   /opt/course/cka-q02-httproute.yaml && rm -f /opt/course/cka-q02-httproute.yaml.bak
-kubectl apply -f /opt/course/cka-q02-httproute.yaml
+# 2. Patch both parentRefs and backendRefs live
+kubectl patch httproute {{.routeName}} -n {{.namespace}} --type=merge -p '{"spec":{"parentRefs":[{"name":"forge-gw","namespace":"{{.namespace}}"}],"rules":[{"matches":[{"path":{"type":"PathPrefix","value":"/"}}],"backendRefs":[{"name":"{{.service}}","port":{{.port}}}]}]}}'
 
-# 3. Verify HTTPRoute fields
-kubectl get httproute {{.routeName}} -n {{.namespace}} -o jsonpath='{.spec.parentRefs[0].name} -> {.spec.rules[0].backendRefs[0].name}:{.spec.rules[0].backendRefs[0].port}{"\n"}'
+# 3. Verify updated route attachment and backend target
+kubectl get httproute {{.routeName}} -n {{.namespace}} -o jsonpath='{.spec.parentRefs[0].name} -> {.spec.rules[0].backendRefs[0].name}:{.spec.rules[0].backendRefs[0].port}{"
+"}'
 ```
 
-**Root cause & fix:** `HTTPRoute/{{.routeName}}` referenced a deprecated parent Gateway (`legacy-gw`) and a placeholder backend (`wrong-backend:9999`). Updating `parentRefs` and `backendRefs` in place and re-applying attaches the route to `forge-gw` and forwards traffic to `{{.service}}:{{.port}}`.
+**Root cause & fix:** `HTTPRoute/{{.routeName}}` had two faults: it attached to retired Gateway `legacy-gw` and forwarded traffic to nonexistent backend `wrong-backend:9999`. Patching `parentRefs` to `forge-gw` and `backendRefs` to `{{.service}}:{{.port}}` restores end-to-end routing.

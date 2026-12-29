@@ -3,7 +3,7 @@
     "id": "cm",
     "desc": "ConfigMap greeting is hello",
     "kind": "k8s_jsonpath",
-    "points": 3,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "configmap/{{.cm}}",
     "jsonpath": "{.data.greeting}",
@@ -11,7 +11,7 @@
   },
   {
     "id": "m",
-    "desc": "Pod mounts /etc/cfg",
+    "desc": "Pod mounts ConfigMap at /etc/cfg",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
@@ -21,12 +21,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "wrong-cfg removed from manifest",
-    "kind": "file_contains",
+    "desc": "Wrong mountPath /etc/wrong-cfg removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q62-cm-vol.yaml",
-    "contains": "wrong-cfg",
-    "absent": true,
-    "minLines": 22
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].volumeMounts[0].mountPath}",
+    "equals": "/etc/wrong-cfg",
+    "absent": true
   }
 ]

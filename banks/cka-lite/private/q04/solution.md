@@ -1,15 +1,14 @@
 ```bash
-# 1. Inspect current ClusterRole rules and test access
+# 1. Diagnose live cluster state
 kubectl describe clusterrole {{.crole}}
 kubectl auth can-i list nodes --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 
-# 2. Update the ClusterRole resource list in place and re-apply
-sed -i.bak 's/resources: \["namespaces"\]/resources: ["nodes"]/' /opt/course/cka-q04-node-rbac.yaml && rm -f /opt/course/cka-q04-node-rbac.yaml.bak
-kubectl apply -f /opt/course/cka-q04-node-rbac.yaml
+# 2. Fix live resource directly
+kubectl patch clusterrole {{.crole}} --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["nodes"],"verbs":["get","list","watch"]}]}'
 
-# 3. Verify read access is allowed and delete stays denied
+# 3. Verify live outcome
 kubectl auth can-i list nodes --as=system:serviceaccount:{{.namespace}}:{{.sa}}
 kubectl auth can-i delete nodes --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** `ClusterRole/{{.crole}}` listed `namespaces` instead of `nodes`, causing the monitoring agent to hit RBAC `Forbidden` errors. Changing the resource to `nodes` in `/opt/course/cka-q04-node-rbac.yaml` and re-applying grants the required read-only cluster visibility.
+**Root cause & fix:** `ClusterRole/{{.crole}}` granted access to `namespaces` instead of `nodes`. Patching the ClusterRole rules to read-only `nodes` verbs enables node inspection while blocking deletion.

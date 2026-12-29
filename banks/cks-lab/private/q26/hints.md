@@ -1,1 +1,1 @@
-- Update both labels in `/opt/course/cks-q26-psa-bs.yaml` and re-apply.
+- Update both labels in the live cluster resource and re-apply.

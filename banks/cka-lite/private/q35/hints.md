@@ -1,2 +1,2 @@
 - Inspect `kubectl get sa {{.sa}} -n {{.namespace}} -o yaml`.
-- Change `automountServiceAccountToken` to `false` in `/opt/course/cka-q35-sa.yaml` and re-apply.
+- Change `automountServiceAccountToken` to `false` in the live cluster resource and re-apply.

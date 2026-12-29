@@ -21,6 +21,10 @@ services:
         https_proxy: ${https_proxy:-}
         no_proxy: ${no_proxy:-}
         KF_CURL_INSECURE: ${KF_CURL_INSECURE:-0}
+        KF_VERSION: ${KF_VERSION:-0.5.0}
+        KF_COMMIT: ${KF_COMMIT:-}
+        KF_CHANNEL: ${KF_CHANNEL:-stable}
+        KF_BUILT_AT: ${KF_BUILT_AT:-}
     environment:
       KF_LISTEN: "0.0.0.0:8090"
       KF_PROFILE: "full"

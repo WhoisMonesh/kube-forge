@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current privileged flag
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.privileged}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext}{"\n"}'
 
-# 2. Disable privileged mode and recreate the Pod
-sed -i.bak 's/privileged: true/privileged: false/' /opt/course/cks-q40-priv.yaml && rm -f /opt/course/cks-q40-priv.yaml.bak
-kubectl replace --force -f /opt/course/cks-q40-priv.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0].setdefault("securityContext",{})["privileged"]=False; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify privileged is false
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.privileged}{"\n"}'
 ```
 
-**Root cause & fix:** Privileged containers bypass kernel isolation boundaries and grant host device access. Setting `privileged: false` restores standard container sandboxing.
+**Root cause & fix:** `Pod/{{.pod}}` ran in `privileged: true` mode with near-host root access. Disabling privileged mode restores container isolation.

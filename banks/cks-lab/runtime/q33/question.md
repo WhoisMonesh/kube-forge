@@ -4,7 +4,6 @@
 
 - **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
 - **Required ID:** `{{.uid}}`
-- **Staged manifest:** `/opt/course/cks-q33-uid.yaml`
 
 **Acceptance criteria:**
 - Both `spec.securityContext.runAsUser` and `spec.securityContext.fsGroup` equal `{{.uid}}`.

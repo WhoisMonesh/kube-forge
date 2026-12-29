@@ -1,1 +1,1 @@
-- Edit the container `securityContext` in `/opt/course/cks-q04-caps-ro.yaml` and run `kubectl replace --force -f`.
+- Edit the container `securityContext` in the live cluster resource and run `kubectl replace --force -f`.

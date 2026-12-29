@@ -5,8 +5,6 @@ Multi-zone stateful pods using StorageClass `{{.sc}}` have been getting stuck `P
 - **StorageClass:** `{{.sc}}`
 - **Required `volumeBindingMode`:** `WaitForFirstConsumer`
 - **Required `reclaimPolicy`:** `{{.reclaim}}`
-- **Staged manifest:** `/opt/course/cka-q07-sc.yaml`
 
 **Acceptance criteria:**
 - `StorageClass/{{.sc}}` uses `volumeBindingMode: WaitForFirstConsumer` and `reclaimPolicy: {{.reclaim}}`.
-- Staged manifest `/opt/course/cka-q07-sc.yaml` has no stale `Immediate` or `Recycle` settings.

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q12-{{.deploy}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -34,4 +33,3 @@ spec:
             requests: { cpu: "25m", memory: "32Mi" }
             limits: { memory: "128Mi" }
 EOF
-kubectl apply -f /opt/course/ckad-q12-{{.deploy}}.yaml

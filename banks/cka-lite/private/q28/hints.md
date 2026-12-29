@@ -1,2 +1,2 @@
 - Inspect `kubectl get deployment {{.dep}} -n {{.namespace}}`.
-- Restore capacity using `kubectl scale` and sync `/opt/course/cka-q28-revive.yaml`.
+- Restore capacity using `kubectl scale` and sync the live cluster resource.

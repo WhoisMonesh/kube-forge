@@ -11,12 +11,13 @@
   },
   {
     "id": "no-true",
-    "desc": "automount true removed from manifest",
-    "kind": "file_contains",
+    "desc": "Pod token automount=true removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q06-pod-token.yaml",
-    "contains": "automountServiceAccountToken: true",
-    "absent": true,
-    "minLines": 14
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.automountServiceAccountToken}",
+    "equals": "true",
+    "absent": true
   }
 ]

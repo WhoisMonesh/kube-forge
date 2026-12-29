@@ -11,12 +11,13 @@
   },
   {
     "id": "no-9999",
-    "desc": "Stale targetPort 9999 removed",
-    "kind": "file_contains",
+    "desc": "Broken targetPort 9999 removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q20-svc-port.yaml",
-    "contains": "targetPort: 9999",
-    "absent": true,
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.ports[0].targetPort}",
+    "equals": "9999",
+    "absent": true
   }
 ]

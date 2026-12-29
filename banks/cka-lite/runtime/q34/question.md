@@ -4,8 +4,6 @@ Admission policies and cost-allocation dashboards skip namespace `{{.namespace}}
 
 - **Namespace:** `{{.namespace}}`
 - **Required label:** `env={{.env}}`
-- **Staged manifest:** `/opt/course/cka-q34-ns.yaml`
 
 **Acceptance criteria:**
 - `Namespace/{{.namespace}}` carries label `env={{.env}}`.
-- Staged manifest `/opt/course/cka-q34-ns.yaml` no longer contains `env: unassigned`.

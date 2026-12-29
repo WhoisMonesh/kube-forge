@@ -11,20 +11,21 @@
   },
   {
     "id": "no-true",
-    "desc": "automountServiceAccountToken: true removed",
-    "kind": "file_contains",
+    "desc": "automountServiceAccountToken=true removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q10-{{.sa}}.yaml",
-    "contains": "automountServiceAccountToken: true",
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}",
+    "jsonpath": "{.automountServiceAccountToken}",
+    "equals": "true",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps ServiceAccount structure",
-    "kind": "file_contains",
+    "desc": "ServiceAccount exists in live cluster",
+    "kind": "k8s_exists",
     "points": 1,
-    "path": "/opt/course/ckad-q10-{{.sa}}.yaml",
-    "contains": "kind: ServiceAccount",
-    "minLines": 8
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}"
   }
 ]

@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **Secret:** `{{.secret}}`
 - **Pod:** `{{.pod}}`
-- **Staged manifest:** `/opt/course/cka-q63-secret-env.yaml`
 
 **Acceptance criteria:**
 - `Secret/{{.secret}}` exists in `{{.namespace}}`.

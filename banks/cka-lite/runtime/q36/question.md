@@ -4,7 +4,6 @@ The cross-namespace release dashboard uses `ServiceAccount/{{.sa}}` in `{{.names
 
 - **ServiceAccount:** `{{.namespace}}/{{.sa}}`
 - **ClusterRole:** `{{.sa}}-role`
-- **Staged manifest:** `/opt/course/cka-q36-dep-rbac.yaml`
 
 **Acceptance criteria:**
 - `{{.sa}}` is **allowed** to `list` `deployments.apps` cluster-wide.

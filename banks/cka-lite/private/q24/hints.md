@@ -1,2 +1,2 @@
-- Inspect `kubectl describe pod {{.pod}} -n {{.namespace}}` to see the probe path returning 404.
-- Fix `path:` in `/opt/course/cka-q24-probe.yaml` and recreate the Pod with `kubectl replace --force -f`.
+- Check `ConfigMap/{{.pod}}-nginx` to confirm both the listening port and health endpoint path.
+- Remember probes are immutable on Pods, so update via `kubectl get pod ... -o json` + `kubectl replace --force -f -`.

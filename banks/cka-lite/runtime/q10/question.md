@@ -4,7 +4,6 @@ Critical workloads assigned to `PriorityClass/{{.pc}}` are failing to preempt lo
 
 - **PriorityClass:** `{{.pc}}`
 - **Required priority `value`:** `{{.value}}`
-- **Staged manifest:** `/opt/course/cka-q10-priorityclass.yaml`
 
 **Acceptance criteria:**
 - `PriorityClass/{{.pc}}` exists with `value: {{.value}}`.

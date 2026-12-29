@@ -1,1 +1,1 @@
-- Remove `"secrets"` from `Role/{{.role}}` in `/opt/course/cks-q05-rbac.yaml` and re-apply.
+- Remove `"secrets"` from `Role/{{.role}}` in the live cluster resource and re-apply.

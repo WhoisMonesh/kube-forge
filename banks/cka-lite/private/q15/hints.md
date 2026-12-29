@@ -1,2 +1,2 @@
-- Diagnose with `kubectl describe pod {{.pod}} -n {{.namespace}}` to confirm the failing image name.
-- Update the container image using `kubectl set image` (and sync `/opt/course/cka-q15-pod.yaml`).
+- Check `kubectl describe pod {{.pod}} -n {{.namespace}}` first to fix the image pull error.
+- After fixing the image, compare `ports[0].containerPort` with `readinessProbe.httpGet.port` — remember probe ports are immutable on Pods and require `kubectl replace --force -f -`.

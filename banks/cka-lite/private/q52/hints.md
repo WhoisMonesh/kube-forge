@@ -1,2 +1,2 @@
-- Inspect `spec.strategy.rollingUpdate` in `/opt/course/cka-q52-rollout.yaml`.
+- Inspect `spec.strategy.rollingUpdate` in the live cluster resource.
 - Change `maxUnavailable` to `0` and re-apply.

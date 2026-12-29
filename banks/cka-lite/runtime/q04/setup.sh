@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
 kubectl create serviceaccount {{.sa}} -n {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q04-node-rbac.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -30,4 +29,3 @@ roleRef:
   kind: ClusterRole
   name: {{.crole}}
 EOF
-kubectl apply -f /opt/course/cka-q04-node-rbac.yaml

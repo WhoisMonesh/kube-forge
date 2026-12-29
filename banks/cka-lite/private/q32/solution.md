@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current ResourceQuota object limits
+# 1. Diagnose live cluster state
 kubectl describe resourcequota obj-quota -n {{.namespace}}
 
-# 2. Tighten services and secrets caps in place and re-apply
-sed -i.bak   -e 's/services: "50"/services: "{{.maxSvc}}"/'   -e 's/secrets: "50"/secrets: "5"/'   /opt/course/cka-q32-obj-quota.yaml && rm -f /opt/course/cka-q32-obj-quota.yaml.bak
-kubectl apply -f /opt/course/cka-q32-obj-quota.yaml
+# 2. Fix live resource directly
+kubectl patch resourcequota obj-quota -n {{.namespace}} --type=merge -p '{"spec":{"hard":{"services":"{{.maxSvc}}","secrets":"5"}}}'
 
-# 3. Verify quota caps
-kubectl get resourcequota obj-quota -n {{.namespace}} -o jsonpath='{.spec.hard.services} / {.spec.hard.secrets}{"\n"}'
+# 3. Verify live outcome
+kubectl get resourcequota obj-quota -n {{.namespace}} -o jsonpath='services={.spec.hard.services} secrets={.spec.hard.secrets}{"\n"}'
 ```
 
-**Root cause & fix:** `ResourceQuota/obj-quota` allowed `50` Services and `50` Secrets, exceeding tenant guardrails. Tightening the limits to `{{.maxSvc}}` and `5` in `/opt/course/cka-q32-obj-quota.yaml` enforces the approved object budget.
+**Root cause & fix:** `ResourceQuota/obj-quota` permitted overly loose object counts (`services: "50"`). Patching `services` to `{{.maxSvc}}` and `secrets` to `5` tightens namespace limits.

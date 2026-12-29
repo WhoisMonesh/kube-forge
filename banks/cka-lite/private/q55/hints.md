@@ -1,2 +1,2 @@
 - Inspect `kubectl get cronjob {{.cj}} -n {{.namespace}} -o yaml`.
-- Update `schedule:` and `concurrencyPolicy:` in `/opt/course/cka-q55-cronjob.yaml` and re-apply.
+- Update `schedule:` and `concurrencyPolicy:` in the live cluster resource and re-apply.

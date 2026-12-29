@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current runAsNonRoot setting
-kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.securityContext.runAsNonRoot}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.securityContext}{"\n"}'
 
-# 2. Enforce runAsNonRoot: true and re-apply
-sed -i.bak 's/runAsNonRoot: false/runAsNonRoot: true/' /opt/course/cks-q35-nonroot.yaml && rm -f /opt/course/cks-q35-nonroot.yaml.bak
-kubectl apply -f /opt/course/cks-q35-nonroot.yaml
+# 2. Fix live resource directly
+kubectl patch deployment {{.dep}} -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"securityContext":{"runAsNonRoot":true}}}}}'
 
-# 3. Verify updated setting
+# 3. Verify live outcome
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.securityContext.runAsNonRoot}{"\n"}'
 ```
 
-**Root cause & fix:** Setting `runAsNonRoot: false` allows images to run as UID 0 by default. Enabling `runAsNonRoot: true` ensures kubelet rejects root container execution.
+**Root cause & fix:** `Deployment/{{.dep}}` set `runAsNonRoot: false`, permitting root containers. Patching `runAsNonRoot: true` enforces non-root execution across all replicas.

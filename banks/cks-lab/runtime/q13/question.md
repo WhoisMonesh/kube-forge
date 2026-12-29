@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **ResourceQuota:** `secrets-cap`
 - **Required `secrets` limit:** `5`
-- **Staged manifest:** `/opt/course/cks-q13-sec-quota.yaml`
 
 **Acceptance criteria:**
 - `ResourceQuota/secrets-cap` enforces `spec.hard.secrets=5`.

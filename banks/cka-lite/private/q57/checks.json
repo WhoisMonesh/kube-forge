@@ -21,12 +21,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "Bad affinity key removed",
-    "kind": "file_contains",
+    "desc": "Invalid nodeAffinity key removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q57-affinity.yaml",
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.affinity}",
     "contains": "nonexistent.kube-forge.io",
-    "absent": true,
-    "minLines": 20
+    "absent": true
   }
 ]

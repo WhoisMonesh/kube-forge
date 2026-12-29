@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q49-route-prefix.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -20,4 +19,3 @@ spec:
         - name: api-svc
           port: 80
 EOF
-kubectl apply -f /opt/course/cka-q49-route-prefix.yaml || true

@@ -1,14 +1,13 @@
 ```bash
-# 1. Inspect current Role permissions
-kubectl auth can-i delete secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 1. Diagnose live cluster state
+kubectl describe role {{.sa}}-role -n {{.namespace}}
 
-# 2. Restrict Role verbs to read-only and re-apply
-sed -i.bak 's/"get", "list", "delete"/"get", "list"/' /opt/course/cka-q30-secret-rbac.yaml && rm -f /opt/course/cka-q30-secret-rbac.yaml.bak
-kubectl apply -f /opt/course/cka-q30-secret-rbac.yaml
+# 2. Fix live resource directly
+kubectl patch role {{.sa}}-role -n {{.namespace}} --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["secrets"],"verbs":["get"]}]}'
 
-# 3. Verify effective permissions
+# 3. Verify live outcome
 kubectl auth can-i get secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}}
 kubectl auth can-i delete secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** `Role/{{.sa}}-role` included `delete` on `secrets`. Stripping `delete` in `/opt/course/cka-q30-secret-rbac.yaml` and re-applying enforces read-only secret access.
+**Root cause & fix:** `Role/{{.sa}}-role` granted excessive verbs on `secrets`. Patching its verbs to `["get"]` enforces read-only Secret access.

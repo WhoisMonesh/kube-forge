@@ -1,2 +1,2 @@
 - Inspect `kubectl get namespace {{.namespace}} --show-labels`.
-- Update the label in `/opt/course/cka-q34-ns.yaml` and re-apply (or run `kubectl label --overwrite`).
+- Update the label in the live cluster resource and re-apply (or run `kubectl label --overwrite`).

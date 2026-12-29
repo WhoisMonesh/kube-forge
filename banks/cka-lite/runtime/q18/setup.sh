@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q18-strategy.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -34,4 +33,3 @@ spec:
             limits:
               memory: 64Mi
 EOF
-kubectl apply -f /opt/course/cka-q18-strategy.yaml

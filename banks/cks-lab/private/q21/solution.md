@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current automount flag
-kubectl get sa {{.sa}} -n {{.namespace}} -o jsonpath='{.automountServiceAccountToken}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get serviceaccount {{.sa}} -n {{.namespace}} -o yaml
 
-# 2. Disable token automount and re-apply
-sed -i.bak 's/automountServiceAccountToken: true/automountServiceAccountToken: false/' /opt/course/cks-q21-sa-sealed.yaml && rm -f /opt/course/cks-q21-sa-sealed.yaml.bak
-kubectl apply -f /opt/course/cks-q21-sa-sealed.yaml
+# 2. Fix live resource directly
+kubectl patch serviceaccount {{.sa}} -n {{.namespace}} --type=merge -p '{"automountServiceAccountToken":false}'
 
-# 3. Verify updated setting
-kubectl get sa {{.sa}} -n {{.namespace}} -o jsonpath='{.automountServiceAccountToken}{"\n"}'
+# 3. Verify live outcome
+kubectl get serviceaccount {{.sa}} -n {{.namespace}} -o jsonpath='{.automountServiceAccountToken}{"\n"}'
 ```
 
-**Root cause & fix:** Defaulting `automountServiceAccountToken: true` leaks bearer tokens into pods that never access the API server. Setting it to `false` enforces least-privilege credential projection.
+**Root cause & fix:** `ServiceAccount/{{.sa}}` automounted API credentials by default. Patching `automountServiceAccountToken` to `false` hardens pods bound to this identity.

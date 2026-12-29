@@ -1,1 +1,1 @@
-- Update both PSA labels in `/opt/course/cks-q12-psa-migrate.yaml` to `restricted` and re-apply.
+- Update both PSA labels in the live cluster resource to `restricted` and re-apply.

@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
 - **Required mount path:** `/tmp`
-- **Staged manifest:** `/opt/course/cka-q25-ro-cache.yaml`
 
 **Acceptance criteria:**
 - Container `worker` runs with `readOnlyRootFilesystem: true`.

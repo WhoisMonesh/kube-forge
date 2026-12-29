@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current Job settings
-kubectl get job {{.job}} -n {{.namespace}} -o jsonpath='{.spec.completions} / {.spec.parallelism}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get job {{.job}} -n {{.namespace}} -o yaml
 
-# 2. Update completions and parallelism in place and recreate the Job
-sed -i.bak   -e 's/completions: 1/completions: {{.completions}}/'   -e 's/parallelism: 1/parallelism: 2/'   /opt/course/cka-q54-job.yaml && rm -f /opt/course/cka-q54-job.yaml.bak
-kubectl replace --force -f /opt/course/cka-q54-job.yaml
+# 2. Fix live resource directly
+kubectl get job {{.job}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["parallelism"]=2; o["spec"]["completions"]={{.completions}}; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated Job spec
-kubectl get job {{.job}} -n {{.namespace}} -o jsonpath='{.spec.completions} / {.spec.parallelism}{"\n"}'
+# 3. Verify live outcome
+kubectl get job {{.job}} -n {{.namespace}} -o jsonpath='p={.spec.parallelism} c={.spec.completions}{"\n"}'
 ```
 
-**Root cause & fix:** `Job/{{.job}}` was left at `completions: 1` and `parallelism: 1`. Because `completions` is immutable, updating the manifest and force-replacing the Job applies parallel execution cleanly.
+**Root cause & fix:** `Job/{{.job}}` ran sequentially (`parallelism: 1`). Replacing the Job with `parallelism: 2` and `completions: {{.completions}}` enables parallel execution.

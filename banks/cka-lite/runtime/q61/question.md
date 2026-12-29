@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Deployment:** `{{.dep}}`
 - **Required `topologyKey`:** `kubernetes.io/hostname`
-- **Staged manifest:** `/opt/course/cka-q61-tsc.yaml`
 
 **Acceptance criteria:**
 - `Deployment/{{.dep}}` uses `topologyKey: kubernetes.io/hostname`.
-- Invalid `wrong-key` is removed from `/opt/course/cka-q61-tsc.yaml`.
+- Invalid `wrong-key` is removed from the live cluster resource.

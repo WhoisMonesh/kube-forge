@@ -1,1 +1,1 @@
-- Remove `"pods/exec"` from `Role/{{.sa}}-role` in `/opt/course/cks-q25-exec-rbac.yaml` and re-apply.
+- Remove `"pods/exec"` from `Role/{{.sa}}-role` in the live cluster resource and re-apply.

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
-cat <<'EOF' > /opt/course/cka-q64-pv.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -17,4 +16,3 @@ spec:
   hostPath:
     path: /mnt/data/{{.pv}}
 EOF
-kubectl apply -f /opt/course/cka-q64-pv.yaml

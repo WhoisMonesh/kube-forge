@@ -1,1 +1,1 @@
-- Replace `NET_RAW` with `ALL` and `SYS_ADMIN` with `NET_BIND_SERVICE` in `/opt/course/cks-q42-nbs.yaml`, then force-replace the Pod.
+- Replace `NET_RAW` with `ALL` and `SYS_ADMIN` with `NET_BIND_SERVICE` in the live cluster resource, then force-replace the Pod.

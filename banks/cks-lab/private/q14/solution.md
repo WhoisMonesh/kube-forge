@@ -1,13 +1,13 @@
 ```bash
-# 1. Inspect current allowed ingress port
-kubectl get networkpolicy allow-metrics-scrape -n {{.namespace}} -o jsonpath='{.spec.ingress[0].ports[0].port}{"\n"}'
+# 1. Inspect allow-metrics policy
+kubectl get networkpolicy allow-metrics -n {{.namespace}} -o yaml
 
-# 2. Update ingress port to 9090 and re-apply
-sed -i.bak 's/port: 8080/port: 9090/' /opt/course/cks-q14-metrics-np.yaml && rm -f /opt/course/cks-q14-metrics-np.yaml.bak
-kubectl apply -f /opt/course/cks-q14-metrics-np.yaml
+# 2. Patch allow-metrics to expose only TCP port 9090 from monitoring namespace
+kubectl patch networkpolicy allow-metrics -n {{.namespace}} --type=merge -p '{"spec":{"podSelector":{},"policyTypes":["Ingress"],"ingress":[{"from":[{"namespaceSelector":{"matchLabels":{"name":"monitoring"}}}],"ports":[{"protocol":"TCP","port":9090}]}]}}'
 
-# 3. Verify updated NetworkPolicy
-kubectl get networkpolicy allow-metrics-scrape -n {{.namespace}} -o jsonpath='{.spec.ingress[0].ports[0].port}{"\n"}'
+# 3. Verify port and namespace selector
+kubectl get networkpolicy allow-metrics -n {{.namespace}} -o jsonpath='ns={.spec.ingress[0].from[0].namespaceSelector.matchLabels.name} port={.spec.ingress[0].ports[0].port}{"
+"}'
 ```
 
-**Root cause & fix:** Opening port `8080` exposed the wrong service port while blocking Prometheus scrapes on `9090`. Updating the port to `9090` restores secure monitoring access.
+**Root cause & fix:** `NetworkPolicy/allow-metrics` opened application port `8080` instead of metrics port `9090`. Patching the ingress port restricts Prometheus scraping strictly to port `9090` while leaving `default-deny-ingress` enforced.

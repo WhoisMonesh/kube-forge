@@ -1,11 +1,10 @@
-### Security Ticket: NET-114 — Metrics Scrape NetworkPolicy Opens Wrong Port
+### Security Audit: CKS-214 — Metrics Policy Exposes Application Port
 
-`NetworkPolicy/allow-metrics-scrape` in namespace `{{.namespace}}` restricts metrics scraping to the `monitoring` namespace, but it opens port `8080` instead of the Prometheus metrics port `9090`.
+In namespace `{{.namespace}}`, `NetworkPolicy/allow-metrics` is meant to allow Prometheus in the `monitoring` namespace to scrape metrics on TCP **`9090`** only. Currently it allows ingress on application port `8080`.
 
 - **Namespace:** `{{.namespace}}`
-- **NetworkPolicy:** `allow-metrics-scrape`
-- **Required TCP port:** `9090`
-- **Staged manifest:** `/opt/course/cks-q14-metrics-np.yaml`
+- **NetworkPolicy:** `allow-metrics`
 
 **Acceptance criteria:**
-- `NetworkPolicy/allow-metrics-scrape` enforces `Ingress` and opens port `9090` only to namespace `monitoring`.
+- `NetworkPolicy/allow-metrics` enforces `Ingress` from namespace label `name=monitoring`.
+- Only TCP port **`9090`** is permitted (port `8080` must no longer be exposed by this policy).

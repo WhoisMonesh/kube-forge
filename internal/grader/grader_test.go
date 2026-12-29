@@ -20,8 +20,11 @@ func (fakeRunner) Run(_ context.Context, cmd string, args ...string) (string, st
 			return "ok", "", 0, nil
 		}
 	}
-	if cmd == "kubectl" && len(args) > 2 && args[0] == "auth" && args[1] == "can-i" {
-		if args[2] == "list" {
+	if cmd == "kubectl" && len(args) > 3 && args[0] == "auth" && args[1] == "can-i" {
+		if args[2] == "list" && args[3] == "pods" {
+			return "yes\n", "", 0, nil
+		}
+		if args[2] == "get" && args[3] == "pods/log" {
 			return "yes\n", "", 0, nil
 		}
 		return "no\n", "", 1, nil

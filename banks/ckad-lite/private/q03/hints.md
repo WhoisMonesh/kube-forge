@@ -1,3 +1,3 @@
 Inspect `kubectl -n {{.namespace}} describe secret {{.secret}}` to see which keys are currently defined.
 ---
-Replace the deprecated key name in `/opt/course/ckad-q03-{{.secret}}.yaml` with `{{.key}}` and apply.
+Replace the deprecated key name in the live cluster resource with `{{.key}}` and apply.

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q33-limitrange.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -18,4 +17,3 @@ spec:
         memory: 64Mi
         cpu: 50m
 EOF
-kubectl apply -f /opt/course/cka-q33-limitrange.yaml

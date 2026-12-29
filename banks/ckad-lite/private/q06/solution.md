@@ -1,18 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} describe job {{.job}}
+# 1. Diagnose live cluster state
+kubectl get job {{.job}} -n {{.namespace}} -o yaml
+
+# 2. Fix live resource directly
+kubectl get job {{.job}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["completions"]={{.completions}}; print(json.dumps(o))' | kubectl replace --force -f -
+
+# 3. Verify live outcome
+kubectl get job {{.job}} -n {{.namespace}} -o jsonpath='{.spec.completions}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|completions: 1|completions: {{.completions}}|' /opt/course/ckad-q06-{{.job}}.yaml && rm -f /opt/course/ckad-q06-{{.job}}.yaml.bak
-kubectl -n {{.namespace}} delete job {{.job}} --ignore-not-found
-kubectl apply -f /opt/course/ckad-q06-{{.job}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get job {{.job}} -o jsonpath='{.spec.completions}'
-```
-
-**Root cause & fix:** `spec.completions` was left at `1` instead of `{{.completions}}`. Because `spec.completions` is immutable on an existing Job, updating the staged manifest, deleting the old Job, and re-applying launches the full batch run.
+**Root cause & fix:** `Job/{{.job}}` was configured with `completions: 1`. Because Job completion counts are immutable, replacing the Job with `completions: {{.completions}}` executes all required batch runs.

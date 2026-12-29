@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cks-q41-db-secret.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -32,4 +31,3 @@ spec:
         limits:
           memory: 32Mi
 EOF
-kubectl apply -f /opt/course/cks-q41-db-secret.yaml

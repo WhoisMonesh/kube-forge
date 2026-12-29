@@ -1,1 +1,1 @@
-- Update `imagePullPolicy:` to `Always` in `/opt/course/cks-q49-always.yaml` and force-replace the Pod.
+- Update `imagePullPolicy:` to `Always` in the live cluster resource and force-replace the Pod.

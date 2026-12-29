@@ -30,12 +30,13 @@
   },
   {
     "id": "no-legacy",
-    "desc": "Legacy gateway reference removed",
-    "kind": "file_contains",
+    "desc": "Legacy Gateway parentRef removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q02-httproute.yaml",
-    "contains": "legacy-gw",
-    "absent": true,
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.routeName}}",
+    "jsonpath": "{.spec.parentRefs[0].name}",
+    "equals": "legacy-gw",
+    "absent": true
   }
 ]

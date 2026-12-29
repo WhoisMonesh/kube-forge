@@ -1,1 +1,1 @@
-- Replace `- MKNOD` with `- ALL` in `/opt/course/cks-q32-drop-all.yaml` and re-apply.
+- Replace `- MKNOD` with `- ALL` in the live cluster resource and re-apply.

@@ -4,8 +4,7 @@
 
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
-- **Staged manifest:** `/opt/course/cks-q06-pod-token.yaml`
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` sets `spec.automountServiceAccountToken: false`.
-- `automountServiceAccountToken: true` is removed from `/opt/course/cks-q06-pod-token.yaml`.
+- `automountServiceAccountToken: true` is removed from the live cluster resource.

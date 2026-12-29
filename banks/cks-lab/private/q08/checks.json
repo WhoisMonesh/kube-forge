@@ -11,12 +11,13 @@
   },
   {
     "id": "no-lat",
-    "desc": ":latest removed from manifest",
-    "kind": "file_contains",
+    "desc": "Mutable :latest tag removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q08-digest.yaml",
-    "contains": "nginx:latest",
-    "absent": true,
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].image}",
+    "equals": "nginx:latest",
+    "absent": true
   }
 ]

@@ -11,12 +11,13 @@
   },
   {
     "id": "no-true",
-    "desc": "automount true removed from manifest",
-    "kind": "file_contains",
+    "desc": "automountServiceAccountToken=true removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q35-sa.yaml",
-    "contains": "automountServiceAccountToken: true",
-    "absent": true,
-    "minLines": 7
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}",
+    "jsonpath": "{.automountServiceAccountToken}",
+    "equals": "true",
+    "absent": true
   }
 ]

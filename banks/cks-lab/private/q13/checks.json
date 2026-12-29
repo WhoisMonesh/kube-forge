@@ -11,12 +11,13 @@
   },
   {
     "id": "no-100",
-    "desc": "100 cap removed",
-    "kind": "file_contains",
+    "desc": "Loose 100 secrets quota removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q13-sec-quota.yaml",
-    "contains": "\"100\"",
-    "absent": true,
-    "minLines": 7
+    "namespace": "{{.namespace}}",
+    "resource": "resourcequota/secrets-cap",
+    "jsonpath": "{.spec.hard.secrets}",
+    "equals": "100",
+    "absent": true
   }
 ]

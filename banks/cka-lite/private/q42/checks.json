@@ -20,12 +20,13 @@
   },
   {
     "id": "no-np",
-    "desc": "NodePort drift removed from manifest",
-    "kind": "file_contains",
+    "desc": "Wrong Service selector removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q42-clusterip.yaml",
-    "contains": "cip-wrong",
-    "absent": true,
-    "minLines": 25
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.selector.app}",
+    "equals": "cip-wrong",
+    "absent": true
   }
 ]

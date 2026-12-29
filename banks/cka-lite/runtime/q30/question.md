@@ -4,7 +4,6 @@ ServiceAccount `{{.sa}}` in namespace `{{.namespace}}` only needs read-only acce
 
 - **Namespace:** `{{.namespace}}`
 - **ServiceAccount / Role:** `{{.sa}}` / `{{.sa}}-role`
-- **Staged manifest:** `/opt/course/cka-q30-secret-rbac.yaml`
 
 **Acceptance criteria:**
 - `{{.sa}}` can `get` `secrets` in `{{.namespace}}`.

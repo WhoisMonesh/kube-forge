@@ -1,13 +1,14 @@
 ```bash
-# 1. Inspect current pod and container securityContexts
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.securityContext} | {.spec.containers[0].securityContext}{"\n"}'
+# 1. Inspect current pod and container securityContext
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='podSC={.spec.securityContext} ctrSC={.spec.containers[0].securityContext}{"
+"}'
 
-# 2. Apply all three hardening controls and recreate the Pod
-sed -i.bak   -e 's/runAsNonRoot: false/runAsNonRoot: true/'   -e 's/readOnlyRootFilesystem: false/readOnlyRootFilesystem: true/'   -e 's/allowPrivilegeEscalation: true/allowPrivilegeEscalation: false/'   /opt/course/cks-q39-payment.yaml && rm -f /opt/course/cks-q39-payment.yaml.bak
-kubectl replace --force -f /opt/course/cks-q39-payment.yaml
+# 2. Recreate Pod with all five restricted hardening controls enabled
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["securityContext"]={"runAsNonRoot":True,"seccompProfile":{"type":"RuntimeDefault"}}; o["spec"]["containers"][0]["securityContext"]={"runAsNonRoot":True,"readOnlyRootFilesystem":True,"allowPrivilegeEscalation":False,"capabilities":{"drop":["ALL"]}}; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify all three hardening controls
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.securityContext} | {.spec.containers[0].securityContext}{"\n"}'
+# 3. Verify all five security controls
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='seccomp={.spec.securityContext.seccompProfile.type} ctrSC={.spec.containers[0].securityContext}{"
+"}'
 ```
 
-**Root cause & fix:** All three foundational pod hardening flags were left permissive on a PCI payment workload. Enabling `runAsNonRoot`, `readOnlyRootFilesystem`, and disabling `allowPrivilegeEscalation` brings the pod into PCI compliance.
+**Root cause & fix:** `Pod/{{.pod}}` violated five Restricted Pod Security standards (`runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation`, `capabilities.drop`, and `seccompProfile`). Replacing the Pod with all five controls enforced brings it into PCI compliance.

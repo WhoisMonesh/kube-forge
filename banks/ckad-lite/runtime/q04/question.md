@@ -1,8 +1,12 @@
-# Failing HTTP Liveness Probe Alert
+### Incident Ticket: CKAD-104 — Liveness Probe Keeps Killing Pod
 
-Monitoring flagged Pod **`{{.pod}}`** in namespace **`{{.namespace}}`** (manifest: **`/opt/course/ckad-q04-{{.pod}}.yaml`**) because its HTTP liveness probe is polling an unconfigured endpoint instead of the required health path.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` runs an `nginx` server configured via `ConfigMap/{{.pod}}-cfg` exposing `{{.path}}` on port `8080`. The liveness probe is misconfigured on both path and port.
 
-## Acceptance Criteria
-- Update Pod **`{{.pod}}`** so container `web` probes HTTP path **`{{.path}}`** on port `80` for `livenessProbe`.
-- Remove the broken probe path (`/wrong-health-endpoint`) from both the manifest and the running Pod.
-- Keep all resource requests, limits, and labels intact.
+- **Namespace:** `{{.namespace}}`
+- **Pod:** `{{.pod}}`
+- **Expected liveness path:** `{{.path}}`
+
+**Acceptance criteria:**
+- `livenessProbe.httpGet.path` points to `{{.path}}` with no broken path remaining.
+- `livenessProbe.httpGet.port` targets container port `8080`.
+- `Pod/{{.pod}}` is `Running`.

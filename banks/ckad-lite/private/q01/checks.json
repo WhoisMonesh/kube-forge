@@ -22,19 +22,20 @@
   },
   {
     "id": "file-struct",
-    "desc": "Staged manifest keeps full structure",
-    "kind": "file_contains",
+    "desc": "ConfigMap exists in live cluster",
+    "kind": "k8s_exists",
     "points": 1,
-    "path": "/opt/course/ckad-q01-{{.configmap}}.yaml",
-    "contains": "kind: ConfigMap",
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.configmap}}"
   },
   {
     "id": "file-clean",
-    "desc": "Staged manifest no longer has debug-legacy",
-    "kind": "file_contains",
+    "desc": "Legacy value absent from ConfigMap data",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q01-{{.configmap}}.yaml",
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.configmap}}",
+    "jsonpath": "{.data}",
     "contains": "debug-legacy",
     "absent": true
   }

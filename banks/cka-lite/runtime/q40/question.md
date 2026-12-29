@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
 - **Required priorityClassName:** `system-cluster-critical`
-- **Staged manifest:** `/opt/course/cka-q40-crit-pod.yaml`
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` uses `priorityClassName: system-cluster-critical`.
-- Old `default-low` setting is removed from `/opt/course/cka-q40-crit-pod.yaml`.
+- Old `default-low` setting is removed from the live cluster resource.

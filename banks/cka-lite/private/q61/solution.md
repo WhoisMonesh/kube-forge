@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current topologyKey
-kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].topologyKey}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get deployment {{.dep}} -n {{.namespace}} -o yaml
 
-# 2. Update topologyKey to kubernetes.io/hostname and re-apply
-sed -i.bak 's|topology.kubernetes.io/wrong-key|kubernetes.io/hostname|' /opt/course/cka-q61-tsc.yaml && rm -f /opt/course/cka-q61-tsc.yaml.bak
-kubectl apply -f /opt/course/cka-q61-tsc.yaml
+# 2. Fix live resource directly
+kubectl patch deployment {{.dep}} -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"topologySpreadConstraints":[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway","labelSelector":{"matchLabels":{"app":"{{.dep}}"}}}],"containers":[{"name":"app","image":"nginx:1.27-alpine"}]}}}}'
 
-# 3. Verify updated topologyKey
+# 3. Verify live outcome
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].topologyKey}{"\n"}'
 ```
 
-**Root cause & fix:** `topologySpreadConstraints` targeted `topology.kubernetes.io/wrong-key`, disabling node-level balancing. Setting `topologyKey: kubernetes.io/hostname` spreads replicas cleanly across distinct nodes.
+**Root cause & fix:** `Deployment/{{.dep}}` specified invalid topology key `wrong-key`. Patching it to `kubernetes.io/hostname` restores even pod spreading across nodes.

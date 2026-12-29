@@ -1,18 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} get configmap {{.configmap}} -o yaml
-grep -n "{{.envKey}}" /opt/course/ckad-q01-{{.configmap}}.yaml
+# 1. Diagnose live cluster state
+kubectl get configmap {{.configmap}} -n {{.namespace}} -o yaml
+
+# 2. Fix live resource directly
+kubectl patch configmap {{.configmap}} -n {{.namespace}} --type=merge -p '{"data":{"{{.envKey}}":"{{.envVal}}"}}'
+
+# 3. Verify live outcome
+kubectl get configmap {{.configmap}} -n {{.namespace}} -o jsonpath='{.data.{{.envKey}}}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|{{.envKey}}: "debug-legacy"|{{.envKey}}: "{{.envVal}}"|' /opt/course/ckad-q01-{{.configmap}}.yaml && rm -f /opt/course/ckad-q01-{{.configmap}}.yaml.bak
-kubectl apply -f /opt/course/ckad-q01-{{.configmap}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get configmap {{.configmap}} -o jsonpath='{.data.{{.envKey}}}'
-```
-
-**Root cause & fix:** ConfigMap `{{.configmap}}` held the legacy setting `debug-legacy` for `{{.envKey}}`. Updating the staged manifest in place and re-applying restores the required value `{{.envVal}}` while keeping all sibling keys intact.
+**Root cause & fix:** `ConfigMap/{{.configmap}}` held legacy value `debug-legacy` for `{{.envKey}}`. Patching the key live to `{{.envVal}}` keeps sibling keys intact while fixing configuration.

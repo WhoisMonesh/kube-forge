@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current ResourceQuota cap
-kubectl get resourcequota sec-quota -n {{.namespace}} -o jsonpath='{.spec.hard.pods}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl describe resourcequota sec-quota -n {{.namespace}}
 
-# 2. Lower pods cap to 10 and re-apply
-sed -i.bak 's/pods: "200"/pods: "10"/' /opt/course/cks-q17-dos-quota.yaml && rm -f /opt/course/cks-q17-dos-quota.yaml.bak
-kubectl apply -f /opt/course/cks-q17-dos-quota.yaml
+# 2. Fix live resource directly
+kubectl patch resourcequota sec-quota -n {{.namespace}} --type=merge -p '{"spec":{"hard":{"pods":"10"}}}'
 
-# 3. Verify updated ResourceQuota
+# 3. Verify live outcome
 kubectl get resourcequota sec-quota -n {{.namespace}} -o jsonpath='{.spec.hard.pods}{"\n"}'
 ```
 
-**Root cause & fix:** A `200`-pod quota leaves shared nodes exposed to runaway deployment exhaustion. Reducing `spec.hard.pods` to `10` limits blast radius inside `{{.namespace}}`.
+**Root cause & fix:** `ResourceQuota/sec-quota` allowed `200` pods, leaving the namespace vulnerable to DoS exhaustion. Patching `spec.hard.pods` to `"10"` enforces hard containment.

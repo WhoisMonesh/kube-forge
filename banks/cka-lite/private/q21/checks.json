@@ -1,31 +1,42 @@
 [
   {
     "id": "cm",
-    "desc": "APP_MODE is prod",
+    "desc": "ConfigMap APP_MODE is prod",
     "kind": "k8s_jsonpath",
-    "points": 4,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "configmap/{{.cm}}",
     "jsonpath": "{.data.APP_MODE}",
     "equals": "prod"
   },
   {
-    "id": "dep",
-    "desc": "cfg-app is ready",
-    "kind": "k8s_replicas_ready",
-    "points": 3,
+    "id": "no-stg",
+    "desc": "Staging APP_MODE removed live",
+    "kind": "k8s_jsonpath",
+    "points": 1,
     "namespace": "{{.namespace}}",
-    "resource": "deployment/cfg-app",
-    "equals": "1"
+    "resource": "configmap/{{.cm}}",
+    "jsonpath": "{.data.APP_MODE}",
+    "equals": "staging",
+    "absent": true
   },
   {
-    "id": "no-stg",
-    "desc": "staging value removed from manifest",
-    "kind": "file_contains",
+    "id": "dep-ref",
+    "desc": "Deployment references live ConfigMap",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q21-cfg.yaml",
-    "contains": "APP_MODE: staging",
-    "absent": true,
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/api-deploy",
+    "jsonpath": "{.spec.template.spec.containers[0].env[0].valueFrom.configMapKeyRef.name}",
+    "equals": "{{.cm}}"
+  },
+  {
+    "id": "ready",
+    "desc": "Deployment replica is ready",
+    "kind": "k8s_replicas_ready",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/api-deploy",
+    "equals": "1"
   }
 ]

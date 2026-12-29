@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current Service port mapping
+# 1. Diagnose live cluster state
 kubectl get svc {{.svc}} -n {{.namespace}} -o yaml
 
-# 2. Update targetPort in place and re-apply
-sed -i.bak 's/targetPort: 9999/targetPort: 8080/' /opt/course/cka-q20-svc-port.yaml && rm -f /opt/course/cka-q20-svc-port.yaml.bak
-kubectl apply -f /opt/course/cka-q20-svc-port.yaml
+# 2. Fix live resource directly
+kubectl patch service {{.svc}} -n {{.namespace}} --type=merge -p '{"spec":{"ports":[{"name":"http","port":80,"targetPort":8080}]}}'
 
-# 3. Verify updated targetPort
+# 3. Verify live outcome
 kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.ports[0].targetPort}{"\n"}'
 ```
 
-**Root cause & fix:** `Service/{{.svc}}` pointed `targetPort` at `9999` instead of the backend's listening port `8080`. Updating `targetPort` to `8080` in `/opt/course/cka-q20-svc-port.yaml` and re-applying restores backend routing.
+**Root cause & fix:** `Service/{{.svc}}` forwarded traffic to dead port `9999` instead of container port `8080`. Patching `targetPort` to `8080` restores connectivity.

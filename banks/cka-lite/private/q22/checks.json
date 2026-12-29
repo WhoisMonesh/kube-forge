@@ -11,12 +11,13 @@
   },
   {
     "id": "no-32",
-    "desc": "Old 32Mi limit removed",
-    "kind": "file_contains",
+    "desc": "Undersized 32Mi memory limit replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q22-mem.yaml",
-    "contains": "memory: 32Mi",
-    "absent": true,
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.template.spec.containers[0].resources.limits.memory}",
+    "equals": "32Mi",
+    "absent": true
   }
 ]

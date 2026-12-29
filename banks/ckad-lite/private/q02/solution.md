@@ -1,18 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} describe httproute {{.routeName}}
-kubectl get gateway -A
+# 1. Diagnose live cluster state
+kubectl get httproute {{.routeName}} -n {{.namespace}} -o yaml
+
+# 2. Fix live resource directly
+kubectl patch httproute {{.routeName}} -n {{.namespace}} --type=merge -p '{"spec":{"parentRefs":[{"name":"forge-gw","namespace":"{{.namespace}}"}],"rules":[{"matches":[{"path":{"type":"PathPrefix","value":"/"}}],"backendRefs":[{"name":"{{.service}}","port":80}]}]}}'
+
+# 3. Verify live outcome
+kubectl get httproute {{.routeName}} -n {{.namespace}} -o jsonpath='{.spec.parentRefs[0].name} -> {.spec.rules[0].backendRefs[0].name}:{.spec.rules[0].backendRefs[0].port}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|name: legacy-gw|name: forge-gw|' /opt/course/ckad-q02-{{.routeName}}.yaml && rm -f /opt/course/ckad-q02-{{.routeName}}.yaml.bak
-kubectl apply -f /opt/course/ckad-q02-{{.routeName}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get httproute {{.routeName}} -o jsonpath='{.spec.parentRefs[0].name}'
-```
-
-**Root cause & fix:** HTTPRoute `{{.routeName}}` pointed at a non-existent parent Gateway (`legacy-gw`). Updating `parentRefs[0].name` to `forge-gw` attaches the route to the active edge Gateway without disturbing the backend Service or Deployment.
+**Root cause & fix:** `HTTPRoute/{{.routeName}}` pointed at `legacy-gw`. Patching `parentRefs` to `forge-gw` attaches the route and serves `{{.service}}:80`.

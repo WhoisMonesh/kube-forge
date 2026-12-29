@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -40,6 +42,7 @@ jobs:
         run: |
           mkdir -p web/public/wasm
           python3 scripts/export_wasm_bundle.py
+          python3 scripts/generate_version_manifest.py
           GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/public/wasm/kf-engine.wasm ./cmd/kf-wasm
           WASM_EXEC="$(go env GOROOT)/lib/wasm/wasm_exec.js"
           if [ ! -f "$WASM_EXEC" ]; then

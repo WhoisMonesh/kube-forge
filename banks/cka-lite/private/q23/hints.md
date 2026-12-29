@@ -1,2 +1,2 @@
 - Inspect `kubectl describe pod {{.pod}} -n {{.namespace}}` events and check `spec.nodeSelector`.
-- Replace the nonexistent selector label in `/opt/course/cka-q23-nodesel.yaml` with `kubernetes.io/os: linux`, then force-replace the Pod.
+- Replace the nonexistent selector label in the live cluster resource with `kubernetes.io/os: linux`, then force-replace the Pod.

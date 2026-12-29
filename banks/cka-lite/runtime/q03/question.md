@@ -5,8 +5,7 @@ Traffic forecasts show that `Deployment/{{.app}}` in namespace `{{.namespace}}` 
 - **Namespace:** `{{.namespace}}`
 - **Deployment:** `{{.app}}`
 - **Required replicas:** `{{.replicas}}`
-- **Staged manifest:** `/opt/course/cka-q03-deploy.yaml`
 
 **Acceptance criteria:**
 - `Deployment/{{.app}}` has `{{.replicas}}` desired and ready replicas.
-- `/opt/course/cka-q03-deploy.yaml` matches the scaled replica count.
+- the live cluster resource matches the scaled replica count.

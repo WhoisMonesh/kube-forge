@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current StatefulSet serviceName
-kubectl get statefulset {{.sts}} -n {{.namespace}} -o jsonpath='{.spec.serviceName}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get statefulset {{.sts}} -n {{.namespace}} -o yaml
 
-# 2. Update serviceName in place and replace the immutable StatefulSet
-sed -i.bak 's/wrong-headless-svc/{{.sts}}-svc/' /opt/course/cka-q56-sts.yaml && rm -f /opt/course/cka-q56-sts.yaml.bak
-kubectl replace --force -f /opt/course/cka-q56-sts.yaml
+# 2. Fix live resource directly
+kubectl get statefulset {{.sts}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["serviceName"]="{{.sts}}-svc"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify StatefulSet serviceName
+# 3. Verify live outcome
 kubectl get statefulset {{.sts}} -n {{.namespace}} -o jsonpath='{.spec.serviceName}{"\n"}'
 ```
 
-**Root cause & fix:** `StatefulSet/{{.sts}}` referenced `wrong-headless-svc` instead of `{{.sts}}-svc`, breaking stable network identity DNS. Updating `serviceName` and force-replacing the StatefulSet fixes DNS registration.
+**Root cause & fix:** `StatefulSet/{{.sts}}` referenced `wrong-headless-svc`. Recreating it with `serviceName: {{.sts}}-svc` restores stable DNS names.

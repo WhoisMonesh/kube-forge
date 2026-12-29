@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q06-pvc.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -17,4 +16,3 @@ spec:
     requests:
       storage: 256Mi
 EOF
-kubectl apply -f /opt/course/cka-q06-pvc.yaml

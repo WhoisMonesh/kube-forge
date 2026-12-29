@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **Deployment:** `{{.dep}}`
 - **Required `imagePullPolicy`:** `IfNotPresent`
-- **Staged manifest:** `/opt/course/cka-q60-pullpolicy.yaml`
 
 **Acceptance criteria:**
 - Container `web` in `Deployment/{{.dep}}` uses `imagePullPolicy: IfNotPresent`.
-- `imagePullPolicy: Always` is removed from `/opt/course/cka-q60-pullpolicy.yaml`.
+- `imagePullPolicy: Always` is removed from the live cluster resource.

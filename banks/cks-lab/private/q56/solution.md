@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect failing readiness probe path
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].readinessProbe.httpGet.path}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl describe pod {{.pod}} -n {{.namespace}}
 
-# 2. Fix readiness probe path to / and recreate the Pod
-sed -i.bak 's|path: /broken-ready|path: /|' /opt/course/cks-q56-agent.yaml && rm -f /opt/course/cks-q56-agent.yaml.bak
-kubectl replace --force -f /opt/course/cks-q56-agent.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0]["readinessProbe"]["httpGet"]["path"]="/"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated probe path
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].readinessProbe.httpGet.path}{"\n"}'
 ```
 
-**Root cause & fix:** Probing `/broken-ready` returned 404 and kept the security agent out of rotation. Updating the path to `/` restores healthy readiness signaling.
+**Root cause & fix:** `Pod/{{.pod}}` failed readiness checks because `httpGet.path` hit `/broken-ready`. Updating it to `/` restores healthy agent readiness.

@@ -21,12 +21,13 @@
   },
   {
     "id": "no-50",
-    "desc": "Old 50 cap removed",
-    "kind": "file_contains",
+    "desc": "Loose 50 services quota removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q32-obj-quota.yaml",
-    "contains": "\"50\"",
-    "absent": true,
-    "minLines": 7
+    "namespace": "{{.namespace}}",
+    "resource": "resourcequota/obj-quota",
+    "jsonpath": "{.spec.hard.services}",
+    "equals": "50",
+    "absent": true
   }
 ]

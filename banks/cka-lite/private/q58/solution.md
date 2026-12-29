@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current initContainer name
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.initContainers[0].name}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
 
-# 2. Rename initContainer in place and recreate the immutable Pod
-sed -i.bak 's/name: broken-init/name: prepare/' /opt/course/cka-q58-init.yaml && rm -f /opt/course/cka-q58-init.yaml.bak
-kubectl replace --force -f /opt/course/cka-q58-init.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["initContainers"][0]["name"]="prepare"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify initContainer name and pod phase
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.status.phase} {.spec.initContainers[0].name}{"\n"}'
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.initContainers[0].name} {.status.phase}{"\n"}'
 ```
 
-**Root cause & fix:** The initContainer was named `broken-init` instead of the standardized `prepare`, breaking monitoring queries. Renaming it in `/opt/course/cka-q58-init.yaml` and recreating the Pod restores compliance.
+**Root cause & fix:** `Pod/{{.pod}}` carried drifted initContainer `broken-init`. Recreating it with initContainer `prepare` aligns with workload expectations.

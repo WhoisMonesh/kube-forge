@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect the staged CRD scope
-grep -n "scope:" /opt/course/cka-q11-crd.yaml || true
+# 1. Diagnose live cluster state
+kubectl get crd {{.plural}}.{{.group}} -o yaml
 
-# 2. Switch scope from Cluster to Namespaced and replace the CRD
-sed -i.bak 's/scope: Cluster/scope: Namespaced/' /opt/course/cka-q11-crd.yaml && rm -f /opt/course/cka-q11-crd.yaml.bak
-kubectl replace --force -f /opt/course/cka-q11-crd.yaml
+# 2. Fix live resource directly
+kubectl get crd {{.plural}}.{{.group}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["scope"]="Namespaced"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify CRD scope
+# 3. Verify live outcome
 kubectl get crd {{.plural}}.{{.group}} -o jsonpath='{.spec.scope}{"\n"}'
 ```
 
-**Root cause & fix:** `CustomResourceDefinition/{{.plural}}.{{.group}}` was set to `scope: Cluster`, preventing namespace-level RBAC isolation. Updating `spec.scope` to `Namespaced` in `/opt/course/cka-q11-crd.yaml` and replacing the CRD enables safe tenant usage.
+**Root cause & fix:** `CustomResourceDefinition/{{.plural}}.{{.group}}` was registered with `Cluster` scope instead of `Namespaced`. Recreating the CRD with `scope: Namespaced` isolates custom resources per tenant namespace.

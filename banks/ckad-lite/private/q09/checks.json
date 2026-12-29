@@ -11,20 +11,23 @@
   },
   {
     "id": "no-never",
-    "desc": "Blocking restartPolicy: Never removed",
-    "kind": "file_contains",
+    "desc": "initContainer restartPolicy=Never replaced live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q09-{{.pod}}.yaml",
-    "contains": "restartPolicy: Never",
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.initContainers[0].restartPolicy}",
+    "equals": "Never",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps full Pod structure",
-    "kind": "file_contains",
+    "desc": "Native sidecar container named log-shipper",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q09-{{.pod}}.yaml",
-    "contains": "log-shipper",
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.initContainers[0].name}",
+    "equals": "log-shipper"
   }
 ]

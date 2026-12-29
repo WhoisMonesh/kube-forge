@@ -5,8 +5,7 @@
 - **Namespace:** `{{.namespace}}`
 - **StatefulSet:** `{{.sts}}`
 - **Correct headless Service:** `{{.sts}}-svc`
-- **Staged manifest:** `/opt/course/cka-q56-sts.yaml`
 
 **Acceptance criteria:**
 - `StatefulSet/{{.sts}}` exists and references `serviceName: {{.sts}}-svc`.
-- `wrong-headless-svc` is removed from `/opt/course/cka-q56-sts.yaml`.
+- `wrong-headless-svc` is removed from the live cluster resource.

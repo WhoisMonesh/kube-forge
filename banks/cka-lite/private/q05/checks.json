@@ -19,12 +19,13 @@
   },
   {
     "id": "no-egress-drift",
-    "desc": "Stale Egress drift removed",
-    "kind": "file_contains",
+    "desc": "Unexpected Egress policyType removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q05-netpol.yaml",
-    "contains": "- Egress",
-    "absent": true,
-    "minLines": 8
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/{{.policy}}",
+    "jsonpath": "{.spec.policyTypes[*]}",
+    "contains": "Egress",
+    "absent": true
   }
 ]

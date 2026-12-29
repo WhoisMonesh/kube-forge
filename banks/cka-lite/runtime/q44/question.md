@@ -5,8 +5,6 @@ The clustered database clients expect per-pod DNS A records from `Service/{{.svc
 - **Namespace:** `{{.namespace}}`
 - **Service:** `{{.svc}}`
 - **Required `spec.clusterIP`:** `None`
-- **Staged manifest:** `/opt/course/cka-q44-headless.yaml`
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` is headless (`spec.clusterIP: None`).
-- Staged manifest retains full `Service` YAML with `clusterIP: None`.

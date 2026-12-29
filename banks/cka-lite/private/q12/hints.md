@@ -1,2 +1,2 @@
 - Check the backend container's named port with `kubectl get deploy api-backend -n {{.namespace}} -o yaml`.
-- Update `port:` and `targetPort:` in `/opt/course/cka-q12-svc.yaml` and re-apply.
+- Update `port:` and `targetPort:` in the live cluster resource and re-apply.

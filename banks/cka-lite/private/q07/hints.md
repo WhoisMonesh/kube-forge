@@ -1,2 +1,2 @@
 - Remember that `volumeBindingMode` and `reclaimPolicy` are immutable on an existing StorageClass.
-- Fix `/opt/course/cka-q07-sc.yaml` in place, then recreate it with `kubectl replace --force -f`.
+- Fix the live cluster resource in place, then recreate it with `kubectl replace --force -f`.

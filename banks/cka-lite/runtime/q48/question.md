@@ -4,7 +4,6 @@ Compliance requires `NetworkPolicy/deny-all` in namespace `{{.namespace}}` to bl
 
 - **Namespace:** `{{.namespace}}`
 - **NetworkPolicy:** `deny-all`
-- **Staged manifest:** `/opt/course/cka-q48-deny-all.yaml`
 
 **Acceptance criteria:**
 - `NetworkPolicy/deny-all` enforces both `Ingress` and `Egress` in `spec.policyTypes`.

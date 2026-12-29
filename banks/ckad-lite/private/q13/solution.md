@@ -1,17 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} get pod {{.pod}} --show-labels
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} --show-labels
+
+# 2. Fix live resource directly
+kubectl label pod {{.pod}} -n {{.namespace}} tier={{.tier}} --overwrite
+
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.metadata.labels.tier}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|tier: unclassified|tier: {{.tier}}|' /opt/course/ckad-q13-{{.pod}}.yaml && rm -f /opt/course/ckad-q13-{{.pod}}.yaml.bak
-kubectl apply -f /opt/course/ckad-q13-{{.pod}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get pod {{.pod}} -o jsonpath='{.metadata.labels.tier}'
-```
-
-**Root cause & fix:** Pod `{{.pod}}` carried the placeholder label `tier: unclassified`. Updating the label in the staged manifest to `tier: {{.tier}}` and re-applying aligns it with selectors.
+**Root cause & fix:** `Pod/{{.pod}}` carried label `tier=unclassified`, breaking selectors and monitoring grouping. Relabeling it live to `tier={{.tier}}` fixes discovery.

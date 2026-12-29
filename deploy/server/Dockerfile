@@ -18,11 +18,19 @@ ARG NO_PROXY=""
 ARG http_proxy=""
 ARG https_proxy=""
 ARG no_proxy=""
+ARG KF_VERSION="0.5.0"
+ARG KF_COMMIT=""
+ARG KF_CHANNEL="stable"
+ARG KF_BUILT_AT=""
 WORKDIR /src
 COPY go.mod ./
+COPY VERSION ./
 COPY cmd/kf-server ./cmd/kf-server
 COPY internal ./internal
-RUN CGO_ENABLED=0 go build -o /kf-server ./cmd/kf-server
+RUN VER="${KF_VERSION}" && [ -f VERSION ] && VER="$(tr -d '[:space:]' < VERSION)" \
+    && CGO_ENABLED=0 go build \
+       -ldflags="-X kube-forge/internal/updater.DefaultVersion=${VER} -X kube-forge/internal/updater.DefaultCommit=${KF_COMMIT} -X kube-forge/internal/updater.DefaultChannel=${KF_CHANNEL} -X kube-forge/internal/updater.DefaultBuiltAt=${KF_BUILT_AT}" \
+       -o /kf-server ./cmd/kf-server
 
 FROM debian:13-slim
 ENV DEBIAN_FRONTEND=noninteractive

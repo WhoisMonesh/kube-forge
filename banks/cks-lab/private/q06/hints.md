@@ -1,1 +1,1 @@
-- Set `automountServiceAccountToken: false` in `/opt/course/cks-q06-pod-token.yaml` and force-replace the Pod.
+- Set `automountServiceAccountToken: false` in the live cluster resource and force-replace the Pod.

@@ -1,2 +1,2 @@
 - Inspect `kubectl get svc {{.svc}} -n {{.namespace}} -o yaml`.
-- Patch or edit `targetPort` to `8080` in `/opt/course/cka-q20-svc-port.yaml` and re-apply.
+- Patch or edit `targetPort` to `8080` in the live cluster resource and re-apply.

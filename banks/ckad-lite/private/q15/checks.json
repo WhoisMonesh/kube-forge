@@ -11,20 +11,21 @@
   },
   {
     "id": "no-vip",
-    "desc": "Static clusterIP removed from manifest",
-    "kind": "file_contains",
+    "desc": "Static ClusterIP removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q15-{{.svc}}.yaml",
-    "contains": "10.43.100.10",
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.clusterIP}",
+    "equals": "10.43.100.10",
     "absent": true
   },
   {
     "id": "struct",
-    "desc": "Manifest keeps Service structure",
-    "kind": "file_contains",
+    "desc": "Headless Service exists in live cluster",
+    "kind": "k8s_exists",
     "points": 1,
-    "path": "/opt/course/ckad-q15-{{.svc}}.yaml",
-    "contains": "kind: Service",
-    "minLines": 10
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}"
   }
 ]

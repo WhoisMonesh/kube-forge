@@ -1,1 +1,1 @@
-- Update `imagePullPolicy` in `/opt/course/cka-q60-pullpolicy.yaml` and re-apply.
+- Update `imagePullPolicy` in the live cluster resource and re-apply.

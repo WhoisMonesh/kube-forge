@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current rootfs and mountPath
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.readOnlyRootFilesystem} / {.spec.containers[0].volumeMounts[0].mountPath}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
 
-# 2. Enforce readOnlyRootFilesystem and mount scratch volume at /tmp
-sed -i.bak   -e 's/readOnlyRootFilesystem: false/readOnlyRootFilesystem: true/'   -e 's|mountPath: /opt/bad-tmp|mountPath: /tmp|'   /opt/course/cks-q38-tmp.yaml && rm -f /opt/course/cks-q38-tmp.yaml.bak
-kubectl replace --force -f /opt/course/cks-q38-tmp.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); c=o["spec"]["containers"][0]; c.setdefault("securityContext",{})["readOnlyRootFilesystem"]=True; c["volumeMounts"][0]["mountPath"]="/tmp"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated Pod
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.readOnlyRootFilesystem} / {.spec.containers[0].volumeMounts[0].mountPath}{"\n"}'
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='ro={.spec.containers[0].securityContext.readOnlyRootFilesystem} mount={.spec.containers[0].volumeMounts[0].mountPath}{"\n"}'
 ```
 
-**Root cause & fix:** Leaving the rootfs writable while mis-mounting scratch storage at `/opt/bad-tmp` exposed the container layer. Flipping `readOnlyRootFilesystem` to `true` and mounting `emptyDir` at `/tmp` satisfies both hardening and temp-file needs.
+**Root cause & fix:** `Pod/{{.pod}}` ran with a writable root filesystem and misplaced `/opt/bad-tmp` mount. Enabling `readOnlyRootFilesystem: true` with an `emptyDir` mounted at `/tmp` hardens runtime writes.

@@ -1,1 +1,1 @@
-- Inspect `spec.affinity` in `/opt/course/cka-q57-affinity.yaml`, fix the key to `kubernetes.io/os`, and force-replace the Pod.
+- Inspect `spec.affinity` in the live cluster resource, fix the key to `kubernetes.io/os`, and force-replace the Pod.

@@ -1,1 +1,1 @@
-- Set `allowPrivilegeEscalation: false` in `/opt/course/cks-q37-pe.yaml` and force-replace the Pod.
+- Set `allowPrivilegeEscalation: false` in the live cluster resource and force-replace the Pod.

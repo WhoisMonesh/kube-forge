@@ -1,1 +1,1 @@
-- Remove `"delete"` from `/opt/course/cks-q28-ep-rbac.yaml` and re-apply.
+- Remove `"delete"` from the live cluster resource and re-apply.

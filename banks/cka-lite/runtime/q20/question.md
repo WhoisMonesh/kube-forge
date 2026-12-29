@@ -5,8 +5,6 @@ Internal clients reach `Service/{{.svc}}` in namespace `{{.namespace}}` on port 
 - **Namespace:** `{{.namespace}}`
 - **Service:** `{{.svc}}`
 - **Actual backend listening port:** `8080`
-- **Staged manifest:** `/opt/course/cka-q20-svc-port.yaml`
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` keeps external Service port `80` and forwards to `targetPort: 8080`.
-- Staged manifest retains full `Service` YAML with `9999` removed.

@@ -21,12 +21,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "Stale targetPort 8081 removed",
-    "kind": "file_contains",
+    "desc": "Broken targetPort 8081 removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q12-svc.yaml",
-    "contains": "targetPort: 8081",
-    "absent": true,
-    "minLines": 25
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.ports[0].targetPort}",
+    "equals": "8081",
+    "absent": true
   }
 ]

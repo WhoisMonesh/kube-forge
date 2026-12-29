@@ -1,1 +1,1 @@
-- Replace `0.0.0.0/0` with `10.0.0.0/8` in `/opt/course/cks-q15-egress-cidr.yaml` and re-apply.
+- Replace `0.0.0.0/0` with `10.0.0.0/8` in the live cluster resource and re-apply.

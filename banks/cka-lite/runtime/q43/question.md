@@ -5,8 +5,6 @@ QA engineers need external node-port access to `Service/{{.svc}}` in namespace `
 - **Namespace:** `{{.namespace}}`
 - **Service:** `{{.svc}}`
 - **Required Service type:** `NodePort`
-- **Staged manifest:** `/opt/course/cka-q43-nodeport.yaml`
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` uses `type: NodePort`.
-- Staged manifest `/opt/course/cka-q43-nodeport.yaml` matches live state.

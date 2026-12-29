@@ -5,8 +5,6 @@
 - **PersistentVolume:** `{{.pv}}`
 - **Required capacity:** `{{.size}}`
 - **Required `persistentVolumeReclaimPolicy`:** `Retain`
-- **Staged manifest:** `/opt/course/cka-q64-pv.yaml`
 
 **Acceptance criteria:**
 - `PersistentVolume/{{.pv}}` has `capacity.storage={{.size}}` and `persistentVolumeReclaimPolicy=Retain`.
-- Staged manifest has `500Mi` and `Delete` removed.

@@ -11,12 +11,13 @@
   },
   {
     "id": "no-false",
-    "desc": "immutable: false removed",
-    "kind": "file_contains",
+    "desc": "Mutable ConfigMap flag removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q27-imm-cm.yaml",
-    "contains": "immutable: false",
-    "absent": true,
-    "minLines": 8
+    "namespace": "{{.namespace}}",
+    "resource": "configmap/{{.cm}}",
+    "jsonpath": "{.immutable}",
+    "equals": "false",
+    "absent": true
   }
 ]

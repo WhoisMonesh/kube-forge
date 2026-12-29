@@ -4,8 +4,6 @@ Observability team staged the approved DaemonSet manifest for `{{.ds}}` in names
 
 - **Namespace:** `{{.namespace}}`
 - **DaemonSet:** `{{.ds}}`
-- **Staged manifest:** `/opt/course/cka-q53-daemonset.yaml`
 
 **Acceptance criteria:**
 - `DaemonSet/{{.ds}}` exists in namespace `{{.namespace}}`.
-- Staged manifest `/opt/course/cka-q53-daemonset.yaml` remains intact.

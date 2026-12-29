@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current priorityClassName
-grep -n "priorityClassName" /opt/course/cka-q40-crit-pod.yaml || true
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.priorityClassName}{"\n"}'
 
-# 2. Update priorityClassName in place and replace the immutable Pod
-sed -i.bak 's/priorityClassName: default-low/priorityClassName: system-cluster-critical/' /opt/course/cka-q40-crit-pod.yaml && rm -f /opt/course/cka-q40-crit-pod.yaml.bak
-kubectl replace --force -f /opt/course/cka-q40-crit-pod.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["priorityClassName"]="system-cluster-critical"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated PriorityClass on the pod
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.priorityClassName}{"\n"}'
 ```
 
-**Root cause & fix:** `Pod/{{.pod}}` referenced `default-low`, leaving it vulnerable to preemption. Replacing it with `priorityClassName: system-cluster-critical` ensures kube-scheduler and kubelet prioritize keeping it running.
+**Root cause & fix:** `Pod/{{.pod}}` ran with `default-low` priority, risking preemption under memory pressure. Recreating the Pod with `system-cluster-critical` protects it.

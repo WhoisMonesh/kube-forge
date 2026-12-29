@@ -34,8 +34,8 @@ func TestParameterizedDeterminismAndSplit(t *testing.T) {
 		t.Fatal("empty rendered markdown")
 	}
 	checks, err := b.ReadChecks(q.ID, p1)
-	if err != nil || len(checks) != 4 {
-		t.Fatalf("expected 4 declarative checks, got %d (err=%v)", len(checks), err)
+	if err != nil || len(checks) != 6 {
+		t.Fatalf("expected 6 declarative checks, got %d (err=%v)", len(checks), err)
 	}
 	if checks[0].Resource != "namespace/"+p1["namespace"] {
 		t.Fatalf("check template not rendered: %q", checks[0].Resource)

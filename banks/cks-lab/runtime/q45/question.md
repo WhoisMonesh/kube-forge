@@ -4,7 +4,6 @@
 
 - **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
 - **Target image:** `busybox:1.37`
-- **Staged manifest:** `/opt/course/cks-q45-tag.yaml`
 
 **Acceptance criteria:**
-- `Pod/{{.pod}}` runs `busybox:1.37` and `:latest` is removed from `/opt/course/cks-q45-tag.yaml`.
+- `Pod/{{.pod}}` runs `busybox:1.37` and `:latest` is removed from the live cluster resource.

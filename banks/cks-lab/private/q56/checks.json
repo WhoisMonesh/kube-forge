@@ -11,12 +11,13 @@
   },
   {
     "id": "no-bad",
-    "desc": "/broken-ready removed",
-    "kind": "file_contains",
+    "desc": "Broken readinessProbe path removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q56-agent.yaml",
-    "contains": "/broken-ready",
-    "absent": true,
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].readinessProbe.httpGet.path}",
+    "equals": "/broken-ready",
+    "absent": true
   }
 ]

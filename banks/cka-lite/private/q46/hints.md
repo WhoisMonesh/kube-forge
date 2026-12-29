@@ -1,2 +1,2 @@
-- Inspect `kubectl get networkpolicy allow-from-frontend -n {{.namespace}} -o yaml`.
-- Fix `spec.podSelector.matchLabels.role` to `backend` in `/opt/course/cka-q46-allow-fe.yaml` and re-apply.
+- Check both `spec.ingress[0].from[0].podSelector` and `spec.ingress[0].ports[0].port` on `NetworkPolicy/allow-frontend`.
+- Keep `NetworkPolicy/default-deny-ingress` intact and test both allowed (`8080`) and blocked (`9090`, `db`) connections.

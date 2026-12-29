@@ -1,2 +1,2 @@
 - Inspect `kubectl get limitrange default-limits -n {{.namespace}} -o yaml`.
-- Update `default.memory` to `{{.mem}}` in `/opt/course/cka-q33-limitrange.yaml` and re-apply.
+- Update `default.memory` to `{{.mem}}` in the live cluster resource and re-apply.

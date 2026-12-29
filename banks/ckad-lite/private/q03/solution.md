@@ -1,17 +1,12 @@
-### 1. Diagnose / inspect
 ```bash
-kubectl -n {{.namespace}} describe secret {{.secret}}
+# 1. Diagnose live cluster state
+kubectl get secret {{.secret}} -n {{.namespace}} -o yaml
+
+# 2. Fix live resource directly
+kubectl create secret generic {{.secret}} -n {{.namespace}} --from-literal={{.key}}={{.val}} --dry-run=client -o yaml | kubectl apply -f -
+
+# 3. Verify live outcome
+kubectl get secret {{.secret}} -n {{.namespace}} -o jsonpath='{.data.{{.key}}}{"\n"}'
 ```
 
-### 2. Apply surgical fix
-```bash
-sed -i.bak 's|LEGACY_TOKEN: "deprecated-rotate-me"|{{.key}}: "forge-rotated-secret-value"|' /opt/course/ckad-q03-{{.secret}}.yaml && rm -f /opt/course/ckad-q03-{{.secret}}.yaml.bak
-kubectl apply -f /opt/course/ckad-q03-{{.secret}}.yaml
-```
-
-### 3. Verify
-```bash
-kubectl -n {{.namespace}} get secret {{.secret}} -o jsonpath='{.data}'
-```
-
-**Root cause & fix:** Secret `{{.secret}}` still carried the deprecated `LEGACY_TOKEN` key instead of `{{.key}}`. Replacing the key in place inside the staged manifest and re-applying restores the required credential entry while preserving `APP_ENV` and `type: Opaque`.
+**Root cause & fix:** `Secret/{{.secret}}` still carried the retired `LEGACY_TOKEN` entry. Recreating it live with `{{.key}}` removes the stale token and stores the base64-encoded credential.

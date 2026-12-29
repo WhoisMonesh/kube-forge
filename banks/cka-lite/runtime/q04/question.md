@@ -4,7 +4,6 @@ The node inspection agent running as ServiceAccount `{{.sa}}` in namespace `{{.n
 
 - **ServiceAccount:** `{{.namespace}}/{{.sa}}`
 - **ClusterRole / Binding:** `{{.crole}}` / `{{.crole}}-binding`
-- **Staged manifest:** `/opt/course/cka-q04-node-rbac.yaml`
 
 **Acceptance criteria:**
 - `ClusterRole/{{.crole}}` exists and grants read-only access (`get`, `list`, `watch`) on `nodes`.

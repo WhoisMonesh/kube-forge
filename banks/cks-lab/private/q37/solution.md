@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current privilege escalation setting
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext}{"\n"}'
 
-# 2. Disable privilege escalation and recreate the Pod
-sed -i.bak 's/allowPrivilegeEscalation: true/allowPrivilegeEscalation: false/' /opt/course/cks-q37-pe.yaml && rm -f /opt/course/cks-q37-pe.yaml.bak
-kubectl replace --force -f /opt/course/cks-q37-pe.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0].setdefault("securityContext",{})["allowPrivilegeEscalation"]=False; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated setting
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}{"\n"}'
 ```
 
-**Root cause & fix:** Leaving `allowPrivilegeEscalation: true` allows setuid escalation inside containers. Setting it to `false` enforces the kernel `no_new_privs` bit.
+**Root cause & fix:** `Pod/{{.pod}}` left `allowPrivilegeEscalation: true`, allowing setuid elevation. Setting it to `false` enforces `no_new_privs`.

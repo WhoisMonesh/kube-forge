@@ -1,1 +1,1 @@
-- Review `/opt/course/cka-q37-crd.yaml` to verify group, plural, and schema, then apply it with `kubectl apply -f`.
+- Review the live cluster resource to verify group, plural, and schema, then apply it with `kubectl apply -f`.

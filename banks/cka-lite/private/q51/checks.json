@@ -11,12 +11,13 @@
   },
   {
     "id": "no-none",
-    "desc": "sessionAffinity: None removed",
-    "kind": "file_contains",
+    "desc": "sessionAffinity=None replaced live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q51-affinity.yaml",
-    "contains": "sessionAffinity: None",
-    "absent": true,
-    "minLines": 12
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.sessionAffinity}",
+    "equals": "None",
+    "absent": true
   }
 ]

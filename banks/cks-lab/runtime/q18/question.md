@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **HTTPRoute:** `{{.route}}`
 - **Required Gateway / Path:** `forge-gw` / `/healthz`
-- **Staged manifest:** `/opt/course/cks-q18-sec-route.yaml`
 
 **Acceptance criteria:**
 - `HTTPRoute/{{.route}}` attaches to `forge-gw` and matches only `/healthz`.

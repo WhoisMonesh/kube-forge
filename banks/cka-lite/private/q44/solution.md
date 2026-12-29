@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current Service clusterIP
-kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.clusterIP}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get svc {{.svc}} -n {{.namespace}} -o yaml
 
-# 2. Add clusterIP: None in place and recreate the immutable Service
-sed -i.bak 's/type: ClusterIP/clusterIP: None/' /opt/course/cka-q44-headless.yaml && rm -f /opt/course/cka-q44-headless.yaml.bak
-kubectl replace --force -f /opt/course/cka-q44-headless.yaml
+# 2. Fix live resource directly
+kubectl get service {{.svc}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["clusterIP"]="None"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify headless configuration
+# 3. Verify live outcome
 kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.clusterIP}{"\n"}'
 ```
 
-**Root cause & fix:** `Service/{{.svc}}` allocated a virtual ClusterIP, preventing clients from discovering individual database pod IPs via DNS. Setting `clusterIP: None` and replacing the Service makes it headless.
+**Root cause & fix:** `Service/{{.svc}}` allocated a virtual ClusterIP. Because `clusterIP` is immutable, recreating it with `clusterIP: None` creates a headless Service.

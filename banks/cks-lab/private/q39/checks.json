@@ -1,29 +1,49 @@
 [
   {
     "id": "nr",
-    "desc": "runAsNonRoot enabled",
+    "desc": "runAsNonRoot enforced",
     "kind": "k8s_container_security",
-    "points": 3,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "contains": "runAsNonRoot"
   },
   {
     "id": "ro",
-    "desc": "readOnlyRootFilesystem enabled",
+    "desc": "readOnlyRootFilesystem enforced",
     "kind": "k8s_container_security",
-    "points": 3,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "contains": "readOnlyRootFilesystem"
   },
   {
     "id": "pe",
-    "desc": "allowPrivilegeEscalation disabled",
+    "desc": "allowPrivilegeEscalation=false enforced",
     "kind": "k8s_container_security",
-    "points": 3,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "contains": "noPrivilegeEscalation"
+  },
+  {
+    "id": "caps",
+    "desc": "capabilities drop ALL enforced",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].securityContext.capabilities.drop[0]}",
+    "equals": "ALL"
+  },
+  {
+    "id": "seccomp",
+    "desc": "seccompProfile RuntimeDefault enforced",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.seccompProfile.type}",
+    "equals": "RuntimeDefault"
   }
 ]

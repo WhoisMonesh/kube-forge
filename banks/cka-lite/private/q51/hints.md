@@ -1,1 +1,1 @@
-- Update `sessionAffinity:` to `ClientIP` in `/opt/course/cka-q51-affinity.yaml` and re-apply.
+- Update `sessionAffinity:` to `ClientIP` in the live cluster resource and re-apply.

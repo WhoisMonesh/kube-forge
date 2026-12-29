@@ -1,17 +1,12 @@
 ```bash
-# 1. Inspect current NetworkPolicy policyTypes
-kubectl get networkpolicy deny-all -n {{.namespace}} -o jsonpath='{.spec.policyTypes[*]}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get networkpolicy deny-all -n {{.namespace}} -o yaml
 
-# 2. Add Egress to policyTypes in place and re-apply
-python3 -c '
-p="/opt/course/cka-q48-deny-all.yaml"
-t=open(p).read().replace("    - Ingress\n", "    - Ingress\n    - Egress\n")
-open(p,"w").write(t)
-'
-kubectl apply -f /opt/course/cka-q48-deny-all.yaml
+# 2. Fix live resource directly
+kubectl patch networkpolicy deny-all -n {{.namespace}} --type=merge -p '{"spec":{"podSelector":{},"policyTypes":["Ingress","Egress"]}}'
 
-# 3. Verify both directions enforced
+# 3. Verify live outcome
 kubectl get networkpolicy deny-all -n {{.namespace}} -o jsonpath='{.spec.policyTypes[*]}{"\n"}'
 ```
 
-**Root cause & fix:** `NetworkPolicy/deny-all` enforced only `Ingress`, allowing unrestricted egress from quarantined pods. Adding `Egress` to `policyTypes` completes bidirectional default-deny isolation.
+**Root cause & fix:** `NetworkPolicy/deny-all` enforced only `Ingress`, leaving outbound egress unrestricted. Adding `Egress` completes bidirectional default-deny isolation.

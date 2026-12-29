@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q27-cronjob.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -33,4 +32,3 @@ spec:
                 limits:
                   memory: 32Mi
 EOF
-kubectl apply -f /opt/course/cka-q27-cronjob.yaml

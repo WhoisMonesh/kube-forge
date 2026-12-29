@@ -11,12 +11,13 @@
   },
   {
     "id": "no-lat",
-    "desc": ":latest removed from manifest",
-    "kind": "file_contains",
+    "desc": "Mutable busybox:latest removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q45-tag.yaml",
-    "contains": "busybox:latest",
-    "absent": true,
-    "minLines": 12
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].image}",
+    "equals": "busybox:latest",
+    "absent": true
   }
 ]

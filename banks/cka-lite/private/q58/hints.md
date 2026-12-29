@@ -1,1 +1,1 @@
-- Rename `broken-init` to `prepare` in `/opt/course/cka-q58-init.yaml` and force-replace the Pod.
+- Rename `broken-init` to `prepare` in the live cluster resource and force-replace the Pod.

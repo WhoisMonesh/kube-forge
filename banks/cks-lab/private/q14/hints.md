@@ -1,1 +1,2 @@
-- Update `port: 8080` to `port: 9090` in `/opt/course/cks-q14-metrics-np.yaml` and re-apply.
+- Inspect `spec.ingress[0].ports` on `NetworkPolicy/allow-metrics`.
+- Patch `ports` to TCP `9090` while preserving `namespaceSelector.matchLabels.name: monitoring`.

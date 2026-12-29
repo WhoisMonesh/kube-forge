@@ -1,12 +1,12 @@
-### Incident Ticket: INC-415 — ImagePullBackOff on Frontend Pod
+### Incident Ticket: APP-512 — Web Pod Never Becomes Ready
 
-Monitoring alerted that `Pod/{{.pod}}` in namespace `{{.namespace}}` is stuck in `ImagePullBackOff` after an automated release referenced a nonexistent image tag.
+`Pod/{{.pod}}` in namespace `{{.namespace}}` is failing to start and customers see 502 errors. Fixing only the first visible failure will reveal a second configuration fault preventing readiness.
 
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
-- **Approved target image:** `{{.image}}`
-- **Staged manifest:** `/opt/course/cka-q15-pod.yaml`
+- **Approved container image:** `{{.image}}`
 
 **Acceptance criteria:**
-- `Pod/{{.pod}}` runs container image `{{.image}}`.
-- The broken image tag is removed from `/opt/course/cka-q15-pod.yaml`.
+- `Pod/{{.pod}}` uses image `{{.image}}` and no broken tag remains.
+- The readiness probe targets the container's actual listening port (`8080`).
+- `Pod/{{.pod}}` reaches `Running` phase and passes readiness.

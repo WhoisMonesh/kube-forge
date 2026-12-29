@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q66-emptydir.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -29,4 +28,3 @@ spec:
       emptyDir:
         sizeLimit: 10Gi
 EOF
-kubectl apply -f /opt/course/cka-q66-emptydir.yaml

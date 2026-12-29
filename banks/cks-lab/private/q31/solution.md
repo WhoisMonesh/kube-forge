@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current host namespace flags
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.hostPID} / {.spec.hostNetwork}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='hostPID={.spec.hostPID} hostNetwork={.spec.hostNetwork}{"\n"}'
 
-# 2. Disable hostPID and hostNetwork in place and recreate the Pod
-sed -i.bak   -e 's/hostPID: true/hostPID: false/'   -e 's/hostNetwork: true/hostNetwork: false/'   /opt/course/cks-q31-hostns.yaml && rm -f /opt/course/cks-q31-hostns.yaml.bak
-kubectl replace --force -f /opt/course/cks-q31-hostns.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["hostPID"]=False; o["spec"]["hostNetwork"]=False; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify isolation
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.hostPID} / {.spec.hostNetwork}{"\n"}'
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='hostPID={.spec.hostPID} hostNetwork={.spec.hostNetwork}{"\n"}'
 ```
 
-**Root cause & fix:** Sharing `hostPID` and `hostNetwork` breaks container isolation and exposes host processes and sockets. Setting both to `false` restores namespace boundaries.
+**Root cause & fix:** `Pod/{{.pod}}` shared the node's PID and network namespaces. Recreating it with `hostPID: false` and `hostNetwork: false` restores container isolation.

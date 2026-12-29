@@ -1,1 +1,1 @@
-- Note that `StatefulSet.spec.serviceName` is immutable — edit `/opt/course/cka-q56-sts.yaml` and recreate the StatefulSet with `kubectl replace --force -f`.
+- Note that `StatefulSet.spec.serviceName` is immutable — edit the live cluster resource and recreate the StatefulSet with `kubectl replace --force -f`.

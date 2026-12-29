@@ -1,1 +1,1 @@
-- Update `name: legacy-tailer` to `name: log-shipper` in `/opt/course/cka-q59-sidecar.yaml` and force-replace the Pod.
+- Update `name: legacy-tailer` to `name: log-shipper` in the live cluster resource and force-replace the Pod.

@@ -4,7 +4,6 @@ ServiceAccount `{{.sa}}` in namespace `{{.namespace}}` only requires read access
 
 - **Namespace:** `{{.namespace}}`
 - **ServiceAccount / Role:** `{{.sa}}` / `{{.role}}`
-- **Staged manifest:** `/opt/course/cks-q05-rbac.yaml`
 
 **Acceptance criteria:**
 - `{{.sa}}` can `get` `configmaps` in `{{.namespace}}`.

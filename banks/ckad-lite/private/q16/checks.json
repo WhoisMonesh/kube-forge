@@ -1,9 +1,9 @@
 [
   {
     "id": "role",
-    "desc": "Ingress allows required role label",
+    "desc": "NetworkPolicy allows expected role",
     "kind": "k8s_jsonpath",
-    "points": 4,
+    "points": 2,
     "namespace": "{{.namespace}}",
     "resource": "networkpolicy/{{.policy}}",
     "jsonpath": "{.spec.ingress[0].from[0].podSelector.matchLabels.role}",
@@ -11,29 +11,29 @@
   },
   {
     "id": "no-bad",
-    "desc": "Untrusted role selector removed",
-    "kind": "file_contains",
+    "desc": "Untrusted role removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/ckad-q16-{{.policy}}.yaml",
-    "contains": "role: untrusted",
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/{{.policy}}",
+    "jsonpath": "{.spec.ingress[0].from[0].podSelector.matchLabels.role}",
+    "equals": "untrusted",
     "absent": true
   },
   {
-    "id": "np",
-    "desc": "Policy enforces Ingress",
+    "id": "struct",
+    "desc": "NetworkPolicy enforces Ingress",
     "kind": "k8s_netpol_exists",
     "points": 1,
     "namespace": "{{.namespace}}",
-    "resource": "{{.policy}}",
+    "resource": "networkpolicy/{{.policy}}",
     "contains": "Ingress"
   },
   {
-    "id": "struct",
-    "desc": "Manifest keeps full NetworkPolicy structure",
-    "kind": "file_contains",
-    "points": 1,
-    "path": "/opt/course/ckad-q16-{{.policy}}.yaml",
-    "contains": "kind: NetworkPolicy",
-    "minLines": 15
+    "id": "behavior",
+    "desc": "Allows web-client and blocks rogue-client",
+    "kind": "script",
+    "points": 3,
+    "script": "check_isolation.sh"
   }
 ]

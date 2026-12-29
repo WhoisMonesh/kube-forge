@@ -1,2 +1,2 @@
-- Inspect `spec.tolerations` in `/opt/course/cka-q13-toleration.yaml`.
+- Inspect `spec.tolerations` in the live cluster resource.
 - Because `spec.tolerations` on a running Pod is immutable, edit the manifest and recreate the Pod with `kubectl replace --force -f`.

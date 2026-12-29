@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
-cat <<'EOF' > /opt/course/cka-q11-crd.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -33,4 +32,3 @@ spec:
                 retentionDays:
                   type: integer
 EOF
-kubectl apply -f /opt/course/cka-q11-crd.yaml || true

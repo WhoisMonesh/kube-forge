@@ -1,13 +1,12 @@
 ```bash
-# 1. Confirm current exec access
-kubectl auth can-i create pods/exec -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 1. Diagnose live cluster state
+kubectl describe role {{.sa}}-role -n {{.namespace}}
 
-# 2. Strip pods/exec from the Role manifest and re-apply
-sed -i.bak 's/, "pods\/exec"//' /opt/course/cks-q25-exec-rbac.yaml && rm -f /opt/course/cks-q25-exec-rbac.yaml.bak
-kubectl apply -f /opt/course/cks-q25-exec-rbac.yaml
+# 2. Fix live resource directly
+kubectl patch role {{.sa}}-role -n {{.namespace}} --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["pods"],"verbs":["get","list"]}]}'
 
-# 3. Verify pods/exec is revoked
+# 3. Verify live outcome
 kubectl auth can-i create pods/exec -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** Allowing `create` on `pods/exec` gives interactive shell access inside running containers. Removing `pods/exec` from `Role/{{.sa}}-role` eliminates that lateral-movement risk.
+**Root cause & fix:** `Role/{{.sa}}-role` allowed `pods/exec`. Removing that subresource revokes interactive shell access.

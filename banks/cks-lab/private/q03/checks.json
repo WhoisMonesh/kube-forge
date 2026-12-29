@@ -21,12 +21,13 @@
   },
   {
     "id": "no-unc",
-    "desc": "Unconfined removed from manifest",
-    "kind": "file_contains",
+    "desc": "Unconfined seccomp profile removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q03-seccomp-pod.yaml",
-    "contains": "Unconfined",
-    "absent": true,
-    "minLines": 18
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.securityContext.seccompProfile.type}",
+    "equals": "Unconfined",
+    "absent": true
   }
 ]

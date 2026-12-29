@@ -1,1 +1,1 @@
-- Update the image in `/opt/course/cks-q45-tag.yaml` and run `kubectl set image`.
+- Update the image in the live cluster resource and run `kubectl set image`.

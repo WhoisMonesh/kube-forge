@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create ns {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/ckad-q14-{{.pod}}.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -21,4 +20,3 @@ spec:
       resources:
         requests: { cpu: "20m", memory: "32Mi" }
 EOF
-kubectl apply -f /opt/course/ckad-q14-{{.pod}}.yaml

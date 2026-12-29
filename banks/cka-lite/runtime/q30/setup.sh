@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
 kubectl create serviceaccount {{.sa}} -n {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cka-q30-secret-rbac.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -28,4 +27,3 @@ roleRef:
   kind: Role
   name: {{.sa}}-role
 EOF
-kubectl apply -f /opt/course/cka-q30-secret-rbac.yaml

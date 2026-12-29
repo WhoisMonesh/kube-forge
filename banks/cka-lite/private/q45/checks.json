@@ -11,12 +11,13 @@
   },
   {
     "id": "no-leg",
-    "desc": "Retired hostname removed",
-    "kind": "file_contains",
+    "desc": "Legacy externalName removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q45-ext.yaml",
-    "contains": "legacy.invalid.example",
-    "absent": true,
-    "minLines": 8
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.externalName}",
+    "equals": "legacy.invalid.example",
+    "absent": true
   }
 ]

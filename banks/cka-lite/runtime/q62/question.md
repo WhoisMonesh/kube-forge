@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **ConfigMap:** `{{.cm}}` (required `greeting: hello`)
 - **Pod:** `{{.pod}}` (required `mountPath: /etc/cfg`)
-- **Staged manifest:** `/opt/course/cka-q62-cm-vol.yaml`
 
 **Acceptance criteria:**
 - `ConfigMap/{{.cm}}` sets `greeting: hello`.

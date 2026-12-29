@@ -1,14 +1,13 @@
 ```bash
-# 1. Confirm current unintended access to secrets
-kubectl auth can-i get secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 1. Diagnose live cluster state
+kubectl describe role {{.role}} -n {{.namespace}}
 
-# 2. Remove secrets from the Role manifest and re-apply
-sed -i.bak 's/"configmaps", "secrets"/"configmaps"/' /opt/course/cks-q05-rbac.yaml && rm -f /opt/course/cks-q05-rbac.yaml.bak
-kubectl apply -f /opt/course/cks-q05-rbac.yaml
+# 2. Fix live resource directly
+kubectl patch role {{.role}} -n {{.namespace}} --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["configmaps"],"verbs":["get","list"]}]}'
 
-# 3. Verify least-privilege access
+# 3. Verify live outcome
 kubectl auth can-i get configmaps -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}}
 kubectl auth can-i get secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** `Role/{{.role}}` bundled `secrets` with `configmaps`, granting unnecessary credential access. Removing `secrets` preserves ConfigMap reads while denying Secret reads.
+**Root cause & fix:** `Role/{{.role}}` exposed `secrets` alongside `configmaps`. Removing `secrets` from the Role preserves config reads while blocking credential access.

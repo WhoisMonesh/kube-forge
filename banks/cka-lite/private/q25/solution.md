@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current root filesystem setting and volumeMount
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.readOnlyRootFilesystem} {.spec.containers[0].volumeMounts[0].mountPath}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
 
-# 2. Enforce readOnlyRootFilesystem and mount emptyDir at /tmp
-sed -i.bak   -e 's/readOnlyRootFilesystem: false/readOnlyRootFilesystem: true/'   -e 's|mountPath: /var/wrong-cache|mountPath: /tmp|'   /opt/course/cka-q25-ro-cache.yaml && rm -f /opt/course/cka-q25-ro-cache.yaml.bak
-kubectl replace --force -f /opt/course/cka-q25-ro-cache.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); c=o["spec"]["containers"][0]; c.setdefault("securityContext",{})["readOnlyRootFilesystem"]=True; c["volumeMounts"][0]["mountPath"]="/tmp"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify hardened pod spec
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.readOnlyRootFilesystem} {.spec.containers[0].volumeMounts[0].mountPath}{"\n"}'
 ```
 
-**Root cause & fix:** Container `worker` left `readOnlyRootFilesystem: false` and mounted its scratch volume at `/var/wrong-cache`. Hardening the rootfs to read-only and mounting `cache` at `/tmp` keeps temporary writes isolated without opening the container image layer.
+**Root cause & fix:** `Pod/{{.pod}}` had `readOnlyRootFilesystem: false` and mounted its scratch volume at `/var/wrong-cache`. Hardening the root filesystem to read-only while mounting writable cache at `/tmp` resolves both security and runtime failures.

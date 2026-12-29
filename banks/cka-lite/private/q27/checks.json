@@ -11,12 +11,13 @@
   },
   {
     "id": "no-true",
-    "desc": "suspend: true removed from manifest",
-    "kind": "file_contains",
+    "desc": "CronJob suspend=true removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cka-q27-cronjob.yaml",
-    "contains": "suspend: true",
-    "absent": true,
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "cronjob/{{.cj}}",
+    "jsonpath": "{.spec.suspend}",
+    "equals": "true",
+    "absent": true
   }
 ]
