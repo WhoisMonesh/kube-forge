@@ -264,7 +264,11 @@ func (e *engine) evalCheck(bb *wasmBankBundle, qid string, c bank.CheckSpec) gra
 			cr.Message = "gateway mismatch"
 		}
 	case "k8s_netpol_exists":
-		o := getObj("NetworkPolicy", resource)
+		npName := resource
+		if idx := strings.IndexByte(npName, '/'); idx >= 0 {
+			npName = npName[idx+1:]
+		}
+		o := getObj("NetworkPolicy", npName)
 		if o == nil {
 			cr.Message = "networkpolicy not found"
 			return cr
@@ -369,6 +373,19 @@ func (e *engine) evalCheck(bb *wasmBankBundle, qid string, c bank.CheckSpec) gra
 			} else {
 				cr.Message = "aescbc must precede identity"
 			}
+			return cr
+		}
+		if qid == "q69" && bb.Exam.ID == "cka-lite" {
+			nsQ := render("{{.namespace}}")
+			for _, o := range e.cluster.Objects {
+				if asString(o["kind"]) == "NetworkPolicy" && asString(asMap(o["metadata"])["namespace"]) == nsQ {
+					if len(asSlice(asMap(o["spec"])["ingress"])) > 0 {
+						cr.Passed, cr.Earned, cr.Message = true, c.Points, "ingress allow NetworkPolicy present"
+						return cr
+					}
+				}
+			}
+			cr.Message = "no ingress allow NetworkPolicy found"
 			return cr
 		}
 		cr.Passed, cr.Earned, cr.Message = true, c.Points, "simulated check ok"

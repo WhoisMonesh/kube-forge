@@ -367,7 +367,8 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         return cr;
       }
       case "k8s_netpol_exists": {
-        const r = await cluster.kubectl("get", `networkpolicy/${res}`, ...nsArgs, "-o", "jsonpath={.spec.policyTypes[*]}");
+        const tgt = res.includes("/") ? res : `networkpolicy/${res}`;
+        const r = await cluster.kubectl("get", tgt, ...nsArgs, "-o", "jsonpath={.spec.policyTypes[*]}");
         if (r.exitCode !== 0) {
           cr.message = "networkpolicy not found";
           return cr;
@@ -476,6 +477,23 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
           } else {
             cr.message = "aescbc must precede identity";
           }
+          return cr;
+        }
+        if (assets.bankId === "cka-lite" && assets.id === "q69") {
+          // Verify an ingress allow NetworkPolicy exists in the namespace (mirrors live reachability).
+          const nsQ = assets.params?.namespace || "default";
+          const r = await cluster.kubectl("get", "networkpolicies", "-n", nsQ, "-o", "json");
+          if (r.exitCode === 0 && r.stdout) {
+            const d = JSON.parse(r.stdout) as { items?: { spec?: { ingress?: unknown[] } }[] };
+            const hasAllow = (d.items || []).some((p) => Array.isArray(p.spec?.ingress) && p.spec!.ingress!.length > 0);
+            if (hasAllow) {
+              cr.passed = true;
+              cr.earned = c.points;
+              cr.message = "ingress allow NetworkPolicy present";
+              return cr;
+            }
+          }
+          cr.message = "no ingress allow NetworkPolicy found (producer blocked by default-deny-ingress)";
           return cr;
         }
         cr.passed = true;
