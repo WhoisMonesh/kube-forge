@@ -1,0 +1,40 @@
+# Self-hosted Docker Hub pull-through mirror with CORS headers (alternative to Cloudflare Worker).
+# Run: docker compose up -d
+# Then point kube-forge -> Cluster Overview -> Set Registry Mirror to http://localhost:5050 (or your HTTPS domain).
+services:
+  registry:
+    image: registry:3
+    environment:
+      REGISTRY_PROXY_REMOTEURL: https://registry-1.docker.io
+    volumes:
+      - registry-cache:/var/lib/registry
+    restart: unless-stopped
+
+  cors-proxy:
+    image: caddy:2-alpine
+    depends_on: [registry]
+    ports:
+      - "127.0.0.1:5050:80"
+    command:
+      - caddy
+      - reverse-proxy
+      - --from
+      - :80
+      - --to
+      - registry:5000
+      - --header-down
+      - Access-Control-Allow-Origin
+      - "*"
+      - --header-down
+      - Access-Control-Allow-Methods
+      - "GET, HEAD, OPTIONS"
+      - --header-down
+      - Access-Control-Allow-Headers
+      - "Accept, Authorization, Range, Origin, Content-Type"
+      - --header-down
+      - Access-Control-Expose-Headers
+      - "Docker-Content-Digest, Content-Length, Content-Range, Content-Type"
+    restart: unless-stopped
+
+volumes:
+  registry-cache: {}

@@ -1,0 +1,7 @@
+name = "kube-forge-registry-mirror"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Lock down to your GitHub Pages origin (or "*" for local testing)
+ALLOWED_ORIGINS = "https://whoismonesh.github.io"
