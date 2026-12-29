@@ -52,7 +52,7 @@ USAGE
                                              |___/      
 ART
     printf "%b" "${RESET}"
-    printf "  %bAutomated Installer%b  |  CKA · CKAD · CKS · KCNA · KCSA (220 tasks)\n" "${BOLD}" "${RESET}"
+    printf "  %bAutomated Installer%b  |  CKA · CKAD · CKS · KCNA · KCSA (223 tasks)\n" "${BOLD}" "${RESET}"
     printf "  %s\n\n" "https://github.com/WhoisMonesh/kube-forge"
   }
 
