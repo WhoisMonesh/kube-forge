@@ -125,11 +125,17 @@ export function getConfiguredBackend(): string {
   }
 }
 
+export const DEFAULT_REGISTRY_MIRROR = "https://kube-forge-registry-mirror.tor2gdrivejarvis.workers.dev";
+
 export function getConfiguredRegistry(): string {
   try {
-    return localStorage.getItem("kf.tabernetes.registry") || (import.meta.env.VITE_TABERNETES_REGISTRY as string) || "";
+    return (
+      localStorage.getItem("kf.tabernetes.registry") ||
+      (import.meta.env.VITE_TABERNETES_REGISTRY as string) ||
+      DEFAULT_REGISTRY_MIRROR
+    );
   } catch {
-    return (import.meta.env.VITE_TABERNETES_REGISTRY as string) || "";
+    return (import.meta.env.VITE_TABERNETES_REGISTRY as string) || DEFAULT_REGISTRY_MIRROR;
   }
 }
 
