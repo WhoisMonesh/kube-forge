@@ -323,6 +323,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
         passingScore: graded.passingScore,
         passed: graded.passed,
         domains: graded.domains.map((d) => ({ domain: d.domain, earned: d.earned, total: d.total })),
+        failedIds: graded.questions.filter((q) => q.verdict !== "correct").map((q) => q.id),
       };
       const existing = loadLocalHistory();
       const next = [attempt, ...existing];

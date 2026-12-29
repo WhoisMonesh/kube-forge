@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -46,10 +48,11 @@ type engine struct {
 	history  []history.Attempt
 	results  *grader.Results
 	state    string // idle | running | ended
-	bankID   string
-	mode     string
-	seed     string
-	startAt  time.Time
+	bankID      string
+	mode        string
+	seed        string
+	retryOfSeed string
+	startAt     time.Time
 	durSec   int
 	qIDs     []string
 	params   map[string]map[string]string
@@ -611,6 +614,9 @@ func (e *engine) snapshot() map[string]any {
 	out["examType"] = bb.Exam.ExamType
 	out["mode"] = e.mode
 	out["seed"] = e.seed
+	if e.retryOfSeed != "" {
+		out["retryOfSeed"] = e.retryOfSeed
+	}
 	out["startedAt"] = e.startAt.UTC().Format(time.RFC3339)
 	out["remainingSeconds"] = rem
 	out["expired"] = rem == 0
@@ -758,15 +764,85 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			Seed         string   `json:"seed"`
 			Domains      []string `json:"domains"`
 			AdaptiveWeak bool     `json:"adaptiveWeak"`
+			QuestionIDs  []string `json:"questionIds"`
+			RetryOfSeed  string   `json:"retryOfSeed"`
 		}
 		_ = json.Unmarshal([]byte(body), &req)
 		bb := e.banks[req.BankID]
 		if bb == nil {
 			return nil, fmt.Errorf("bank %q not found", req.BankID)
 		}
-		res, err := draw.Draw(&bb.Exam, draw.Options{Seed: req.Seed, DomainFilter: req.Domains})
-		if err != nil {
-			return nil, err
+		var qIDs []string
+		var params map[string]map[string]string
+		var chosenSeed string
+		if len(req.QuestionIDs) > 0 {
+			seen := map[string]bool{}
+			var picked []bank.Question
+			for _, id := range req.QuestionIDs {
+				id = strings.TrimSpace(id)
+				if id == "" || seen[id] {
+					continue
+				}
+				if q, ok := bb.Exam.FindQuestion(id); ok {
+					seen[id] = true
+					picked = append(picked, q)
+					qIDs = append(qIDs, id)
+				}
+			}
+			if len(qIDs) == 0 {
+				return nil, fmt.Errorf("no valid questionIds provided")
+			}
+			prevSeed := strings.TrimSpace(req.RetryOfSeed)
+			chosenSeed = strings.TrimSpace(req.Seed)
+			params = map[string]map[string]string{}
+			if chosenSeed == "" {
+				for attempt := 0; attempt < 24; attempt++ {
+					var rb [3]byte
+					_, _ = rand.Read(rb[:])
+					cand := hex.EncodeToString(rb[:])
+					if prevSeed != "" && strings.EqualFold(cand, prevSeed) {
+						continue
+					}
+					allDiff := true
+					candParams := map[string]map[string]string{}
+					for _, q := range picked {
+						np := bank.ResolveParams(cand, q)
+						candParams[q.ID] = np
+						if prevSeed != "" && len(q.Params) > 0 {
+							op := bank.ResolveParams(prevSeed, q)
+							same := len(op) == len(np)
+							if same {
+								for k, v := range op {
+									if np[k] != v {
+										same = false
+										break
+									}
+								}
+							}
+							if same {
+								allDiff = false
+							}
+						}
+					}
+					chosenSeed = cand
+					params = candParams
+					if prevSeed == "" || allDiff {
+						break
+					}
+				}
+			} else {
+				for _, q := range picked {
+					params[q.ID] = bank.ResolveParams(chosenSeed, q)
+				}
+			}
+		} else {
+			res, err := draw.Draw(&bb.Exam, draw.Options{Seed: req.Seed, DomainFilter: req.Domains})
+			if err != nil {
+				return nil, err
+			}
+			qIDs = res.QuestionIDs
+			params = res.Params
+			chosenSeed = res.Seed
 		}
 		e.state = "running"
 		e.bankID = req.BankID
@@ -774,15 +850,16 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		if e.mode == "" {
 			e.mode = "training"
 		}
-		e.seed = res.Seed
+		e.seed = chosenSeed
+		e.retryOfSeed = strings.TrimSpace(req.RetryOfSeed)
 		e.startAt = time.Now()
 		if e.mode == "mastery" {
 			e.durSec = int(bb.Exam.MasteryDur.Seconds())
 		} else {
 			e.durSec = int(bb.Exam.Duration.Seconds())
 		}
-		e.qIDs = res.QuestionIDs
-		e.params = res.Params
+		e.qIDs = qIDs
+		e.params = params
 		e.answers = map[string][]int{}
 		e.results = nil
 		e.cluster.reset()
@@ -813,6 +890,12 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			for _, d := range res.Domains {
 				doms = append(doms, history.DomainScore{Domain: d.Domain, Earned: d.Earned, Total: d.Total})
 			}
+			var failedIDs []string
+			for _, qr := range res.Questions {
+				if qr.Verdict != "correct" {
+					failedIDs = append(failedIDs, qr.ID)
+				}
+			}
 			e.history = append([]history.Attempt{{
 				ID:             fmt.Sprintf("wasm-%d", time.Now().UnixNano()),
 				BankID:         res.BankID,
@@ -825,6 +908,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 				PassingScore:   res.PassingScore,
 				Passed:         res.Passed,
 				Domains:        doms,
+				FailedIDs:      failedIDs,
 			}}, e.history...)
 		}
 		return res, nil
