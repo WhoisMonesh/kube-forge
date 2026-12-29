@@ -247,11 +247,16 @@ export async function applyWasmUpdate(
 
 export function registerOtaServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
-  window.addEventListener("load", () => {
+  const doReg = () => {
     navigator.serviceWorker.register(`${baseUrl()}sw.js`).catch(() => {
       // Non-fatal if blocked by browser policy or dev server.
     });
-  });
+  };
+  if (document.readyState === "complete") {
+    doReg();
+  } else {
+    window.addEventListener("load", doReg, { once: true });
+  }
 }
 
 export function stripOtaQueryParam(): void {

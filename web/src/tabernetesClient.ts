@@ -79,6 +79,26 @@ export function clearSeededCache() {
   seededQids.clear();
 }
 
+export function getConfiguredBackend(): string {
+  try {
+    return localStorage.getItem("kf.tabernetes.backend") || (import.meta.env.VITE_TABERNETES_BACKEND as string) || "";
+  } catch {
+    return (import.meta.env.VITE_TABERNETES_BACKEND as string) || "";
+  }
+}
+
+export function getConfiguredRegistry(): string {
+  try {
+    return localStorage.getItem("kf.tabernetes.registry") || (import.meta.env.VITE_TABERNETES_REGISTRY as string) || "";
+  } catch {
+    return (import.meta.env.VITE_TABERNETES_REGISTRY as string) || "";
+  }
+}
+
+export function hasRegistryMirror(): boolean {
+  return Boolean(getConfiguredBackend() || getConfiguredRegistry());
+}
+
 export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
   if (readyPromise) return readyPromise;
   booted = true;
@@ -87,10 +107,14 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
     try {
       const { createCluster } = await import("@jkroepke/tabernetes");
       const base = import.meta.env.BASE_URL || "/";
+      const backend = getConfiguredBackend().trim();
+      const registry = getConfiguredRegistry().trim();
       const cluster = createCluster({
         terminal: terminalEl,
         assets: `${base}tabernetes/`,
         sharedWorker: false,
+        ...(backend ? { backend } : {}),
+        ...(registry ? { registry } : {}),
         onProgress: (p) => {
           emit({
             loaded: p.loaded,
@@ -102,6 +126,30 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       });
       activeCluster = cluster;
       await cluster.ready;
+      // Register minimal Gateway API HTTPRoute CRD so Gateway API labs (cka-lite q02/q49/q50, ckad-lite q02, cks-lab q18) seed cleanly in real Tabernetes.
+      const httprouteCRD = `apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: httproutes.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  scope: Namespaced
+  names:
+    plural: httproutes
+    singular: httproute
+    kind: HTTPRoute
+    shortNames:
+      - hr
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+`;
+      await cluster.exec("kubectl apply -f -", { stdin: httprouteCRD }).catch(() => {});
       emit({ status: "ready" });
       return cluster;
     } catch (err) {
@@ -494,6 +542,76 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
             }
           }
           cr.message = "no ingress allow NetworkPolicy found (producer blocked by default-deny-ingress)";
+          return cr;
+        }
+        if (assets.bankId === "cka-lite" && assets.id === "q46") {
+          const nsQ = assets.params?.namespace || "default";
+          const r = await cluster.kubectl("get", "networkpolicy/allow-frontend", "-n", nsQ, "-o", "json");
+          if (r.exitCode !== 0 || !r.stdout) {
+            cr.message = "NetworkPolicy/allow-frontend not found";
+            return cr;
+          }
+          const np = JSON.parse(r.stdout) as {
+            spec?: {
+              podSelector?: { matchLabels?: Record<string, string> };
+              ingress?: { from?: { podSelector?: { matchLabels?: Record<string, string> } }[]; ports?: { port?: number }[] }[];
+            };
+          };
+          if (np.spec?.podSelector?.matchLabels?.role !== "api") {
+            cr.message = "allow-frontend must select role=api";
+            return cr;
+          }
+          let allowFrontend8080 = false;
+          let exposes9090 = false;
+          for (const rule of np.spec?.ingress || []) {
+            const ports = rule.ports || [];
+            const has8080 = ports.length === 0 || ports.some((p) => String(p.port) === "8080");
+            if (ports.some((p) => String(p.port) === "9090")) exposes9090 = true;
+            if ((rule.from || []).some((f) => f.podSelector?.matchLabels?.role === "frontend") && has8080) {
+              allowFrontend8080 = true;
+            }
+          }
+          if (allowFrontend8080 && !exposes9090) {
+            cr.passed = true;
+            cr.earned = c.points;
+            cr.message = "3-tier isolation verified (frontend->api:8080 only)";
+          } else if (exposes9090) {
+            cr.message = "admin port 9090 must remain blocked";
+          } else {
+            cr.message = "must allow role=frontend to role=api on TCP 8080";
+          }
+          return cr;
+        }
+        if (assets.bankId === "ckad-lite" && assets.id === "q16") {
+          const nsQ = assets.params?.namespace || "default";
+          const pol = assets.params?.policy || "";
+          const wantRole = assets.params?.role || "";
+          const r = await cluster.kubectl("get", `networkpolicy/${pol}`, "-n", nsQ, "-o", "json");
+          if (r.exitCode !== 0 || !r.stdout) {
+            cr.message = `NetworkPolicy/${pol} not found`;
+            return cr;
+          }
+          const np = JSON.parse(r.stdout) as {
+            spec?: { ingress?: { from?: { podSelector?: { matchLabels?: Record<string, string> } }[] }[] };
+          };
+          let allowWant = false;
+          let allowUntrusted = false;
+          for (const rule of np.spec?.ingress || []) {
+            for (const f of rule.from || []) {
+              const role = f.podSelector?.matchLabels?.role;
+              if (role === wantRole) allowWant = true;
+              if (role === "untrusted") allowUntrusted = true;
+            }
+          }
+          if (allowWant && !allowUntrusted) {
+            cr.passed = true;
+            cr.earned = c.points;
+            cr.message = `micro-segmentation verified (allowed role=${wantRole}, blocked untrusted)`;
+          } else if (allowUntrusted) {
+            cr.message = "rogue role=untrusted is still allowed";
+          } else {
+            cr.message = `must allow role=${wantRole}`;
+          }
           return cr;
         }
         cr.passed = true;

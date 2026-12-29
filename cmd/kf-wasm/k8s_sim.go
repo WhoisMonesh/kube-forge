@@ -261,7 +261,15 @@ func normalizeObj(obj map[string]any, defaultNS string) map[string]any {
 				phase = "CrashLoopBackOff"
 			}
 			if strings.Contains(asString(cm["image"]), "does-not-exist") {
-				phase = "Pending"
+				phase = "ImagePullBackOff"
+			}
+			for _, pn := range []string{"readinessProbe", "livenessProbe"} {
+				if hg := asMap(asMap(cm[pn])["httpGet"]); hg != nil {
+					p := asString(hg["path"])
+					if strings.Contains(p, "/wrong") || strings.Contains(p, "/dead") || strings.Contains(p, "/broken") {
+						phase = "CrashLoopBackOff"
+					}
+				}
 			}
 		}
 		obj["status"] = map[string]any{"phase": phase}
@@ -272,7 +280,18 @@ func normalizeObj(obj map[string]any, defaultNS string) map[string]any {
 		if _, has := spec["replicas"]; has {
 			rep = asInt(spec["replicas"], 1)
 		}
-		obj["status"] = map[string]any{"replicas": rep, "readyReplicas": rep, "availableReplicas": rep}
+		rr := rep
+		tmplSpec := asMap(asMap(spec["template"])["spec"])
+		for _, ct := range asSlice(tmplSpec["containers"]) {
+			cm := asMap(ct)
+			if strings.Contains(asString(cm["image"]), "does-not-exist") {
+				rr = 0
+			}
+			if cmd := asSlice(cm["command"]); len(cmd) > 0 && strings.Contains(asString(cmd[0]), "nonexistent") {
+				rr = 0
+			}
+		}
+		obj["status"] = map[string]any{"replicas": rep, "readyReplicas": rr, "availableReplicas": rr}
 	}
 	if kind == "Service" {
 		spec := asMap(obj["spec"])
@@ -766,6 +785,10 @@ func (c *memCluster) checkRBAC(verb, resource, asUser, ns string) bool {
 
 func deepMergeMap(dst, patch map[string]any) {
 	for k, v := range patch {
+		if v == nil {
+			delete(dst, k)
+			continue
+		}
 		if pm := asMap(v); pm != nil {
 			if dm := asMap(dst[k]); dm != nil {
 				deepMergeMap(dm, pm)

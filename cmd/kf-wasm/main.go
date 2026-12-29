@@ -388,6 +388,82 @@ func (e *engine) evalCheck(bb *wasmBankBundle, qid string, c bank.CheckSpec) gra
 			cr.Message = "no ingress allow NetworkPolicy found"
 			return cr
 		}
+		if qid == "q46" && bb.Exam.ID == "cka-lite" {
+			nsQ := render("{{.namespace}}")
+			np := e.cluster.Objects["NetworkPolicy/"+nsQ+"/allow-frontend"]
+			if np == nil {
+				cr.Message = "NetworkPolicy/allow-frontend not found"
+				return cr
+			}
+			spec := asMap(np["spec"])
+			targetRole := asString(asMap(asMap(spec["podSelector"])["matchLabels"])["role"])
+			if targetRole != "api" {
+				cr.Message = "allow-frontend must select role=api"
+				return cr
+			}
+			allowFrontend8080 := false
+			exposes9090 := false
+			for _, rule := range asSlice(spec["ingress"]) {
+				rm := asMap(rule)
+				ports := asSlice(rm["ports"])
+				has8080 := len(ports) == 0
+				for _, pt := range ports {
+					pnum := asString(asMap(pt)["port"])
+					if pnum == "8080" {
+						has8080 = true
+					}
+					if pnum == "9090" {
+						exposes9090 = true
+					}
+				}
+				for _, fr := range asSlice(rm["from"]) {
+					role := asString(asMap(asMap(asMap(fr)["podSelector"])["matchLabels"])["role"])
+					if role == "frontend" && has8080 {
+						allowFrontend8080 = true
+					}
+				}
+			}
+			if allowFrontend8080 && !exposes9090 {
+				cr.Passed, cr.Earned, cr.Message = true, c.Points, "3-tier isolation verified (frontend->api:8080 only)"
+			} else if exposes9090 {
+				cr.Message = "admin port 9090 must remain blocked"
+			} else {
+				cr.Message = "must allow role=frontend to role=api on TCP 8080"
+			}
+			return cr
+		}
+		if qid == "q16" && bb.Exam.ID == "ckad-lite" {
+			nsQ := render("{{.namespace}}")
+			polName := render("{{.policy}}")
+			wantRole := render("{{.role}}")
+			np := e.cluster.Objects["NetworkPolicy/"+nsQ+"/"+polName]
+			if np == nil {
+				cr.Message = "NetworkPolicy/" + polName + " not found"
+				return cr
+			}
+			spec := asMap(np["spec"])
+			allowWant := false
+			allowUntrusted := false
+			for _, rule := range asSlice(spec["ingress"]) {
+				for _, fr := range asSlice(asMap(rule)["from"]) {
+					role := asString(asMap(asMap(asMap(fr)["podSelector"])["matchLabels"])["role"])
+					if role == wantRole {
+						allowWant = true
+					}
+					if role == "untrusted" {
+						allowUntrusted = true
+					}
+				}
+			}
+			if allowWant && !allowUntrusted {
+				cr.Passed, cr.Earned, cr.Message = true, c.Points, "micro-segmentation verified (allowed role=" + wantRole + ", blocked untrusted)"
+			} else if allowUntrusted {
+				cr.Message = "rogue role=untrusted is still allowed"
+			} else {
+				cr.Message = "must allow role=" + wantRole
+			}
+			return cr
+		}
 		cr.Passed, cr.Earned, cr.Message = true, c.Points, "simulated check ok"
 	default:
 		cr.Message = "unsupported check kind in WASM mode: " + c.Kind
