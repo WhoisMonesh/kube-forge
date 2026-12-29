@@ -1,0 +1,21 @@
+[
+  {
+    "id": "quota",
+    "desc": "Quota pod limit set to approved value",
+    "kind": "k8s_jsonpath",
+    "points": 4,
+    "resource": "resourcequota/team-quota",
+    "jsonpath": "{.spec.hard.pods}",
+    "equals": "{{.replicas}}",
+    "namespace": "{{.namespace}}"
+  },
+  {
+    "id": "ready",
+    "desc": "All replicas ready",
+    "kind": "k8s_replicas_ready",
+    "points": 4,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.app}}",
+    "equals": "{{.replicas}}"
+  }
+]

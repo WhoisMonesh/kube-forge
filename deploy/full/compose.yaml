@@ -13,6 +13,14 @@ services:
     build:
       context: ../..
       dockerfile: deploy/server/Dockerfile
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+        http_proxy: ${http_proxy:-}
+        https_proxy: ${https_proxy:-}
+        no_proxy: ${no_proxy:-}
+        KF_CURL_INSECURE: ${KF_CURL_INSECURE:-0}
     environment:
       KF_LISTEN: "0.0.0.0:8090"
       KF_PROFILE: "full"

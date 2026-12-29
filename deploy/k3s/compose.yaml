@@ -35,6 +35,13 @@ services:
     build:
       context: ../..
       dockerfile: deploy/proxy/Dockerfile
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+        http_proxy: ${http_proxy:-}
+        https_proxy: ${https_proxy:-}
+        no_proxy: ${no_proxy:-}
     hostname: kf-proxy
     environment:
       KF_PROXY_LISTEN: "0.0.0.0:3128"
@@ -47,6 +54,14 @@ services:
     build:
       context: ../..
       dockerfile: deploy/desktop/Dockerfile
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+        http_proxy: ${http_proxy:-}
+        https_proxy: ${https_proxy:-}
+        no_proxy: ${no_proxy:-}
+        KF_CURL_INSECURE: ${KF_CURL_INSECURE:-0}
     hostname: kf-desktop
     depends_on:
       k3s: { condition: service_healthy }
@@ -68,6 +83,14 @@ services:
     build:
       context: ../..
       dockerfile: deploy/server/Dockerfile
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+        http_proxy: ${http_proxy:-}
+        https_proxy: ${https_proxy:-}
+        no_proxy: ${no_proxy:-}
+        KF_CURL_INSECURE: ${KF_CURL_INSECURE:-0}
     hostname: kf-server
     depends_on:
       k3s: { condition: service_healthy }

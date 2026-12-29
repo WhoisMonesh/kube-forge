@@ -7,3 +7,5 @@ web/public/tabernetes/
 .data/
 *.log
 .DS_Store
+deploy/certs/*.crt
+deploy/certs/*.pem

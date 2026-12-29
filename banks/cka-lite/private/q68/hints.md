@@ -1,0 +1,2 @@
+- When pods are missing rather than Pending, look at the ReplicaSet's events.
+- `kubectl describe resourcequota -n {{.namespace}}` shows used against hard.

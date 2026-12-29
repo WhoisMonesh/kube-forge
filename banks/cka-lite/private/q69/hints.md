@@ -1,0 +1,2 @@
+- Separate the two faults: first test the network, then check which Secret the pod reads.
+- A NetworkPolicy is additive: add an allow rule, do not remove the deny.

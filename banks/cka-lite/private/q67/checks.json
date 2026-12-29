@@ -1,0 +1,21 @@
+[
+  {
+    "id": "img",
+    "desc": "Previous working image restored",
+    "kind": "k8s_jsonpath",
+    "points": 5,
+    "resource": "deployment/{{.app}}",
+    "jsonpath": "{.spec.template.spec.containers[0].image}",
+    "equals": "nginx:1.27-alpine",
+    "namespace": "{{.namespace}}"
+  },
+  {
+    "id": "ready",
+    "desc": "All replicas ready",
+    "kind": "k8s_replicas_ready",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.app}}",
+    "equals": "2"
+  }
+]
