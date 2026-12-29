@@ -1,0 +1,13 @@
+name = "kube-forge-registry-mirror"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[vars]
+# Lock down to your GitHub Pages origin and local dev server (or "*" for open testing)
+ALLOWED_ORIGINS = "https://whoismonesh.github.io,http://localhost:5173,http://127.0.0.1:5173"
