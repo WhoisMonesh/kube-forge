@@ -1,1 +1,1 @@
-- Replace `debug-gw` with `forge-gw` and `/admin` with `/healthz` in `/opt/course/cks-q18-sec-route.yaml`, then re-apply.
+- Replace `debug-gw` with `forge-gw` and `/admin` with `/healthz` in the live cluster resource, then re-apply.

@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current PSA migration labels
+# 1. Diagnose live cluster state
 kubectl get namespace {{.namespace}} --show-labels
 
-# 2. Raise warn and audit labels to restricted in place and re-apply
-sed -i.bak   -e 's/warn: baseline/warn: restricted/'   -e 's/audit: baseline/audit: restricted/'   /opt/course/cks-q12-psa-migrate.yaml && rm -f /opt/course/cks-q12-psa-migrate.yaml.bak
-kubectl apply -f /opt/course/cks-q12-psa-migrate.yaml
+# 2. Fix live resource directly
+kubectl label namespace {{.namespace}} pod-security.kubernetes.io/audit=restricted pod-security.kubernetes.io/warn=restricted --overwrite
 
-# 3. Verify updated labels
-kubectl get namespace {{.namespace}} -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/warn} / {.metadata.labels.pod-security\.kubernetes\.io/audit}{"\n"}'
+# 3. Verify live outcome
+kubectl get namespace {{.namespace}} -o jsonpath='audit={.metadata.labels.pod-security\.kubernetes\.io/audit} warn={.metadata.labels.pod-security\.kubernetes\.io/warn}{"\n"}'
 ```
 
-**Root cause & fix:** Dry-run `warn` and `audit` labels stayed at `baseline`, hiding restricted-profile violations prior to enforcement. Raising both to `restricted` surfaces non-compliant workloads safely before enforcement cutover.
+**Root cause & fix:** `Namespace/{{.namespace}}` audited/warned only at `baseline`. Raising both labels to `restricted` exposes policy violations safely before enforcement.

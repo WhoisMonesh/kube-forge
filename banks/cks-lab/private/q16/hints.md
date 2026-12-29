@@ -1,1 +1,1 @@
-- Replace `port: 443` with `port: 53` in `/opt/course/cks-q16-dns-egress.yaml` and re-apply.
+- Replace `port: 443` with `port: 53` in the live cluster resource and re-apply.

@@ -11,12 +11,13 @@
   },
   {
     "id": "no-stale",
-    "desc": "stale-regcred removed",
-    "kind": "file_contains",
+    "desc": "Stale imagePullSecret removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q46-ips.yaml",
-    "contains": "stale-regcred",
-    "absent": true,
-    "minLines": 6
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}",
+    "jsonpath": "{.imagePullSecrets[0].name}",
+    "equals": "stale-regcred",
+    "absent": true
   }
 ]

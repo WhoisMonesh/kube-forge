@@ -1,17 +1,12 @@
 ```bash
-# 1. Inspect current quarantine policyTypes
-kubectl get networkpolicy {{.policy}} -n {{.namespace}} -o jsonpath='{.spec.policyTypes[*]}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get networkpolicy {{.policy}} -n {{.namespace}} -o yaml
 
-# 2. Add Egress to policyTypes in place and re-apply
-python3 -c '
-p="/opt/course/cks-q09-quarantine.yaml"
-t=open(p).read().replace("    - Ingress\n", "    - Ingress\n    - Egress\n")
-open(p,"w").write(t)
-'
-kubectl apply -f /opt/course/cks-q09-quarantine.yaml
+# 2. Fix live resource directly
+kubectl patch networkpolicy {{.policy}} -n {{.namespace}} --type=merge -p '{"spec":{"podSelector":{},"policyTypes":["Ingress","Egress"]}}'
 
-# 3. Verify bidirectional deny
+# 3. Verify live outcome
 kubectl get networkpolicy {{.policy}} -n {{.namespace}} -o jsonpath='{.spec.policyTypes[*]}{"\n"}'
 ```
 
-**Root cause & fix:** `NetworkPolicy/{{.policy}}` blocked inbound traffic but left egress open, permitting data exfiltration. Adding `Egress` isolates pods in both directions immediately.
+**Root cause & fix:** `NetworkPolicy/{{.policy}}` enforced only `Ingress`, leaving exfiltration paths open. Adding `Egress` isolates quarantined pods in both directions.

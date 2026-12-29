@@ -1,1 +1,1 @@
-- Set `readOnlyRootFilesystem: true` in `/opt/course/cks-q36-ro.yaml` and force-replace the Pod.
+- Set `readOnlyRootFilesystem: true` in the live cluster resource and force-replace the Pod.

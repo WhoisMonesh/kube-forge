@@ -1,2 +1,2 @@
 - Inspect `kubectl get ns {{.namespace}} --show-labels`.
-- Update the PSA enforce label in `/opt/course/cks-q01-psa-ns.yaml` to `restricted` and re-apply.
+- Update the PSA enforce label in the live cluster resource to `restricted` and re-apply.

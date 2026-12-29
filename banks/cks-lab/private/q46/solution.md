@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current imagePullSecrets
-kubectl get sa {{.sa}} -n {{.namespace}} -o jsonpath='{.imagePullSecrets[*].name}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get serviceaccount {{.sa}} -n {{.namespace}} -o yaml
 
-# 2. Switch imagePullSecret to the active registry secret and re-apply
-sed -i.bak 's/stale-regcred/{{.secret}}/' /opt/course/cks-q46-ips.yaml && rm -f /opt/course/cks-q46-ips.yaml.bak
-kubectl apply -f /opt/course/cks-q46-ips.yaml
+# 2. Fix live resource directly
+kubectl patch serviceaccount {{.sa}} -n {{.namespace}} --type=merge -p '{"imagePullSecrets":[{"name":"{{.secret}}"}]}'
 
-# 3. Verify updated pull secret
-kubectl get sa {{.sa}} -n {{.namespace}} -o jsonpath='{.imagePullSecrets[0].name}{"\n"}'
+# 3. Verify live outcome
+kubectl get serviceaccount {{.sa}} -n {{.namespace}} -o jsonpath='{.imagePullSecrets[0].name}{"\n"}'
 ```
 
-**Root cause & fix:** `ServiceAccount/{{.sa}}` referenced an expired pull secret (`stale-regcred`). Updating it to `{{.secret}}` restores authenticated pulls from the private registry.
+**Root cause & fix:** `ServiceAccount/{{.sa}}` referenced retired pull secret `stale-regcred`. Patching `imagePullSecrets` to `{{.secret}}` restores authenticated registry pulls.

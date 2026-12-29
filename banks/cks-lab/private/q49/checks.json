@@ -11,12 +11,13 @@
   },
   {
     "id": "no-nev",
-    "desc": "Never removed from manifest",
-    "kind": "file_contains",
+    "desc": "imagePullPolicy=Never removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q49-always.yaml",
-    "contains": "imagePullPolicy: Never",
-    "absent": true,
-    "minLines": 14
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].imagePullPolicy}",
+    "equals": "Never",
+    "absent": true
   }
 ]

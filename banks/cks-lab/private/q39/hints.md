@@ -1,1 +1,2 @@
-- Fix all three boolean flags in `/opt/course/cks-q39-payment.yaml` and run `kubectl replace --force -f`.
+- Check both pod-level `spec.securityContext` and container-level `spec.containers[0].securityContext`.
+- SecurityContext fields are immutable on Pods — update via `kubectl get pod ... -o json` + `kubectl replace --force -f -`.

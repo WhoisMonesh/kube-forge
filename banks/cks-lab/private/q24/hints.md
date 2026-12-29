@@ -1,1 +1,1 @@
-- Replace `resources: ["pods"]` / `verbs: ["get", "delete"]` with `resources: ["pods/log"]` / `verbs: ["get"]` in `/opt/course/cks-q24-logs-rbac.yaml`.
+- Replace `resources: ["pods"]` / `verbs: ["get", "delete"]` with `resources: ["pods/log"]` / `verbs: ["get"]` in the live cluster resource.

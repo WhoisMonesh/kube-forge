@@ -1,1 +1,1 @@
-- Update `secrets:` to `"5"` in `/opt/course/cks-q13-sec-quota.yaml` and re-apply.
+- Update `secrets:` to `"5"` in the live cluster resource and re-apply.

@@ -20,12 +20,13 @@
   },
   {
     "id": "no-all",
-    "desc": "0.0.0.0/0 removed",
-    "kind": "file_contains",
+    "desc": "Wildcard 0.0.0.0/0 egress removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q15-egress-cidr.yaml",
-    "contains": "0.0.0.0/0",
-    "absent": true,
-    "minLines": 12
+    "namespace": "{{.namespace}}",
+    "resource": "networkpolicy/egress-internal-only",
+    "jsonpath": "{.spec.egress[0].to[0].ipBlock.cidr}",
+    "equals": "0.0.0.0/0",
+    "absent": true
   }
 ]

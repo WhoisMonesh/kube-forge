@@ -19,12 +19,12 @@
   },
   {
     "id": "no-bl",
-    "desc": "baseline removed from manifest",
-    "kind": "file_contains",
+    "desc": "Baseline PSA audit label upgraded live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q12-psa-migrate.yaml",
-    "contains": "baseline",
-    "absent": true,
-    "minLines": 6
+    "resource": "namespace/{{.namespace}}",
+    "jsonpath": "{.metadata.labels.pod-security\\.kubernetes\\.io/audit}",
+    "equals": "baseline",
+    "absent": true
   }
 ]

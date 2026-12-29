@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect exposed HTTPRoute
-cat /opt/course/cks-q18-sec-route.yaml
+# 1. Diagnose live cluster state
+kubectl get httproute {{.route}} -n {{.namespace}} -o yaml
 
-# 2. Restrict Gateway and path to forge-gw and /healthz
-sed -i.bak   -e 's/debug-gw/forge-gw/'   -e 's|/admin|/healthz|'   /opt/course/cks-q18-sec-route.yaml && rm -f /opt/course/cks-q18-sec-route.yaml.bak
-kubectl apply -f /opt/course/cks-q18-sec-route.yaml
+# 2. Fix live resource directly
+kubectl patch httproute {{.route}} -n {{.namespace}} --type=merge -p '{"spec":{"parentRefs":[{"name":"forge-gw","namespace":"{{.namespace}}"}],"rules":[{"matches":[{"path":{"type":"Exact","value":"/healthz"}}],"backendRefs":[{"name":"api-svc","port":8080}]}]}}'
 
-# 3. Verify updated route
+# 3. Verify live outcome
 kubectl get httproute {{.route}} -n {{.namespace}} -o jsonpath='{.spec.parentRefs[0].name} {.spec.rules[0].matches[0].path.value}{"\n"}'
 ```
 
-**Root cause & fix:** Leaving `/admin` exposed on `debug-gw` created an unintended administrative attack surface. Pointing the route at `forge-gw` and narrowing its path to `/healthz` restricts external reachability to health probes only.
+**Root cause & fix:** `HTTPRoute/{{.route}}` exposed `/admin` via `debug-gw`. Patching `parentRefs` to `forge-gw` and path match to `/healthz` removes the privileged endpoint from ingress.

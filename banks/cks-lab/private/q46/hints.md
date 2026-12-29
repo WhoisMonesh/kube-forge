@@ -1,1 +1,1 @@
-- Replace `stale-regcred` with `{{.secret}}` in `/opt/course/cks-q46-ips.yaml` and re-apply.
+- Replace `stale-regcred` with `{{.secret}}` in the live cluster resource and re-apply.

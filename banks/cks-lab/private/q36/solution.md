@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current rootfs setting
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.readOnlyRootFilesystem}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext}{"\n"}'
 
-# 2. Enforce read-only root filesystem and recreate the Pod
-sed -i.bak 's/readOnlyRootFilesystem: false/readOnlyRootFilesystem: true/' /opt/course/cks-q36-ro.yaml && rm -f /opt/course/cks-q36-ro.yaml.bak
-kubectl replace --force -f /opt/course/cks-q36-ro.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0].setdefault("securityContext",{})["readOnlyRootFilesystem"]=True; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated securityContext
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].securityContext.readOnlyRootFilesystem}{"\n"}'
 ```
 
-**Root cause & fix:** Writable root filesystems allow attackers to drop binaries or modify runtime files in place. Setting `readOnlyRootFilesystem: true` locks the container image layer.
+**Root cause & fix:** `Pod/{{.pod}}` allowed writes to its root filesystem. Setting `readOnlyRootFilesystem: true` blocks runtime binary tampering.

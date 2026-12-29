@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current PSA labels
+# 1. Diagnose live cluster state
 kubectl get namespace {{.namespace}} --show-labels
 
-# 2. Enforce baseline and audit restricted in place
-sed -i.bak   -e 's/enforce: privileged/enforce: baseline/'   -e 's/audit: baseline/audit: restricted/'   /opt/course/cks-q26-psa-bs.yaml && rm -f /opt/course/cks-q26-psa-bs.yaml.bak
-kubectl apply -f /opt/course/cks-q26-psa-bs.yaml
+# 2. Fix live resource directly
+kubectl label namespace {{.namespace}} pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/audit=restricted --overwrite
 
-# 3. Verify PSA labels
-kubectl get namespace {{.namespace}} -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce} / {.metadata.labels.pod-security\.kubernetes\.io/audit}{"\n"}'
+# 3. Verify live outcome
+kubectl get namespace {{.namespace}} -o jsonpath='enforce={.metadata.labels.pod-security\.kubernetes\.io/enforce} audit={.metadata.labels.pod-security\.kubernetes\.io/audit}{"\n"}'
 ```
 
-**Root cause & fix:** Allowing `privileged` enforcement and `baseline` auditing left gaps in admission protection and visibility. Moving to `enforce: baseline` with `audit: restricted` blocks privileged pods while auditing stricter violations.
+**Root cause & fix:** `Namespace/{{.namespace}}` enforced `privileged` with `baseline` auditing. Tightening to `enforce=baseline` and `audit=restricted` establishes safe staged hardening.

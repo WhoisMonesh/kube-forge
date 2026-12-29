@@ -1,1 +1,1 @@
-- Change `immutable: false` to `immutable: true` in `/opt/course/cks-q27-imm-cm.yaml` and re-apply.
+- Change `immutable: false` to `immutable: true` in the live cluster resource and re-apply.

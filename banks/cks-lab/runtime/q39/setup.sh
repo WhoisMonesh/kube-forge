@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
-cat <<'EOF' > /opt/course/cks-q39-payment.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -10,22 +9,19 @@ metadata:
   namespace: {{.namespace}}
   labels:
     app: {{.pod}}
-    tier: pci-payment
+    compliance: pci
 spec:
   securityContext:
     runAsNonRoot: false
+    seccompProfile:
+      type: Unconfined
   containers:
     - name: payment
-      image: busybox:1.37
-      command: ["sh", "-c", "sleep 3600"]
+      image: nginx:1.27-alpine
       securityContext:
+        runAsNonRoot: false
         readOnlyRootFilesystem: false
         allowPrivilegeEscalation: true
-      resources:
-        requests:
-          cpu: 10m
-          memory: 16Mi
-        limits:
-          memory: 32Mi
+        capabilities:
+          drop: ["NET_RAW"]
 EOF
-kubectl apply -f /opt/course/cks-q39-payment.yaml

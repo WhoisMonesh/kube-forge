@@ -1,1 +1,1 @@
-- Switch `runAsNonRoot: false` to `runAsNonRoot: true` in `/opt/course/cks-q35-nonroot.yaml` and re-apply.
+- Switch `runAsNonRoot: false` to `runAsNonRoot: true` in the live cluster resource and re-apply.

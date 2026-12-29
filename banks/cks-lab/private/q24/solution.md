@@ -1,14 +1,13 @@
 ```bash
-# 1. Inspect current excessive RBAC rule
-kubectl auth can-i delete pods -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 1. Diagnose live cluster state
+kubectl describe role {{.sa}}-role -n {{.namespace}}
 
-# 2. Scope Role strictly to reading pods/log and re-apply
-sed -i.bak   -e 's/resources: \["pods"\]/resources: ["pods\/log"]/'   -e 's/verbs: \["get", "delete"\]/verbs: ["get"]/'   /opt/course/cks-q24-logs-rbac.yaml && rm -f /opt/course/cks-q24-logs-rbac.yaml.bak
-kubectl apply -f /opt/course/cks-q24-logs-rbac.yaml
+# 2. Fix live resource directly
+kubectl patch role {{.sa}}-role -n {{.namespace}} --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["pods/log"],"verbs":["get"]}]}'
 
-# 3. Verify pods/log allowed and pod delete denied
+# 3. Verify live outcome
 kubectl auth can-i get pods/log -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}}
 kubectl auth can-i delete pods -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** Granting `delete` on `pods` violated least privilege and failed to grant `pods/log`. Scoping the Role strictly to `get` on `pods/log` fixes both gaps.
+**Root cause & fix:** `Role/{{.sa}}-role` granted `delete` on `pods` instead of read on `pods/log`. Narrowing the Role enforces least-privilege log reading.

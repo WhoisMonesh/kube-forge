@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current allowed egress ports
-kubectl get networkpolicy dns-only-egress -n {{.namespace}} -o jsonpath='{.spec.egress[0].ports[*].port}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get networkpolicy dns-only-egress -n {{.namespace}} -o yaml
 
-# 2. Restrict egress strictly to DNS port 53 and re-apply
-sed -i.bak 's/port: 443/port: 53/g' /opt/course/cks-q16-dns-egress.yaml && rm -f /opt/course/cks-q16-dns-egress.yaml.bak
-kubectl apply -f /opt/course/cks-q16-dns-egress.yaml
+# 2. Fix live resource directly
+kubectl patch networkpolicy dns-only-egress -n {{.namespace}} --type=merge -p '{"spec":{"podSelector":{},"policyTypes":["Egress"],"egress":[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]}}'
 
-# 3. Verify DNS-only policy
+# 3. Verify live outcome
 kubectl get networkpolicy dns-only-egress -n {{.namespace}} -o jsonpath='{.spec.egress[0].ports[0].port}{"\n"}'
 ```
 
-**Root cause & fix:** Allowing port `443` instead of `53` enabled outbound HTTPS exfiltration while breaking DNS resolution. Changing both UDP and TCP rules to port `53` restores DNS-only egress.
+**Root cause & fix:** `NetworkPolicy/dns-only-egress` allowed port `443` instead of DNS port `53`. Patching egress rules to port `53` limits outbound traffic to DNS.

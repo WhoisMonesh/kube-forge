@@ -1,9 +1,13 @@
-### PCI Finding: PCI-139 — Payment Pod Fails All Three Core Hardening Controls
+### Security Audit: CKS-339 — Payment Pod Fails Baseline & Restricted Controls
 
-`Pod/{{.pod}}` in namespace `{{.namespace}}` violates our PCI baseline across root execution, writable root filesystem, and privilege escalation.
+PCI pre-flight scanning failed `Pod/{{.pod}}` in namespace `{{.namespace}}`. Apply all five mandatory container and pod hardening controls live.
 
-- **Namespace / Pod:** `{{.namespace}}` / `{{.pod}}`
-- **Staged manifest:** `/opt/course/cks-q39-payment.yaml`
+- **Namespace:** `{{.namespace}}`
+- **Pod:** `{{.pod}}`
 
 **Acceptance criteria:**
-- Enable `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, and `allowPrivilegeEscalation: false`.
+- `runAsNonRoot: true`
+- `readOnlyRootFilesystem: true`
+- `allowPrivilegeEscalation: false`
+- `capabilities.drop` includes `ALL`
+- `seccompProfile.type: RuntimeDefault`

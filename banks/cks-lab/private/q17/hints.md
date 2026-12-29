@@ -1,1 +1,1 @@
-- Update `pods: "200"` to `pods: "10"` in `/opt/course/cks-q17-dos-quota.yaml` and re-apply.
+- Update `pods: "200"` to `pods: "10"` in the live cluster resource and re-apply.

@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **ResourceQuota:** `sec-quota`
 - **Required `pods` cap:** `10`
-- **Staged manifest:** `/opt/course/cks-q17-dos-quota.yaml`
 
 **Acceptance criteria:**
 - `ResourceQuota/sec-quota` enforces `spec.hard.pods=10`.

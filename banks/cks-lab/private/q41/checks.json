@@ -11,12 +11,13 @@
   },
   {
     "id": "no-pt",
-    "desc": "Hardcoded password removed",
-    "kind": "file_contains",
+    "desc": "Plaintext secret value removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q41-db-secret.yaml",
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].env[0].value}",
     "contains": "HARDCODED_PLAINTEXT_SECRET",
-    "absent": true,
-    "minLines": 22
+    "absent": true
   }
 ]

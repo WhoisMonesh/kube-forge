@@ -4,8 +4,7 @@
 
 - **Namespace:** `{{.namespace}}`
 - **Pod:** `{{.pod}}`
-- **Staged manifest:** `/opt/course/cks-q04-caps-ro.yaml`
 
 **Acceptance criteria:**
 - Container `app` sets `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, and drops `ALL` capabilities.
-- Recreate `Pod/{{.pod}}` cleanly from `/opt/course/cks-q04-caps-ro.yaml`.
+- Recreate `Pod/{{.pod}}` cleanly from the live cluster resource.

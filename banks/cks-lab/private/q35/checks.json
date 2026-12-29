@@ -10,12 +10,13 @@
   },
   {
     "id": "no-false",
-    "desc": "runAsNonRoot: false removed",
-    "kind": "file_contains",
+    "desc": "runAsNonRoot=false removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q35-nonroot.yaml",
-    "contains": "runAsNonRoot: false",
-    "absent": true,
-    "minLines": 20
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.dep}}",
+    "jsonpath": "{.spec.template.spec.securityContext.runAsNonRoot}",
+    "equals": "false",
+    "absent": true
   }
 ]

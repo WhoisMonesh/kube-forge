@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p /opt/course
-cat <<'EOF' > /opt/course/cks-q26-psa-bs.yaml
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -10,4 +9,3 @@ metadata:
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/audit: baseline
 EOF
-kubectl apply -f /opt/course/cks-q26-psa-bs.yaml

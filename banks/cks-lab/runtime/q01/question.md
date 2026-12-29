@@ -4,8 +4,7 @@ A security compliance scan flagged `Namespace/{{.namespace}}` because its Pod Se
 
 - **Namespace:** `{{.namespace}}`
 - **Required PSA profile:** `enforce: restricted`
-- **Staged manifest:** `/opt/course/cks-q01-psa-ns.yaml`
 
 **Acceptance criteria:**
 - `Namespace/{{.namespace}}` enforces `pod-security.kubernetes.io/enforce=restricted`.
-- `privileged` enforcement is removed from `/opt/course/cks-q01-psa-ns.yaml`.
+- `privileged` enforcement is removed from the live cluster resource.

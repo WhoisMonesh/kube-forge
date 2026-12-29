@@ -1,1 +1,1 @@
-- Fix `path:` in `/opt/course/cks-q56-agent.yaml` and run `kubectl replace --force -f`.
+- Fix `path:` in the live cluster resource and run `kubectl replace --force -f`.

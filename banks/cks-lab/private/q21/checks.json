@@ -11,12 +11,13 @@
   },
   {
     "id": "no-true",
-    "desc": "automount true removed",
-    "kind": "file_contains",
+    "desc": "SA token automount=true removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q21-sa-sealed.yaml",
-    "contains": "automountServiceAccountToken: true",
-    "absent": true,
-    "minLines": 5
+    "namespace": "{{.namespace}}",
+    "resource": "serviceaccount/{{.sa}}",
+    "jsonpath": "{.automountServiceAccountToken}",
+    "equals": "true",
+    "absent": true
   }
 ]

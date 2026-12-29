@@ -20,12 +20,13 @@
   },
   {
     "id": "no-adm",
-    "desc": "/admin removed",
-    "kind": "file_contains",
+    "desc": "Exposed /admin route path removed live",
+    "kind": "k8s_jsonpath",
     "points": 2,
-    "path": "/opt/course/cks-q18-sec-route.yaml",
-    "contains": "/admin",
-    "absent": true,
-    "minLines": 12
+    "namespace": "{{.namespace}}",
+    "resource": "httproute/{{.route}}",
+    "jsonpath": "{.spec.rules[0].matches[0].path.value}",
+    "equals": "/admin",
+    "absent": true
   }
 ]

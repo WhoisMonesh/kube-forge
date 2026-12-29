@@ -1,1 +1,1 @@
-- Edit `/opt/course/cks-q31-hostns.yaml` and recreate the immutable Pod with `kubectl replace --force -f`.
+- Edit the live cluster resource and recreate the immutable Pod with `kubectl replace --force -f`.

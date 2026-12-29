@@ -5,7 +5,6 @@
 - **Namespace:** `{{.namespace}}`
 - **NetworkPolicy:** `dns-only-egress`
 - **Required port:** `53` (UDP and TCP)
-- **Staged manifest:** `/opt/course/cks-q16-dns-egress.yaml`
 
 **Acceptance criteria:**
 - `NetworkPolicy/dns-only-egress` enforces `Egress` and allows only port `53`.

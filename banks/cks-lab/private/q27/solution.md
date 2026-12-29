@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current immutable flag
-kubectl get configmap {{.cm}} -n {{.namespace}} -o jsonpath='{.immutable}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get configmap {{.cm}} -n {{.namespace}} -o yaml
 
-# 2. Mark ConfigMap immutable in place and re-apply
-sed -i.bak 's/immutable: false/immutable: true/' /opt/course/cks-q27-imm-cm.yaml && rm -f /opt/course/cks-q27-imm-cm.yaml.bak
-kubectl apply -f /opt/course/cks-q27-imm-cm.yaml
+# 2. Fix live resource directly
+kubectl patch configmap {{.cm}} -n {{.namespace}} --type=merge -p '{"immutable":true}'
 
-# 3. Verify immutability
+# 3. Verify live outcome
 kubectl get configmap {{.cm}} -n {{.namespace}} -o jsonpath='{.immutable}{"\n"}'
 ```
 
-**Root cause & fix:** Leaving `immutable: false` allowed in-place modification of sensitive authentication settings. Flipping it to `true` protects against accidental or malicious mutation.
+**Root cause & fix:** `ConfigMap/{{.cm}}` remained mutable (`immutable: false`), allowing unauthorized runtime tampering. Setting `immutable: true` locks its contents.

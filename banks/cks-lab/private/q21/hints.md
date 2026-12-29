@@ -1,1 +1,1 @@
-- Flip `automountServiceAccountToken` to `false` in `/opt/course/cks-q21-sa-sealed.yaml` and re-apply.
+- Flip `automountServiceAccountToken` to `false` in the live cluster resource and re-apply.

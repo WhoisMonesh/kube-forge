@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current imagePullPolicy
+# 1. Diagnose live cluster state
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].imagePullPolicy}{"\n"}'
 
-# 2. Enforce imagePullPolicy: Always and recreate the Pod
-sed -i.bak 's/imagePullPolicy: Never/imagePullPolicy: Always/' /opt/course/cks-q49-always.yaml && rm -f /opt/course/cks-q49-always.yaml.bak
-kubectl replace --force -f /opt/course/cks-q49-always.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0]["imagePullPolicy"]="Always"; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated pull policy
+# 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].imagePullPolicy}{"\n"}'
 ```
 
-**Root cause & fix:** Setting `imagePullPolicy: Never` skips registry auth and lets pods reuse stale cached layers across tenants. Enforcing `Always` forces registry verification on every pod start.
+**Root cause & fix:** `Pod/{{.pod}}` set `imagePullPolicy: Never`, risking execution of stale/unverified cached images. Recreating it with `Always` ensures fresh registry pulls.

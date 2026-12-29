@@ -11,12 +11,13 @@
   },
   {
     "id": "no-true",
-    "desc": "privileged: true removed",
-    "kind": "file_contains",
+    "desc": "privileged=true removed live",
+    "kind": "k8s_jsonpath",
     "points": 1,
-    "path": "/opt/course/cks-q40-priv.yaml",
-    "contains": "privileged: true",
-    "absent": true,
-    "minLines": 15
+    "namespace": "{{.namespace}}",
+    "resource": "pod/{{.pod}}",
+    "jsonpath": "{.spec.containers[0].securityContext.privileged}",
+    "equals": "true",
+    "absent": true
   }
 ]

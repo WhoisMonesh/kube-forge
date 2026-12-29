@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect current pod securityContext
+# 1. Diagnose live cluster state
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.securityContext}{"\n"}'
 
-# 2. Set non-root UID and RuntimeDefault seccomp profile, then recreate the Pod
-sed -i.bak   -e 's/runAsUser: 0/runAsUser: {{.uid}}/'   -e 's/type: Unconfined/type: RuntimeDefault/'   /opt/course/cks-q03-seccomp-pod.yaml && rm -f /opt/course/cks-q03-seccomp-pod.yaml.bak
-kubectl replace --force -f /opt/course/cks-q03-seccomp-pod.yaml
+# 2. Fix live resource directly
+kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["securityContext"]={"runAsUser":{{.uid}},"runAsNonRoot":True,"seccompProfile":{"type":"RuntimeDefault"}}; print(json.dumps(o))' | kubectl replace --force -f -
 
-# 3. Verify updated securityContext
-kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.securityContext.runAsUser} / {.spec.securityContext.seccompProfile.type}{"\n"}'
+# 3. Verify live outcome
+kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='uid={.spec.securityContext.runAsUser} seccomp={.spec.securityContext.seccompProfile.type}{"\n"}'
 ```
 
-**Root cause & fix:** Running as UID `0` with `seccompProfile.type: Unconfined` exposes the full Linux syscall surface with root privileges. Setting `runAsUser: {{.uid}}` and `RuntimeDefault` drops root and enforces container-runtime syscall filtering.
+**Root cause & fix:** `Pod/{{.pod}}` ran as UID `0` with `Unconfined` seccomp. Recreating it with `runAsUser: {{.uid}}` and `RuntimeDefault` seccomp enforces syscall isolation.

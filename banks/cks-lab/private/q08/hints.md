@@ -1,1 +1,1 @@
-- Update the image field in `/opt/course/cks-q08-digest.yaml` and run `kubectl set image` or `kubectl replace --force -f`.
+- Update the image field in the live cluster resource and run `kubectl set image` or `kubectl replace --force -f`.

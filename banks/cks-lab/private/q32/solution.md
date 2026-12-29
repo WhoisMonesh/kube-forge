@@ -1,13 +1,12 @@
 ```bash
-# 1. Inspect dropped capabilities
-kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].securityContext.capabilities.drop}{"\n"}'
+# 1. Diagnose live cluster state
+kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].securityContext}{"\n"}'
 
-# 2. Drop ALL capabilities and re-apply
-sed -i.bak 's/- MKNOD/- ALL/' /opt/course/cks-q32-drop-all.yaml && rm -f /opt/course/cks-q32-drop-all.yaml.bak
-kubectl apply -f /opt/course/cks-q32-drop-all.yaml
+# 2. Fix live resource directly
+kubectl patch deployment {{.dep}} -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","securityContext":{"capabilities":{"drop":["ALL"]}}}]}}}}'
 
-# 3. Verify updated capabilities
+# 3. Verify live outcome
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].securityContext.capabilities.drop[0]}{"\n"}'
 ```
 
-**Root cause & fix:** Dropping only `MKNOD` left numerous powerful capabilities enabled. Dropping `ALL` minimizes kernel attack surface inside container processes.
+**Root cause & fix:** `Deployment/{{.dep}}` dropped only `MKNOD`, leaving broad Linux capabilities active. Patching `capabilities.drop` to `["ALL"]` minimizes attack surface.

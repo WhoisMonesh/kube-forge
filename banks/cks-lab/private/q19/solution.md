@@ -1,12 +1,13 @@
 ```bash
-# 1. Confirm unintended cluster-admin access
-kubectl auth can-i delete secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 1. Diagnose live cluster state
+kubectl describe clusterrolebinding {{.sa}}-admin-bind
+kubectl auth can-i '*' secrets --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 
-# 2. Delete the over-permissive ClusterRoleBinding
+# 2. Fix live resource directly
 kubectl delete clusterrolebinding {{.sa}}-admin-bind
 
-# 3. Verify privilege revocation
-kubectl auth can-i delete secrets -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
+# 3. Verify live outcome
+kubectl auth can-i get secrets --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 
-**Root cause & fix:** Binding `{{.sa}}` to `cluster-admin` gave the workload full control of every API resource and Secret cluster-wide. Deleting `ClusterRoleBinding/{{.sa}}-admin-bind` immediately revokes those excessive privileges.
+**Root cause & fix:** `ClusterRoleBinding/{{.sa}}-admin-bind` granted full `cluster-admin` privileges to a workload ServiceAccount. Deleting the binding immediately revokes cluster-wide access.
