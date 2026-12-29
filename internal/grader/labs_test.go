@@ -289,12 +289,56 @@ def obj_key(obj, default_ns="default"):
     ns = meta.get("namespace") or default_ns
     return f"{kind}/{ns}/{name}"
 
-def normalize_obj(obj, default_ns="default"):
+def _check_workload_ready(st, ns, spec):
+    """Return (ready_bool, phase_str) for a pod spec."""
+    ns_sel = spec.get("nodeSelector") or {}
+    for k, v in ns_sel.items():
+        if k == "kubernetes.io/os" and v == "linux":
+            continue
+        return False, "Pending"
+    aff = (spec.get("affinity") or {}).get("nodeAffinity") or {}
+    req = aff.get("requiredDuringSchedulingIgnoredDuringExecution") or {}
+    for term in req.get("nodeSelectorTerms") or []:
+        for expr in term.get("matchExpressions") or []:
+            if expr.get("key") != "kubernetes.io/os":
+                return False, "Pending"
+    for c in spec.get("containers") or []:
+        cmd = c.get("command") or []
+        if cmd and "nonexistent" in str(cmd[0]):
+            return False, "CrashLoopBackOff"
+        if "does-not-exist" in (c.get("image") or ""):
+            return False, "ImagePullBackOff"
+        cports = [p.get("containerPort") for p in (c.get("ports") or []) if isinstance(p.get("containerPort"), int)]
+        for probe_name in ("readinessProbe", "livenessProbe"):
+            hg = (c.get(probe_name) or {}).get("httpGet") or {}
+            if not hg:
+                continue
+            path = str(hg.get("path") or "")
+            if any(bad in path for bad in ("/wrong", "/dead", "/broken")):
+                return False, "Running"
+            pp = hg.get("port")
+            if isinstance(pp, int) and cports and pp not in cports:
+                return False, "Running"
+        # Check referenced ConfigMaps / Secrets exist when explicitly using kf-missing markers or env refs
+        for e in (c.get("env") or []):
+            vf = e.get("valueFrom") or {}
+            if isinstance(vf.get("configMapKeyRef"), dict):
+                cm_name = vf["configMapKeyRef"].get("name", "")
+                if cm_name and f"ConfigMap/{ns}/{cm_name}" not in st.get("objects", {}):
+                    return False, "CreateContainerConfigError"
+            if isinstance(vf.get("secretKeyRef"), dict):
+                sec_name = vf["secretKeyRef"].get("name", "")
+                if sec_name and f"Secret/{ns}/{sec_name}" not in st.get("objects", {}):
+                    return False, "CreateContainerConfigError"
+    return True, "Running"
+
+def normalize_obj(obj, default_ns="default", st=None):
     kind = canon_kind(obj.get("kind", ""))
     obj["kind"] = kind
     meta = obj.setdefault("metadata", {})
     if kind not in CLUSTER_SCOPED and not meta.get("namespace"):
         meta["namespace"] = default_ns
+    ns = meta.get("namespace", default_ns)
     if kind == "Secret" and isinstance(obj.get("stringData"), dict):
         data = obj.setdefault("data", {})
         for k, v in obj["stringData"].items():
@@ -304,34 +348,160 @@ def normalize_obj(obj, default_ns="default"):
         lbls.setdefault("kubernetes.io/metadata.name", meta.get("name", ""))
     if kind == "Pod":
         spec = obj.get("spec") or {}
-        phase = "Running"
-        ns_sel = spec.get("nodeSelector") or {}
-        for k, v in ns_sel.items():
-            if k == "kubernetes.io/os" and v == "linux":
-                continue
-            phase = "Pending"
-        aff = (spec.get("affinity") or {}).get("nodeAffinity") or {}
-        req = aff.get("requiredDuringSchedulingIgnoredDuringExecution") or {}
-        for term in req.get("nodeSelectorTerms") or []:
-            for expr in term.get("matchExpressions") or []:
-                if expr.get("key") != "kubernetes.io/os":
-                    phase = "Pending"
-        for c in spec.get("containers") or []:
-            cmd = c.get("command") or []
-            if cmd and "nonexistent" in cmd[0]:
-                phase = "CrashLoopBackOff"
-            if "does-not-exist" in (c.get("image") or ""):
-                phase = "Pending"
-        obj["status"] = {"phase": phase}
+        ready, phase = _check_workload_ready(st or {}, ns, spec)
+        obj["status"] = {
+            "phase": phase,
+            "conditions": [{"type": "Ready", "status": "True" if ready else "False"}],
+        }
     if kind == "Deployment":
         spec = obj.get("spec") or {}
         rep = int(spec.get("replicas", 1))
-        obj["status"] = {"replicas": rep, "readyReplicas": rep, "availableReplicas": rep}
+        pspec = ((spec.get("template") or {}).get("spec") or {})
+        ready, _ = _check_workload_ready(st or {}, ns, pspec)
+        rr = rep if ready else 0
+        obj["status"] = {"replicas": rep, "readyReplicas": rr, "availableReplicas": rr}
     if kind == "Service":
         spec = obj.get("spec") or {}
         if not spec.get("clusterIP") and spec.get("type", "ClusterIP") != "ExternalName":
             spec["clusterIP"] = "10.96.0.42"
     return obj
+
+def to_yaml(val, indent=0):
+    sp = "  " * indent
+    if val is None:
+        return "null"
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, (int, float)):
+        return str(val)
+    if isinstance(val, str):
+        if val == "" or any(ch in val for ch in ":{}[],&*#?|-<>=!%@\"'\n" + chr(96)) or val.lower() in ("true", "false", "null", "yes", "no"):
+            return json.dumps(val)
+        return val
+    if isinstance(val, list):
+        if not val:
+            return "[]"
+        lines = []
+        for item in val:
+            if isinstance(item, dict) and item:
+                sub = to_yaml(item, indent + 1).splitlines()
+                lines.append(f"{sp}- {sub[0].lstrip()}")
+                for sl in sub[1:]:
+                    lines.append(sl)
+            else:
+                lines.append(f"{sp}- {to_yaml(item, indent + 1)}")
+        return "\n".join(lines)
+    if isinstance(val, dict):
+        if not val:
+            return "{}"
+        lines = []
+        for k, v in val.items():
+            ks = json.dumps(k) if any(ch in str(k) for ch in ": ./") else str(k)
+            if isinstance(v, (dict, list)) and v:
+                lines.append(f"{sp}{ks}:")
+                lines.append(to_yaml(v, indent + 1))
+            else:
+                lines.append(f"{sp}{ks}: {to_yaml(v, indent + 1)}")
+        return "\n".join(lines)
+    return str(val)
+
+def json_patch_apply(doc, ops):
+    def decode_tok(t):
+        return t.replace("~1", "/").replace("~0", "~")
+    def resolve(root, parts):
+        cur = root
+        for p in parts[:-1]:
+            if isinstance(cur, list):
+                cur = cur[int(p)]
+            else:
+                cur = cur.setdefault(decode_tok(p), {})
+        return cur, decode_tok(parts[-1])
+    for op in ops:
+        kind = op.get("op")
+        path = op.get("path", "")
+        parts = [p for p in path.split("/")[1:] if p != ""]
+        if not parts:
+            continue
+        parent, leaf = resolve(doc, parts)
+        if kind == "remove":
+            if isinstance(parent, list):
+                del parent[int(leaf)]
+            elif isinstance(parent, dict):
+                parent.pop(leaf, None)
+        elif kind in ("add", "replace"):
+            val = op.get("value")
+            if isinstance(parent, list):
+                if leaf == "-":
+                    parent.append(val)
+                else:
+                    idx = int(leaf)
+                    if kind == "add" and idx <= len(parent):
+                        parent.insert(idx, val)
+                    else:
+                        parent[idx] = val
+            else:
+                parent[leaf] = val
+
+def _labels_match(labels, selector):
+    if not selector:
+        return True
+    ml = selector.get("matchLabels") or {}
+    return all(labels.get(k) == v for k, v in ml.items())
+
+def eval_netpol_exec(st, ns, src_tgt, url):
+    m = re.match(r"https?://([^/:]+)(?::(\d+))?", url)
+    if not m:
+        return True
+    dst_host = m.group(1)
+    dst_port = int(m.group(2)) if m.group(2) else 80
+    # Resolve source pod labels
+    src_labels = {}
+    if "/" in src_tgt:
+        sk, snm = src_tgt.split("/", 1)
+        sk = canon_kind(sk)
+    else:
+        sk, snm = "Pod", src_tgt
+    so = st["objects"].get(f"{sk}/{ns}/{snm}")
+    if so:
+        if sk == "Deployment":
+            src_labels = (((so.get("spec") or {}).get("template") or {}).get("metadata") or {}).get("labels") or {}
+        else:
+            src_labels = (so.get("metadata") or {}).get("labels") or {}
+    # Resolve destination pod labels via Service or Pod name
+    dst_labels = {}
+    svc = st["objects"].get(f"Service/{ns}/{dst_host}")
+    if svc:
+        dst_labels = (svc.get("spec") or {}).get("selector") or {}
+    else:
+        dp = st["objects"].get(f"Pod/{ns}/{dst_host}") or st["objects"].get(f"Deployment/{ns}/{dst_host}")
+        if dp:
+            dst_labels = (dp.get("metadata") or {}).get("labels") or {}
+            if not dst_labels and dp.get("kind") == "Deployment":
+                dst_labels = (((dp.get("spec") or {}).get("template") or {}).get("metadata") or {}).get("labels") or {}
+    pols = [o for o in st["objects"].values() if o.get("kind") == "NetworkPolicy" and (o.get("metadata") or {}).get("namespace") == ns]
+    # Ingress policies selecting dst_labels
+    selecting = [
+        p for p in pols
+        if _labels_match(dst_labels, (p.get("spec") or {}).get("podSelector") or {})
+        and ("Ingress" in ((p.get("spec") or {}).get("policyTypes") or ["Ingress"]))
+    ]
+    if not selecting:
+        return True
+    for p in selecting:
+        for rule in (p.get("spec") or {}).get("ingress") or []:
+            ports = rule.get("ports") or []
+            if ports and not any(int(pt.get("port", 0)) == dst_port for pt in ports if str(pt.get("port", "")).isdigit()):
+                continue
+            froms = rule.get("from") or []
+            if not froms:
+                return True
+            for fr in froms:
+                ps = fr.get("podSelector")
+                if ps is not None and _labels_match(src_labels, ps):
+                    return True
+                if fr.get("namespaceSelector") is not None and ps is None:
+                    return True
+    return False
 
 def parse_jsonpath_tokens(expr):
     expr = expr.strip()
@@ -460,7 +630,9 @@ def check_rbac(st, verb, resource, as_user, ns):
 
 def deep_merge(dst, patch):
     for k, v in patch.items():
-        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+        if v is None:
+            dst.pop(k, None)
+        elif isinstance(v, dict) and isinstance(dst.get(k), dict):
             deep_merge(dst[k], v)
         else:
             dst[k] = v
@@ -475,6 +647,8 @@ def main():
     as_user = ""
     file_arg = None
     patch_arg = None
+    patch_type = "strategic"
+    literals = {}
     pos = []
     i = 0
     while i < len(args):
@@ -503,15 +677,33 @@ def main():
             patch_arg = args[i+1]; i += 2
         elif a.startswith("-p="):
             patch_arg = a.split("=", 1)[1]; i += 1
-        elif a in ("--type", "--force", "--show-labels", "--overwrite", "--record", "--grace-period"):
-            if a in ("--type", "--grace-period") and i + 1 < len(args):
+        elif a == "--type" and i + 1 < len(args):
+            patch_type = args[i+1]; i += 2
+        elif a.startswith("--type="):
+            patch_type = a.split("=", 1)[1]; i += 1
+        elif a == "--from-literal" and i + 1 < len(args):
+            kv = args[i+1]
+            if "=" in kv:
+                lk, lv = kv.split("=", 1)
+                literals[lk] = lv
+            i += 2
+        elif a.startswith("--from-literal="):
+            kv = a.split("=", 1)[1]
+            if "=" in kv:
+                lk, lv = kv.split("=", 1)
+                literals[lk] = lv
+            i += 1
+        elif a in ("--force", "--show-labels", "--overwrite", "--record", "--grace-period"):
+            if a == "--grace-period" and i + 1 < len(args):
                 i += 2
             else:
                 i += 1
-        elif a.startswith("--type=") or a.startswith("--grace-period=") or a.startswith("--replicas="):
+        elif a.startswith("--grace-period=") or a.startswith("--replicas="):
             if a.startswith("--replicas="):
                 pos.append(a)
             i += 1
+        elif a == "--":
+            pos.extend(args[i+1:]); break
         elif a.startswith("--"):
             i += 1
         else:
@@ -524,26 +716,54 @@ def main():
 
     if cmd in ("apply", "replace"):
         raw = sys.stdin.read() if file_arg == "-" else open(file_arg).read()
-        for chunk in re.split(r"(?m)^---\s*$", raw):
-            doc = parse_yaml_doc(chunk)
-            if not doc or not isinstance(doc, dict) or not doc.get("kind"):
-                continue
-            doc = normalize_obj(doc, ns)
+        parsed_docs = []
+        raw_strip = raw.strip()
+        if raw_strip.startswith("{"):
+            parsed_docs = [json.loads(raw_strip)]
+        else:
+            for chunk in re.split(r"(?m)^---\s*$", raw):
+                doc = parse_yaml_doc(chunk)
+                if doc and isinstance(doc, dict) and doc.get("kind"):
+                    parsed_docs.append(doc)
+        for doc in parsed_docs:
+            doc = normalize_obj(doc, ns, st)
             st["objects"][obj_key(doc, ns)] = doc
             print(f"{doc['kind'].lower()}/{doc['metadata']['name']} configured")
+        # Recompute Deployment/Pod statuses now that ConfigMaps/Secrets may exist
+        for k, o in list(st["objects"].items()):
+            if o.get("kind") in ("Pod", "Deployment"):
+                st["objects"][k] = normalize_obj(o, (o.get("metadata") or {}).get("namespace", ns), st)
         save_state(st)
         return
 
     if cmd == "create":
-        kind = canon_kind(pos[1])
-        name = pos[2] if len(pos) > 2 else ""
-        obj = {"apiVersion": "v1", "kind": kind, "metadata": {"name": name}}
-        if kind not in CLUSTER_SCOPED:
-            obj["metadata"]["namespace"] = ns
-        obj = normalize_obj(obj, ns)
+        raw_kind = pos[1]
+        if raw_kind == "secret" and len(pos) >= 4:
+            name = pos[3]
+            obj = {
+                "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
+                "metadata": {"name": name, "namespace": ns},
+                "data": {k: base64.b64encode(v.encode()).decode() for k, v in literals.items()},
+            }
+            kind = "Secret"
+        elif raw_kind == "configmap" and len(pos) >= 3:
+            name = pos[2]
+            obj = {
+                "apiVersion": "v1", "kind": "ConfigMap",
+                "metadata": {"name": name, "namespace": ns},
+                "data": dict(literals),
+            }
+            kind = "ConfigMap"
+        else:
+            kind = canon_kind(raw_kind)
+            name = pos[2] if len(pos) > 2 else ""
+            obj = {"apiVersion": "v1", "kind": kind, "metadata": {"name": name}}
+            if kind not in CLUSTER_SCOPED:
+                obj["metadata"]["namespace"] = ns
+        obj = normalize_obj(obj, ns, st)
         if dry_run:
             if "yaml" in output:
-                print(f"apiVersion: {obj['apiVersion']}\nkind: {obj['kind']}\nmetadata:\n  name: {name}" + (f"\n  namespace: {ns}" if kind not in CLUSTER_SCOPED else ""))
+                print(to_yaml(obj))
             else:
                 print(json.dumps(obj))
             return
@@ -599,11 +819,28 @@ def main():
             if not o or "_previousContainers" not in o:
                 sys.exit(1)
             o["spec"]["template"]["spec"]["containers"] = o.pop("_previousContainers")
+            st["objects"][f"{canon_kind(k)}/{ns}/{nm}"] = normalize_obj(o, ns, st)
+            save_state(st)
+        elif sub == "restart":
+            k, nm = pos[2].split("/", 1)
+            o = st["objects"].get(f"{canon_kind(k)}/{ns}/{nm}")
+            if not o:
+                sys.exit(1)
+            st["objects"][f"{canon_kind(k)}/{ns}/{nm}"] = normalize_obj(o, ns, st)
             save_state(st)
         return
 
     if cmd == "exec":
-        # Model default-deny ingress: traffic passes only once an allow rule exists.
+        src_tgt = pos[1] if len(pos) >= 2 else ""
+        url = ""
+        for p in pos[2:]:
+            if p.startswith("http://") or p.startswith("https://"):
+                url = p
+                break
+        if url:
+            if not eval_netpol_exec(st, ns, src_tgt, url):
+                sys.exit(1)
+            return
         pols = [o for o in st["objects"].values() if o.get("kind") == "NetworkPolicy" and o.get("metadata", {}).get("namespace") == ns]
         if pols and not any(p.get("spec", {}).get("ingress") for p in pols):
             sys.exit(1)
@@ -623,9 +860,9 @@ def main():
             containers = o["spec"]["template"]["spec"]["containers"] if ck == "Deployment" else o["spec"]["containers"]
             o["_previousContainers"] = json.loads(json.dumps(containers))
             for c in containers:
-                if c.get("name") == cname:
+                if c.get("name") == cname or cname == "*":
                     c["image"] = img
-            o = normalize_obj(o, ns)
+            o = normalize_obj(o, ns, st)
             save_state(st)
             print(f"{ck.lower()}/{nm} image updated")
         return
@@ -679,8 +916,13 @@ def main():
         o = st["objects"].get(key)
         if not o:
             sys.exit(1)
-        deep_merge(o, json.loads(patch_arg))
+        if patch_type == "json":
+            json_patch_apply(o, json.loads(patch_arg))
+        else:
+            deep_merge(o, json.loads(patch_arg))
+        st["objects"][key] = normalize_obj(o, ns, st)
         save_state(st)
+        print(f"{ck.lower()}/{nm} patched")
         return
 
     if cmd == "auth" and len(pos) >= 4 and pos[1] == "can-i":
@@ -722,6 +964,8 @@ def main():
                 sys.exit(1)
             if output == "json":
                 print(json.dumps(o))
+            elif output == "yaml":
+                print(to_yaml(o))
             elif output.startswith("jsonpath="):
                 print(format_jsonpath_template(o, output[len("jsonpath="):]), end="")
             elif output == "name":
@@ -739,6 +983,8 @@ def main():
                 sys.exit(1)
             if output == "json":
                 print(json.dumps(o))
+            elif output == "yaml":
+                print(to_yaml(o))
             elif output.startswith("jsonpath="):
                 print(format_jsonpath_template(o, output[len("jsonpath="):]), end="")
             else:
@@ -751,7 +997,10 @@ def main():
         elif ck == "Pod":
             print("NAMESPACE   NAME   READY   STATUS   RESTARTS   AGE")
             for o in items:
-                print(f"{o['metadata'].get('namespace','default')}   {o['metadata']['name']}   1/1   Running   0   1m")
+                phase = (o.get("status") or {}).get("phase", "Running")
+                conds = (o.get("status") or {}).get("conditions") or []
+                rdy = "1/1" if any(c.get("type") == "Ready" and c.get("status") == "True" for c in conds) else "0/1"
+                print(f"{o['metadata'].get('namespace','default')}   {o['metadata']['name']}   {rdy}   {phase}   0   1m")
         elif ck == "Node":
             print("NAME        STATUS   ROLES           AGE   VERSION")
             for o in items:
