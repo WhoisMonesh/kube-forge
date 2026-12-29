@@ -19,6 +19,7 @@ import {
 import { Markdown } from "./components/Markdown";
 import { TerminalPane } from "./TerminalPane";
 import { TabernetesPane } from "./TabernetesPane";
+import { hasRegistryMirror } from "./tabernetesClient";
 import { isWasmMode } from "./wasmBridge";
 import { UpdateBanner, UpdateVersionPill, useOtaUpdater } from "./UpdateBanner";
 
@@ -1080,7 +1081,27 @@ export now="--force --grace-period=0"`}
                         ))}
                       </div>
 
-                      {isWasmMode() && events.some((e) => e.message.includes("no registry mirror") || e.message.includes("CORS")) && (
+                      {isWasmMode() && hasRegistryMirror() && (
+                        <div className="row" style={{ fontSize: "0.78rem", gap: "0.5rem", flexWrap: "wrap" }}>
+                          <span className="pill pill-green">CORS registry mirror active</span>
+                          <button
+                            className="btn btn-sm"
+                            style={{ padding: "0.15rem 0.45rem", fontSize: "0.72rem" }}
+                            onClick={() => {
+                              const cur = localStorage.getItem("kf.tabernetes.registry") || "";
+                              const next = window.prompt("Optional custom Docker Hub CORS pull-through mirror URL (leave blank to use default Cloudflare mirror):", cur);
+                              if (next === null) return;
+                              if (next.trim()) localStorage.setItem("kf.tabernetes.registry", next.trim());
+                              else localStorage.removeItem("kf.tabernetes.registry");
+                              window.location.reload();
+                            }}
+                          >
+                            Change Mirror
+                          </button>
+                        </div>
+                      )}
+
+                      {isWasmMode() && !hasRegistryMirror() && events.some((e) => e.message.includes("no registry mirror") || e.message.includes("CORS")) && (
                         <div className="callout callout-info" style={{ background: "#10203a", borderColor: "#2563eb", color: "#dbeafe", margin: 0, fontSize: "0.8rem", lineHeight: 1.45 }}>
                           <strong>Browser WASM Note (No CORS Registry Mirror):</strong> Tabernetes runs a real upstream Kubernetes control plane (<code>kube-apiserver</code>, <code>kube-scheduler</code>, <code>kubectl</code>) in your tab, so all API/RBAC/NetworkPolicy/Service/CRD labs work natively. However, Docker Hub sends no CORS headers, so static GitHub Pages cannot pull <code>nginx</code>/<code>busybox</code> images directly — causing the <code>ErrImagePull</code> warnings below.
                           <div className="row" style={{ gap: "0.45rem", marginTop: "0.5rem", flexWrap: "wrap" }}>

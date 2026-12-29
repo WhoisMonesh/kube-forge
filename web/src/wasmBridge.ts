@@ -262,7 +262,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     clearSeededCache();
     const simRes = rawWasmCall<{ reset: boolean; seeded: { id: string; ok: boolean }[] }>(w, method, url, body);
     if (cluster) {
-      await cluster.reset();
+      await cleanNonSystemNamespaces(cluster);
       await ensureGatewayCRD(cluster);
       const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
       if (snap.examType === "hands-on" && snap.questions?.length) {
@@ -274,6 +274,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
         }
         return { reset: true, seeded } as T;
       }
+      return { reset: true, seeded: [] } as T;
     }
     return simRes as T;
   }
