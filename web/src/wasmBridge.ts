@@ -1,6 +1,8 @@
 import type { Attempt, Results, SessionSnapshot } from "./api";
 import {
+  cleanNonSystemNamespaces,
   clearSeededCache,
+  ensureGatewayCRD,
   getActiveCluster,
   getTabernetesNodes,
   getTabernetesOverview,
@@ -216,6 +218,8 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     lastResults = null;
     const snap = rawWasmCall<SessionSnapshot>(w, method, url, body);
     if (cluster && snap.examType === "hands-on" && snap.questions?.[0]) {
+      await cleanNonSystemNamespaces(cluster);
+      await ensureGatewayCRD(cluster);
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${snap.questions[0].id}`);
       await runSetupInTabernetes(cluster, assets.id, assets.setup, true);
     }
@@ -259,6 +263,17 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     const simRes = rawWasmCall<{ reset: boolean; seeded: { id: string; ok: boolean }[] }>(w, method, url, body);
     if (cluster) {
       await cluster.reset();
+      await ensureGatewayCRD(cluster);
+      const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+      if (snap.examType === "hands-on" && snap.questions?.length) {
+        const seeded: { id: string; ok: boolean; output?: string }[] = [];
+        for (const qm of snap.questions) {
+          const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
+          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true);
+          seeded.push({ id: qm.id, ok: r.ok, output: r.output });
+        }
+        return { reset: true, seeded } as T;
+      }
     }
     return simRes as T;
   }

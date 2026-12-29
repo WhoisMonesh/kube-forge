@@ -75,6 +75,44 @@ export function getActiveCluster(): Cluster | null {
   return currentState.status === "ready" ? activeCluster : null;
 }
 
+export const GATEWAY_HTTPROUTE_CRD = `apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: httproutes.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  scope: Namespaced
+  names:
+    plural: httproutes
+    singular: httproute
+    kind: HTTPRoute
+    shortNames:
+      - hr
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+`;
+
+const SYSTEM_NS = new Set(["default", "kube-system", "kube-public", "kube-node-lease", "kube-flannel"]);
+
+export async function ensureGatewayCRD(cluster: Cluster): Promise<void> {
+  await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_HTTPROUTE_CRD }).catch(() => {});
+}
+
+// Remove leftover lab namespaces from earlier exam seeds so each new seed starts clean.
+export async function cleanNonSystemNamespaces(cluster: Cluster): Promise<void> {
+  const r = await cluster.kubectl("get", "namespaces", "-o", "jsonpath={.items[*].metadata.name}").catch(() => null);
+  if (!r || r.exitCode !== 0 || !r.stdout.trim()) return;
+  const old = r.stdout.trim().split(/\s+/).filter((ns) => ns && !SYSTEM_NS.has(ns));
+  if (old.length === 0) return;
+  await cluster.kubectl("delete", "namespace", ...old, "--wait=false", "--ignore-not-found=true").catch(() => {});
+}
+
 export function clearSeededCache() {
   seededQids.clear();
 }
@@ -127,29 +165,7 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       activeCluster = cluster;
       await cluster.ready;
       // Register minimal Gateway API HTTPRoute CRD so Gateway API labs (cka-lite q02/q49/q50, ckad-lite q02, cks-lab q18) seed cleanly in real Tabernetes.
-      const httprouteCRD = `apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
-metadata:
-  name: httproutes.gateway.networking.k8s.io
-spec:
-  group: gateway.networking.k8s.io
-  scope: Namespaced
-  names:
-    plural: httproutes
-    singular: httproute
-    kind: HTTPRoute
-    shortNames:
-      - hr
-  versions:
-    - name: v1
-      served: true
-      storage: true
-      schema:
-        openAPIV3Schema:
-          type: object
-          x-kubernetes-preserve-unknown-fields: true
-`;
-      await cluster.exec("kubectl apply -f -", { stdin: httprouteCRD }).catch(() => {});
+      await ensureGatewayCRD(cluster);
       emit({ status: "ready" });
       return cluster;
     } catch (err) {
