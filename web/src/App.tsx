@@ -1721,7 +1721,7 @@ export now="--force --grace-period=0"`}
               <h1>Choose a mode for {selectedBank.title}</h1>
               <p className="page-lead">
                 Training lets you inspect hints, solutions, and run per-task checks mid-attempt.
-                Mastery and Exam lock all help and record your score to Progress.
+                Mastery and Exam lock all help. All completed attempts record to Progress.
               </p>
             </div>
             <div className="row">
@@ -1828,7 +1828,7 @@ export now="--force --grace-period=0"`}
           <div className="page-head">
             <div>
               <h1>Progress</h1>
-              <p className="page-lead">Every recorded Mastery and Exam attempt is stored locally on your machine.</p>
+              <p className="page-lead">Every completed Training, Mastery, and Exam attempt is stored locally on your machine.</p>
             </div>
             <div className="row">
               <a className="btn btn-sm" href="/api/history/export" download="kube-forge-history.json">Export JSON</a>
@@ -1962,7 +1962,7 @@ export now="--force --grace-period=0"`}
             <section className="panel">
               <h2>Attempt History</h2>
               {history.length === 0 ? (
-                <p className="muted" style={{ fontSize: "0.88rem" }}>No recorded attempts yet. Start a Mastery or Exam run to track progress.</p>
+                <p className="muted" style={{ fontSize: "0.88rem" }}>No recorded attempts yet. Finish any Training, Mastery, or Exam run and click End &amp; Grade to track progress.</p>
               ) : (
                 <table>
                   <thead>

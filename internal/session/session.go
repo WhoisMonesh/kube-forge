@@ -34,8 +34,9 @@ func GradesPerTask(mode string) bool {
 	return mode == ModeTraining
 }
 
+// Recorded reports whether completed attempts in the given mode are saved to Progress history.
 func Recorded(mode string) bool {
-	return mode == ModeMastery || mode == ModeExam
+	return ValidMode(mode)
 }
 
 // Expired reports whether a timed running session has reached 0:00.
