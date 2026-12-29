@@ -18,6 +18,7 @@ import {
 } from "./api";
 import { Markdown } from "./components/Markdown";
 import { TerminalPane } from "./TerminalPane";
+import { UpdateBanner, UpdateVersionPill, useOtaUpdater } from "./UpdateBanner";
 
 type Screen = "exams" | "mode" | "progress";
 type Theme = "system" | "light" | "dark";
@@ -86,6 +87,7 @@ export function App() {
   const [seedMsg, setSeedMsg] = useState("");
   const [error, setError] = useState("");
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("kf.theme") as Theme) || "system");
+  const ota = useOtaUpdater();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoEndedRef = useRef(false);
 
@@ -566,6 +568,7 @@ export function App() {
           </div>
         </header>
 
+        <UpdateBanner ctrl={ota} />
         {error && <div className="callout callout-danger" style={{ borderRadius: 0 }}>{error}</div>}
         {remSec !== null && remSec <= 300 && remSec > 0 && (
           <div className="callout callout-warn" style={{ borderRadius: 0, padding: "0.45rem 1rem", fontSize: "0.84rem" }}>
@@ -1353,10 +1356,13 @@ export now="--force --grace-period=0"`}
             </div>
           </div>
           <div className="navbar-right">
+            <UpdateVersionPill ctrl={ota} />
             <button className="btn btn-ghost btn-sm" onClick={cycleTheme}>{theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}</button>
             <button className="btn btn-primary btn-sm" onClick={backToLobby}>New Attempt</button>
           </div>
         </header>
+
+        <UpdateBanner ctrl={ota} />
 
         <main className="page">
           <div className={`score-banner ${results.passed ? "passed" : "failed"}`}>
@@ -1521,12 +1527,14 @@ export now="--force --grace-period=0"`}
         <div className="navbar-right">
           <span className="pill pill-blue">k3s lite + xterm.js</span>
           <span className="pill pill-green">answer-key isolated</span>
+          <UpdateVersionPill ctrl={ota} />
           <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title={`Theme: ${theme}`}>
             {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
           </button>
         </div>
       </header>
 
+      <UpdateBanner ctrl={ota} />
       {error && <div className="callout callout-danger" style={{ borderRadius: 0 }}>{error}</div>}
 
       {screen === "exams" && (

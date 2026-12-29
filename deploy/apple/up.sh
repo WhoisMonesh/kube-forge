@@ -69,7 +69,14 @@ if [ "${1:-}" = "--rebuild" ] || ! container image list 2>/dev/null | grep -q "k
 fi
 if [ "${1:-}" = "--rebuild" ] || ! container image list 2>/dev/null | grep -q "kube-forge-server:apple"; then
   echo "==> Building kube-forge-server:apple..."
-  container build -f "$REPO_ROOT/deploy/server/Dockerfile" -t kube-forge-server:apple "$REPO_ROOT"
+  KF_COMMIT="$(git -C "$REPO_ROOT" rev-parse --short=7 HEAD 2>/dev/null || true)"
+  KF_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/VERSION" 2>/dev/null || echo 0.5.0)"
+  KF_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  container build -f "$REPO_ROOT/deploy/server/Dockerfile" \
+    --build-arg "KF_VERSION=${KF_VERSION}" \
+    --build-arg "KF_COMMIT=${KF_COMMIT}" \
+    --build-arg "KF_BUILT_AT=${KF_BUILT_AT}" \
+    -t kube-forge-server:apple "$REPO_ROOT"
 fi
 
 # Clean old containers before relaunching

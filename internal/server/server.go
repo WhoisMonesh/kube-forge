@@ -23,6 +23,7 @@ import (
 	"kube-forge/internal/history"
 	"kube-forge/internal/session"
 	"kube-forge/internal/terminal"
+	"kube-forge/internal/updater"
 )
 
 type Config struct {
@@ -47,6 +48,7 @@ type Server struct {
 	order     []string
 	sessions  *session.Manager
 	history   *history.Store
+	updater   *updater.Manager
 	mux       *http.ServeMux
 }
 
@@ -84,8 +86,34 @@ func New(cfg Config) (*Server, error) {
 		s.banks[b.ID] = b
 		s.order = append(s.order, b.ID)
 	}
+	s.updater = updater.New(updater.Options{
+		Profile:       cfg.Profile,
+		Disabled:      os.Getenv("KF_UPDATE_DISABLED") == "1",
+		OnReloadBanks: s.ReloadBanks,
+	})
 	s.routes()
 	return s, nil
+}
+
+// ReloadBanks hot-reloads all question banks from disk without restarting kf-server.
+func (s *Server) ReloadBanks() (int, int, error) {
+	list, err := bank.LoadCatalog(s.cfg.BanksDir)
+	if err != nil {
+		return 0, 0, err
+	}
+	nb := make(map[string]*bank.Bank, len(list))
+	order := make([]string, 0, len(list))
+	totalQ := 0
+	for _, b := range list {
+		nb[b.ID] = b
+		order = append(order, b.ID)
+		totalQ += len(b.Questions)
+	}
+	s.mu.Lock()
+	s.banks = nb
+	s.order = order
+	s.mu.Unlock()
+	return len(list), totalQ, nil
 }
 
 // Handler wraps all routes with a cross-site origin guard on mutating requests.
@@ -163,6 +191,10 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/lab/pod-logs", s.handlePodLogs)
 	s.mux.HandleFunc("GET /api/lab/proxy-stats", s.handleProxyStats)
 	s.mux.HandleFunc("POST /api/docs/open", s.handleDocsOpen)
+	s.mux.HandleFunc("GET /api/update/status", s.handleUpdateStatus)
+	s.mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
+	s.mux.HandleFunc("POST /api/update/reload-banks", s.handleUpdateReloadBanks)
+	s.mux.HandleFunc("POST /api/update/dismiss", s.handleUpdateDismiss)
 	s.mux.HandleFunc("/", s.handleStatic)
 }
 
@@ -309,14 +341,18 @@ func (s *Server) handleCheckAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleInfo(w http.ResponseWriter, _ *http.Request) {
+	us := s.updater.Snapshot()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"name":           "kube-forge",
-		"version":        "0.2.0",
-		"profile":        s.cfg.Profile,
-		"gradeWorkers":   s.cfg.GradeWorkers,
-		"desktopEnabled": s.cfg.DesktopAddr != "",
-		"proxyAddr":      s.cfg.ProxyAddr,
-		"clusterReady":   s.clusterReady(),
+		"name":            "kube-forge",
+		"version":         us.CurrentVersion,
+		"commit":          us.CurrentCommit,
+		"channel":         us.Channel,
+		"profile":         s.cfg.Profile,
+		"gradeWorkers":    s.cfg.GradeWorkers,
+		"desktopEnabled":  s.cfg.DesktopAddr != "",
+		"proxyAddr":       s.cfg.ProxyAddr,
+		"clusterReady":    s.clusterReady(),
+		"updateAvailable": us.UpdateAvailable,
 		"features": []string{
 			"k3s-lite-mode",
 			"xfce-novnc-desktop",
@@ -329,6 +365,7 @@ func (s *Server) handleInfo(w http.ResponseWriter, _ *http.Request) {
 			"gateway-api",
 			"cks-security-labs",
 			"docs-proxy-deny-overrides",
+			"ota-direct-update",
 		},
 	})
 }
@@ -1269,16 +1306,58 @@ func (s *Server) handleHistoryClear(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (s *Server) handleUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	force := r.URL.Query().Get("force") == "1"
+	st := s.updater.Check(r.Context(), force)
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) handleUpdateApply(w http.ResponseWriter, _ *http.Request) {
+	st, err := s.updater.StartApply()
+	if err != nil {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":  err.Error(),
+			"status": st,
+		})
+		return
+	}
+	writeJSON(w, http.StatusAccepted, st)
+}
+
+func (s *Server) handleUpdateReloadBanks(w http.ResponseWriter, _ *http.Request) {
+	banks, questions, err := s.updater.ReloadBanks()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"bankCount":      banks,
+		"totalQuestions": questions,
+	})
+}
+
+func (s *Server) handleUpdateDismiss(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Commit string `json:"commit"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	writeJSON(w, http.StatusOK, s.updater.Dismiss(body.Commit))
+}
+
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.StaticDir != "" {
 		clean := filepath.Clean(strings.TrimPrefix(r.URL.Path, "/"))
 		target := filepath.Join(s.cfg.StaticDir, clean)
 		if info, err := os.Stat(target); err == nil && !info.IsDir() {
+			if clean == "index.html" || clean == "version.json" || clean == "sw.js" {
+				w.Header().Set("Cache-Control", "no-cache, must-revalidate")
+			}
 			http.ServeFile(w, r, target)
 			return
 		}
 		index := filepath.Join(s.cfg.StaticDir, "index.html")
 		if _, err := os.Stat(index); err == nil {
+			w.Header().Set("Cache-Control", "no-cache, must-revalidate")
 			http.ServeFile(w, r, index)
 			return
 		}

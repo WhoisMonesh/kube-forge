@@ -145,11 +145,50 @@ export interface SystemInfo {
 export interface AppInfo {
   name: string;
   version: string;
+  commit?: string;
+  channel?: string;
   profile: string;
   gradeWorkers: number;
   desktopEnabled: boolean;
   proxyAddr?: string;
   clusterReady: boolean;
+  updateAvailable?: boolean;
+}
+
+export interface UpdateChangeEntry {
+  sha: string;
+  title: string;
+  author?: string;
+  date?: string;
+  url?: string;
+  kind?: "fix" | "feat" | "perf" | "docs" | "test" | "chore" | string;
+}
+
+export interface UpdateStatus {
+  repo: string;
+  channel: string;
+  branch: string;
+  mode: "local-go" | "docker" | "apple" | "standalone" | "wasm" | string;
+  currentVersion: string;
+  currentCommit: string;
+  builtAt?: string;
+  latestVersion: string;
+  latestCommit: string;
+  latestTitle?: string;
+  releaseUrl?: string;
+  compareUrl?: string;
+  updateAvailable: boolean;
+  canDirectApply: boolean;
+  applyMethod: "git-hot-reload" | "cli-update" | "reload-banks" | "wasm-reload" | string;
+  manualCommand: string;
+  changelog?: UpdateChangeEntry[];
+  lastCheckedAt?: string;
+  dismissedCommit?: string;
+  state: "idle" | "checking" | "updating" | "updated" | "restart-required" | "error" | string;
+  step?: string;
+  log?: string[];
+  error?: string;
+  checkError?: string;
 }
 
 export interface LabHealth {
@@ -283,4 +322,15 @@ export const api = {
       body: JSON.stringify(attempts),
     }),
   clearHistory: () => req<void>("/api/history", { method: "DELETE" }),
+  updateStatus: (force = false) =>
+    req<UpdateStatus>(`/api/update/status${force ? "?force=1" : ""}`, { cache: "no-store" }),
+  updateApply: () => req<UpdateStatus>("/api/update/apply", { method: "POST" }),
+  updateReloadBanks: () =>
+    req<{ bankCount: number; totalQuestions: number }>("/api/update/reload-banks", { method: "POST" }),
+  updateDismiss: (commit: string) =>
+    req<UpdateStatus>("/api/update/dismiss", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commit }),
+    }),
 };

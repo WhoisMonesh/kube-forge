@@ -77,9 +77,109 @@ case "$cmd" in
     ;;
   build)
     mkdir -p bin
-    go build -o bin/kf-server ./cmd/kf-server
+    KF_VERSION="$(tr -d '[:space:]' < VERSION 2>/dev/null || echo 0.5.0)"
+    KF_COMMIT="$(git rev-parse --short=7 HEAD 2>/dev/null || true)"
+    KF_CHANNEL="$(git rev-parse --abbrev-ref HEAD 2>/dev/null | grep -q '^dev$' && echo nightly || echo stable)"
+    KF_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    LDFLAGS="-X kube-forge/internal/updater.DefaultVersion=${KF_VERSION} -X kube-forge/internal/updater.DefaultCommit=${KF_COMMIT} -X kube-forge/internal/updater.DefaultChannel=${KF_CHANNEL} -X kube-forge/internal/updater.DefaultBuiltAt=${KF_BUILT_AT}"
+    go build -ldflags="$LDFLAGS" -o bin/kf-server ./cmd/kf-server
     go build -o bin/kf-proxy ./cmd/kf-proxy
-    echo "Built bin/kf-server and bin/kf-proxy"
+    echo "Built bin/kf-server (${KF_VERSION}/${KF_COMMIT:-dev}) and bin/kf-proxy"
+    ;;
+  update)
+    banner
+    check_only=0
+    upd_branch=""
+    upd_profile="auto"
+    force_upd=0
+    shift || true
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --check) check_only=1 ;;
+        --branch) shift; upd_branch="${1:-}" ;;
+        --branch=*) upd_branch="${1#*=}" ;;
+        --profile) shift; upd_profile="${1:-auto}" ;;
+        --profile=*) upd_profile="${1#*=}" ;;
+        --force) force_upd=1 ;;
+      esac
+      shift || true
+    done
+    if [ ! -d .git ]; then
+      echo "Error: kube-forge OTA update requires a git installation at $SCRIPT_DIR" >&2
+      exit 1
+    fi
+    if [ -z "$upd_branch" ]; then
+      upd_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
+      [ "$upd_branch" = "HEAD" ] && upd_branch="main"
+    fi
+    PREV_SHA="$(git rev-parse --short=7 HEAD)"
+    echo "==> Checking updates for branch '${upd_branch}' (current: ${PREV_SHA})..."
+    git fetch --tags origin "$upd_branch"
+    REMOTE_SHA="$(git rev-parse --short=7 "origin/${upd_branch}")"
+    if [ "$PREV_SHA" = "$REMOTE_SHA" ]; then
+      echo "  ✓ Already up to date (${PREV_SHA})."
+      exit 0
+    fi
+    echo "==> Update available: ${PREV_SHA} -> ${REMOTE_SHA}"
+    echo "    Latest fixes & improvements:"
+    git log --no-merges --pretty='      • %h %s' "HEAD..origin/${upd_branch}" | head -n 15
+    if [ "$check_only" -eq 1 ]; then
+      exit 10
+    fi
+    if [ "$force_upd" -eq 0 ] && ! git diff --quiet; then
+      echo "Error: working tree has modified tracked files. Commit/stash them or re-run with --force." >&2
+      exit 1
+    fi
+    echo "==> Pulling fast-forward update..."
+    git pull --ff-only origin "$upd_branch"
+    echo "==> Validating question banks (with automatic rollback on failure)..."
+    if ! python3 scripts/validate_banks.py; then
+      echo "ERROR: Validation failed! Rolling back to ${PREV_SHA}..." >&2
+      git reset --hard "$PREV_SHA"
+      exit 1
+    fi
+    export KF_VERSION="$(tr -d '[:space:]' < VERSION 2>/dev/null || echo 0.5.0)"
+    export KF_COMMIT="$(git rev-parse --short=7 HEAD)"
+    export KF_CHANNEL="$( [ "$upd_branch" = "dev" ] && echo nightly || echo stable )"
+    export KF_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    if [ "$upd_profile" = "auto" ]; then
+      if command -v container >/dev/null 2>&1 && container list 2>/dev/null | grep -q kube-forge-server; then
+        upd_profile="apple"
+      elif docker ps --format '{{.Names}}' 2>/dev/null | grep -q kube-forge-full; then
+        upd_profile="full"
+      elif docker ps --format '{{.Names}}' 2>/dev/null | grep -q kube-forge-kf-server; then
+        upd_profile="lite"
+      else
+        upd_profile="local"
+      fi
+    fi
+    echo "==> Applying update for mode: ${upd_profile}"
+    case "$upd_profile" in
+      apple)
+        bash "$SCRIPT_DIR/deploy/apple/up.sh" --rebuild
+        ;;
+      full)
+        ensure_docker
+        docker compose -f deploy/full/compose.yaml up -d --build kf-server
+        ;;
+      lite)
+        ensure_docker
+        docker compose -f deploy/k3s/compose.yaml up -d --build kf-server
+        ;;
+      local)
+        if command -v go >/dev/null 2>&1; then
+          LDFLAGS="-X kube-forge/internal/updater.DefaultVersion=${KF_VERSION} -X kube-forge/internal/updater.DefaultCommit=${KF_COMMIT} -X kube-forge/internal/updater.DefaultChannel=${KF_CHANNEL} -X kube-forge/internal/updater.DefaultBuiltAt=${KF_BUILT_AT}"
+          mkdir -p bin
+          go build -ldflags="$LDFLAGS" -o bin/kf-server ./cmd/kf-server
+          go build -o bin/kf-proxy ./cmd/kf-proxy
+        fi
+        curl -sf -X POST http://127.0.0.1:8090/api/update/reload-banks >/dev/null 2>&1 || true
+        ;;
+    esac
+    echo "  ✓ OTA update complete: ${PREV_SHA} -> ${KF_COMMIT} (v${KF_VERSION})"
+    if curl -sf http://127.0.0.1:8090/api/ready >/dev/null 2>&1; then
+      echo "  ✓ Live server verified at http://localhost:8090"
+    fi
     ;;
   dev)
     exec go run ./cmd/kf-server
@@ -102,6 +202,10 @@ case "$cmd" in
     if [ "${KF_CURL_INSECURE:-0}" = "1" ]; then
       echo "WARNING: KF_CURL_INSECURE=1 — TLS verification disabled for Docker build downloads." >&2
     fi
+    export KF_VERSION="$(tr -d '[:space:]' < VERSION 2>/dev/null || echo 0.5.0)"
+    export KF_COMMIT="$(git rev-parse --short=7 HEAD 2>/dev/null || true)"
+    export KF_CHANNEL="$(git rev-parse --abbrev-ref HEAD 2>/dev/null | grep -q '^dev$' && echo nightly || echo stable)"
+    export KF_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if [ "$profile" = "full" ]; then
       docker compose -f deploy/full/compose.yaml up -d --build
     else
@@ -155,7 +259,7 @@ case "$cmd" in
     ;;
   *)
     banner
-    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|down|status|logs [service]|reset-state|uninstall}"
+    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|update [--check|--profile lite|apple|full|--branch main|dev]|down|status|logs [service]|reset-state|uninstall}"
     exit 1
     ;;
 esac
