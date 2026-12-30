@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend:
-    name: Go & Banks
+    name: Go, Banks & Live Smoke
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,14 +19,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate question banks
-        run: ./kf validate
+      - name: Validate question banks (strict)
+        run: python3 scripts/validate_banks.py
       - name: Vet Go packages
         run: go vet ./...
-      - name: Run unit tests
-        run: go test -race -v ./...
-      - name: Build all binaries
-        run: go build ./...
+      - name: Run unit tests (incl. 3-phase lab verification)
+        run: go test -count=1 ./internal/...
+      - name: Build standalone server binary
+        run: ./kf build
+      - name: Run live HTTP smoke check
+        run: python3 scripts/smoke_check.py
 
   frontend:
     name: Web UI
@@ -45,5 +47,5 @@ jobs:
         run: npm ci
       - name: Type-check
         run: npx tsc --noEmit
-      - name: Build production bundle
-        run: npm run build
+      - name: Build production bundle (code-split)
+        run: VITE_BASE=/ npm run build

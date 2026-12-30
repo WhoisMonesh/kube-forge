@@ -21,7 +21,7 @@ Write-Host @'
  |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
                                              |___/      
 '@ -ForegroundColor Cyan
-Write-Host "  Automated Installer (Windows)  |  CKA · CKAD · CKS · KCNA · KCSA (223 tasks)" -ForegroundColor White
+Write-Host "  Automated Installer (Windows)  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (243 tasks)" -ForegroundColor White
 Write-Host "  https://github.com/WhoisMonesh/kube-forge`n" -ForegroundColor DarkGray
 
 function Step([string]$Msg) { Write-Host "==> $Msg" -ForegroundColor Cyan }
