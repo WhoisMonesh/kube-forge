@@ -454,11 +454,19 @@ export function evaluateVfsCheck(c: {
     const passed = c.absent ? !hit : hit;
     return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: passed ? c.points : 0, passed, actual: val, expect: c.equals || c.contains, message: passed ? "matched" : `got ${val ?? "missing"}`, why: c.why };
   }
-  // yaml_key leaf fallback matching `key: val` cleanly inside staged YAML
-  const leaf = (c.key || "").split(".").pop() || "";
-  const esc = leaf.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const rx = new RegExp(`(?:^|\\n)\\s*(?:-\\s*)?${esc}:\\s*["']?([^"'\\n#]+)["']?`, "m");
-  const m = content.match(rx);
+  // yaml_key lookup supporting literal dotted Kubernetes keys (e.g. kubernetes.io/metadata.name, limits.memory)
+  const parts = (c.key || "").split(".").filter(Boolean);
+  let m: RegExpMatchArray | null = null;
+  for (let start = 0; start < parts.length; start++) {
+    const candidate = parts.slice(start).join(".");
+    const esc = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rx = new RegExp(`(?:^|\\n)\\s*(?:-\\s*)?["']?${esc}["']?:\\s*["']?([^"'\\n#]+)["']?`, "m");
+    const hitMatch = content.match(rx);
+    if (hitMatch) {
+      m = hitMatch;
+      break;
+    }
+  }
   const val = m ? m[1].trim() : "";
   const hit = m !== null && (c.equals ? val === c.equals : c.contains ? val.includes(c.contains) : true);
   const passed = c.absent ? !hit : hit;
