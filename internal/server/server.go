@@ -53,11 +53,14 @@ type Server struct {
 	history     *history.Store
 	updater     *updater.Manager
 	diff        *diff.Manager
-	chaosMu     sync.RWMutex
-	activeChaos map[string]bool
-	chaosSince  string
-	chaosEvents []chaosEvent
-	mux         *http.ServeMux
+	chaosMu       sync.RWMutex
+	activeChaos   map[string]bool
+	chaosSince    string
+	chaosEvents   []chaosEvent
+	upgradeMu     sync.RWMutex
+	activeContext string
+	warRooms      map[string]*warRoom
+	mux           *http.ServeMux
 }
 
 func New(cfg Config) (*Server, error) {
@@ -220,6 +223,22 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/chaos/heal", s.handleChaosHeal)
 	s.mux.HandleFunc("POST /api/chaos/preset", s.handleChaosPreset)
 	s.mux.HandleFunc("POST /api/chaos/probe", s.handleChaosProbe)
+	s.mux.HandleFunc("GET /api/clusters/contexts", s.handleClusterContexts)
+	s.mux.HandleFunc("POST /api/clusters/use-context", s.handleUseContext)
+	s.mux.HandleFunc("GET /api/lab/events/stream", s.handleEventsStream)
+	s.mux.HandleFunc("GET /api/security/events", s.handleSecurityEvents)
+	s.mux.HandleFunc("GET /api/sprints", s.handleSprints)
+	s.mux.HandleFunc("POST /api/sprints/start", s.handleSprintStart)
+	s.mux.HandleFunc("GET /api/snapshots", s.handleSnapshotsList)
+	s.mux.HandleFunc("POST /api/snapshots/save", s.handleSnapshotSave)
+	s.mux.HandleFunc("POST /api/snapshots/restore", s.handleSnapshotRestore)
+	s.mux.HandleFunc("DELETE /api/snapshots/{id}", s.handleSnapshotDelete)
+	s.mux.HandleFunc("GET /api/explain/{resource}", s.handleExplain)
+	s.mux.HandleFunc("POST /api/banks/import-pack", s.handleBankImportPack)
+	s.mux.HandleFunc("GET /api/srs/export", s.handleSRSExport)
+	s.mux.HandleFunc("POST /api/warroom/create", s.handleWarRoomCreate)
+	s.mux.HandleFunc("GET /api/warroom/{code}", s.handleWarRoomGet)
+	s.mux.HandleFunc("POST /api/warroom/{code}/submit", s.handleWarRoomSubmit)
 	s.mux.HandleFunc("/", s.handleStatic)
 }
 

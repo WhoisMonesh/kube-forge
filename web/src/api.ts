@@ -519,4 +519,60 @@ export const api = {
     req<ProbeResult>("/api/chaos/probe", {
       method: "POST",
     }),
+  clusterContexts: () =>
+    req<{ active: string; contexts: { name: string; cluster: string; namespace: string; region: string; version: string; role: string; active: boolean; live: boolean }[] }>("/api/clusters/contexts", { cache: "no-store" }),
+  useClusterContext: (context: string) =>
+    req<{ ok: boolean; active: string; contexts: { name: string; cluster: string; namespace: string; region: string; version: string; role: string; active: boolean; live: boolean }[] }>("/api/clusters/use-context", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ context }),
+    }),
+  securityEvents: (severity = "ALL") =>
+    req<{ events: { id: string; time: string; source: string; severity: string; rule: string; namespace: string; resource: string; user: string; message: string }[]; count: number }>(`/api/security/events?severity=${encodeURIComponent(severity)}`, { cache: "no-store" }),
+  sprints: () =>
+    req<{ sprints: { id: string; title: string; description: string; bankId: string; minutes: number; questionIds: string[]; difficulty: string }[] }>("/api/sprints", { cache: "no-store" }),
+  startSprint: (id: string) =>
+    req<{ state: string; seed: string; bankId: string }>("/api/sprints/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    }),
+  snapshots: () =>
+    req<{ snapshots: { id: string; label: string; createdAt: string; bankId: string; seed: string; fileCount: number }[] }>("/api/snapshots", { cache: "no-store" }),
+  saveSnapshot: (label: string) =>
+    req<{ ok: boolean; id: string; label: string; fileCount: number }>("/api/snapshots/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label }),
+    }),
+  restoreSnapshot: (id: string) =>
+    req<{ ok: boolean; id: string; bankId: string; seed: string }>("/api/snapshots/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    }),
+  deleteSnapshot: (id: string) =>
+    req<void>(`/api/snapshots/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  explainList: () =>
+    req<{ resources: { resource: string; apiVersion: string; kind: string; summary: string; fields: string[]; example: string }[] }>("/api/explain/list", { cache: "no-store" }),
+  importBankPack: (payload: unknown) =>
+    req<{ ok: boolean; validated: boolean; bankId: string; questions: number; message: string }>("/api/banks/import-pack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  warRoomCreate: (title: string, bankId = "capstone-incidents", fault = "storm") =>
+    req<{ code: string; title: string; bankId: string; seed: string; fault: string; createdAt: string; leaderboard: { handle: string; scorePct: number; mttrSec: number; submittedAt: string }[] }>("/api/warroom/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, bankId, fault }),
+    }),
+  warRoomGet: (code: string) =>
+    req<{ code: string; title: string; bankId: string; seed: string; fault: string; createdAt: string; leaderboard: { handle: string; scorePct: number; mttrSec: number; submittedAt: string }[] }>(`/api/warroom/${encodeURIComponent(code)}`, { cache: "no-store" }),
+  warRoomSubmit: (code: string, handle: string, scorePct: number, mttrSec: number) =>
+    req<{ code: string; title: string; bankId: string; seed: string; fault: string; createdAt: string; leaderboard: { handle: string; scorePct: number; mttrSec: number; submittedAt: string }[] }>(`/api/warroom/${encodeURIComponent(code)}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle, scorePct, mttrSec }),
+    }),
 };
