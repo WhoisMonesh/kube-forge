@@ -1,0 +1,41 @@
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: kf-topo-gateway
+    ports:
+      - "8088:80"
+    volumes:
+      - ./configs/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  app:
+    image: nginx:1.27-alpine
+    container_name: kf-topo-app
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: kf-topo-postgres
+    environment:
+      POSTGRES_DB: kubeforge
+      POSTGRES_USER: kf
+      POSTGRES_PASSWORD: kf-local-password
+    volumes:
+      - kf-topo-pg:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: kf-topo-prom
+    ports:
+      - "9099:9090"
+    volumes:
+      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+
+volumes:
+  kf-topo-pg:

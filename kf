@@ -31,7 +31,7 @@ banner() {
                                              |___/      
 ART
   printf '\033[0m'
-  printf '  CKA · CKAD · CKS · KCNA · KCSA  |  223 original tasks\n\n'
+  printf '  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE  |  243 original tasks\n\n'
 }
 
 ensure_docker() {
@@ -271,6 +271,17 @@ case "$cmd" in
     svc=${2:-kf-server}
     exec docker compose -f deploy/k3s/compose.yaml logs -f --tail=100 "$svc"
     ;;
+  topology-up)
+    ensure_docker
+    docker compose -f deploy/topology/docker-compose.yml up -d
+    echo "Topology stack started — Gateway http://localhost:8088/healthz | Prometheus http://localhost:9099"
+    ;;
+  topology-down)
+    docker compose -f deploy/topology/docker-compose.yml down --remove-orphans 2>/dev/null || true
+    ;;
+  topology-status)
+    docker compose -f deploy/topology/docker-compose.yml ps 2>/dev/null || true
+    ;;
   reset-state)
     rm -rf .data
     echo "Cleared local .data state directory"
@@ -290,7 +301,7 @@ case "$cmd" in
     ;;
   *)
     banner
-    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|update [--check|--profile lite|apple|full|--branch main|dev]|down|status|logs [service]|reset-state|uninstall}"
+    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|update [--check|--profile lite|apple|full|--branch main|dev]|topology-up|topology-down|topology-status|down|status|logs [service]|reset-state|uninstall}"
     exit 1
     ;;
 esac

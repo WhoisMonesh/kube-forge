@@ -124,15 +124,52 @@ func TestCheckUpToDateAndDismiss(t *testing.T) {
 
 func TestReloadBanksCallback(t *testing.T) {
 	m := updater.New(updater.Options{
-		Version: "0.5.0",
+		Version: "0.7.1",
 		Commit:  "1234567",
 		RepoDir: t.TempDir(),
 		OnReloadBanks: func() (int, int, error) {
-			return 5, 223, nil
+			return 6, 243, nil
 		},
 	})
 	b, q, err := m.ReloadBanks()
-	if err != nil || b != 5 || q != 223 {
+	if err != nil || b != 6 || q != 243 {
 		t.Fatalf("unexpected reload result: b=%d q=%d err=%v", b, q, err)
+	}
+}
+
+func TestCheckDetectsNewerReleaseVersion(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/repos/WhoisMonesh/kube-forge/commits":
+			_ = json.NewEncoder(w).Encode([]map[string]any{
+				{
+					"sha": "1234567abcdef",
+					"commit": map[string]any{
+						"message": "chore: release cut",
+						"author":  map[string]any{"name": "Monesh", "date": "2026-12-30T03:00:00Z"},
+					},
+				},
+			})
+		case "/repos/WhoisMonesh/kube-forge/releases/latest":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"tag_name": "v0.8.0",
+				"html_url": "https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.8.0",
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	m := updater.New(updater.Options{
+		Version:    "0.7.1",
+		Commit:     "1234567",
+		RepoDir:    t.TempDir(),
+		APIBaseURL: srv.URL,
+	})
+	st := m.Check(context.Background(), true)
+	if !st.UpdateAvailable || st.UpdateReason != "release" || st.LatestVersion != "0.8.0" {
+		t.Fatalf("expected release update v0.8.0, got %+v", st)
 	}
 }

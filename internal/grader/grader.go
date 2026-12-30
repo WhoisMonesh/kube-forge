@@ -741,6 +741,9 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 		}
 
 	default:
+		if br, ok := runBehavioralCheck(ctx, c, r); ok {
+			return br
+		}
 		cr.Message = fmt.Sprintf("unknown check kind %q", c.Kind)
 	}
 	return cr

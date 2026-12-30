@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"kube-forge/internal/bank"
+	"kube-forge/internal/diff"
 	"kube-forge/internal/docsproxy"
 	"kube-forge/internal/draw"
 	"kube-forge/internal/grader"
@@ -43,15 +44,18 @@ type Config struct {
 }
 
 type Server struct {
-	mu        sync.RWMutex
-	cfg       Config
-	startedAt time.Time
-	banks     map[string]*bank.Bank
-	order     []string
-	sessions  *session.Manager
-	history   *history.Store
-	updater   *updater.Manager
-	mux       *http.ServeMux
+	mu          sync.RWMutex
+	cfg         Config
+	startedAt   time.Time
+	banks       map[string]*bank.Bank
+	order       []string
+	sessions    *session.Manager
+	history     *history.Store
+	updater     *updater.Manager
+	diff        *diff.Manager
+	chaosMu     sync.RWMutex
+	activeChaos map[string]bool
+	mux         *http.ServeMux
 }
 
 func New(cfg Config) (*Server, error) {
@@ -77,12 +81,14 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{
-		cfg:       cfg,
-		startedAt: time.Now(),
-		banks:     map[string]*bank.Bank{},
-		sessions:  sm,
-		history:   hs,
-		mux:       http.NewServeMux(),
+		cfg:         cfg,
+		startedAt:   time.Now(),
+		banks:       map[string]*bank.Bank{},
+		sessions:    sm,
+		history:     hs,
+		diff:        diff.New(resolveLabRoot(cfg.StateDir)),
+		activeChaos: map[string]bool{},
+		mux:         http.NewServeMux(),
 	}
 	for _, b := range list {
 		s.banks[b.ID] = b
@@ -197,6 +203,15 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
 	s.mux.HandleFunc("POST /api/update/reload-banks", s.handleUpdateReloadBanks)
 	s.mux.HandleFunc("POST /api/update/dismiss", s.handleUpdateDismiss)
+	s.mux.HandleFunc("GET /api/system/file", s.handleSystemFileGet)
+	s.mux.HandleFunc("PUT /api/system/file", s.handleSystemFilePut)
+	s.mux.HandleFunc("GET /api/system/file/diff", s.handleSystemFileDiff)
+	s.mux.HandleFunc("GET /api/system/diff-summary", s.handleSystemDiffSummary)
+	s.mux.HandleFunc("GET /api/srs/due", s.handleSRSDue)
+	s.mux.HandleFunc("GET /api/roadmaps", s.handleRoadmaps)
+	s.mux.HandleFunc("GET /api/topology", s.handleTopology)
+	s.mux.HandleFunc("POST /api/chaos/inject", s.handleChaosInject)
+	s.mux.HandleFunc("POST /api/chaos/heal", s.handleChaosHeal)
 	s.mux.HandleFunc("/", s.handleStatic)
 }
 
@@ -477,6 +492,7 @@ func (s *Server) handleResetLab(w http.ResponseWriter, r *http.Request) {
 	s.wipeLabNamespaces(r.Context())
 	_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
 	seeded := s.runSeedAll(r.Context(), b, snap.QuestionIDs, snap.Params)
+	_ = s.diff.RefreshBaselineAfterReset()
 	writeJSON(w, http.StatusOK, map[string]any{"reset": true, "seeded": seeded})
 }
 
@@ -494,6 +510,7 @@ func (s *Server) handleResetOne(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res := s.runSeedAll(r.Context(), b, []string{qid}, snap.Params)
+	_ = s.diff.RefreshBaselineAfterReset()
 	writeJSON(w, http.StatusOK, map[string]any{"id": qid, "seeded": res})
 }
 
@@ -1105,6 +1122,7 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
 		seeded = s.runSeedAll(r.Context(), b, dr.QuestionIDs, dr.Params)
 	}
+	_ = s.diff.SnapshotBaseline()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"state":           st.Status,
 		"bankId":          st.BankID,
