@@ -514,7 +514,12 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     lastPushedFiles.clear();
     lastResults = null;
     cluster?.terminal?.clear();
-    const snap = rawWasmCall<SessionSnapshot>(w, "POST", "/api/session/start", JSON.stringify({ bankId: sp.bankId, mode: "sprint", questionIds: sp.questionIds }));
+    const snap = rawWasmCall<SessionSnapshot>(
+      w,
+      "POST",
+      "/api/session/start",
+      JSON.stringify({ bankId: sp.bankId, mode: "sprint", questionIds: sp.questionIds, durationSeconds: sp.minutes * 60 })
+    );
     restageVfsForSession(w, snap);
     return { state: snap.state, seed: snap.seed, bankId: snap.bankId } as T;
   }

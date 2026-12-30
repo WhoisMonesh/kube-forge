@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"kube-forge/internal/bank"
+	"kube-forge/internal/diff"
 )
 
 func resolveLabRoot(stateDir string) string {
@@ -74,12 +75,38 @@ func (s *Server) handleSystemFileDiff(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, d)
 }
 
+// canonicalLabPath maps paths under a local non-/opt/course lab root to /opt/course/...
+// so staged file lists deduplicate cleanly against /opt/course/... references in question prompts.
+func canonicalLabPath(root, p string) string {
+	cleanRoot := filepath.Clean(root)
+	cleanP := filepath.Clean(p)
+	if cleanRoot != "" && cleanRoot != "/opt/course" && strings.HasPrefix(cleanP, cleanRoot+string(os.PathSeparator)) {
+		return "/opt/course/" + filepath.ToSlash(strings.TrimPrefix(cleanP, cleanRoot+string(os.PathSeparator)))
+	}
+	return p
+}
+
 // GET /api/system/diff-summary
 func (s *Server) handleSystemDiffSummary(w http.ResponseWriter, _ *http.Request) {
-	files := s.diff.ChangedFiles()
-	all, _ := s.diff.ListFiles()
+	root := s.diff.RootDir()
+	rawFiles := s.diff.ChangedFiles()
+	files := make([]diff.ChangedFile, len(rawFiles))
+	for i, f := range rawFiles {
+		f.Path = canonicalLabPath(root, f.Path)
+		files[i] = f
+	}
+	rawAll, _ := s.diff.ListFiles()
+	seen := make(map[string]bool, len(rawAll))
+	all := make([]string, 0, len(rawAll))
+	for _, p := range rawAll {
+		cp := canonicalLabPath(root, p)
+		if !seen[cp] {
+			seen[cp] = true
+			all = append(all, cp)
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"rootDir": s.diff.RootDir(),
+		"rootDir": root,
 		"count":   len(files),
 		"files":   files,
 		"all":     all,

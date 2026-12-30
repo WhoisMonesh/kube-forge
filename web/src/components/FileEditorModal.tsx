@@ -97,16 +97,30 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
         </div>
 
         {allFiles.length > 1 && onSelectPath && (() => {
+          const canonicalKey = (fp: string) => {
+            const idx = fp.indexOf("/course/");
+            return idx >= 0 ? `/opt/course/${fp.slice(idx + 8)}` : fp;
+          };
+          const dedupedFiles: string[] = [];
+          const seenKeys = new Set<string>();
+          for (const fp of allFiles) {
+            const k = canonicalKey(fp);
+            if (!seenKeys.has(k)) {
+              seenKeys.add(k);
+              dedupedFiles.push(k.startsWith("/opt/course/") ? k : fp);
+            }
+          }
+          const activeKey = canonicalKey(path);
           const parentDir = (fp: string) => {
             const idx = fp.lastIndexOf("/");
             return idx > 0 ? fp.slice(0, idx) : "";
           };
-          const activeDir = parentDir(path);
+          const activeDir = parentDir(activeKey);
           const siblingFiles = activeDir
-            ? allFiles.filter((fp) => parentDir(fp) === activeDir)
-            : allFiles;
-          const canToggle = siblingFiles.length > 0 && siblingFiles.length < allFiles.length;
-          const shownFiles = showAllFiles || !canToggle ? allFiles : siblingFiles;
+            ? dedupedFiles.filter((fp) => parentDir(fp) === activeDir)
+            : dedupedFiles;
+          const canToggle = siblingFiles.length > 0 && siblingFiles.length < dedupedFiles.length;
+          const shownFiles = showAllFiles || !canToggle ? dedupedFiles : siblingFiles;
           const baseCounts = new Map<string, number>();
           for (const fp of shownFiles) {
             const b = fp.split("/").pop() || fp;
@@ -123,7 +137,7 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
           return (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
               {shownFiles.map((fp) => {
-                const active = fp === path;
+                const active = canonicalKey(fp) === activeKey;
                 return (
                   <button
                     key={fp}
@@ -142,7 +156,7 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
                   style={{ fontSize: 11.5 }}
                   onClick={() => setShowAllFiles((v) => !v)}
                 >
-                  {showAllFiles ? `This lab (${siblingFiles.length})` : `All files (${allFiles.length})`}
+                  {showAllFiles ? `This lab (${siblingFiles.length})` : `All files (${dedupedFiles.length})`}
                 </button>
               )}
             </div>

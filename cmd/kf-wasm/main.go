@@ -759,13 +759,14 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		return e.snapshot(), nil
 	case p == "/api/session/start":
 		var req struct {
-			BankID       string   `json:"bankId"`
-			Mode         string   `json:"mode"`
-			Seed         string   `json:"seed"`
-			Domains      []string `json:"domains"`
-			AdaptiveWeak bool     `json:"adaptiveWeak"`
-			QuestionIDs  []string `json:"questionIds"`
-			RetryOfSeed  string   `json:"retryOfSeed"`
+			BankID          string   `json:"bankId"`
+			Mode            string   `json:"mode"`
+			Seed            string   `json:"seed"`
+			Domains         []string `json:"domains"`
+			AdaptiveWeak    bool     `json:"adaptiveWeak"`
+			QuestionIDs     []string `json:"questionIds"`
+			RetryOfSeed     string   `json:"retryOfSeed"`
+			DurationSeconds int      `json:"durationSeconds"`
 		}
 		_ = json.Unmarshal([]byte(body), &req)
 		bb := e.banks[req.BankID]
@@ -853,7 +854,9 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 		e.seed = chosenSeed
 		e.retryOfSeed = strings.TrimSpace(req.RetryOfSeed)
 		e.startAt = time.Now()
-		if e.mode == "mastery" {
+		if req.DurationSeconds > 0 {
+			e.durSec = req.DurationSeconds
+		} else if e.mode == "mastery" {
 			e.durSec = int(bb.Exam.MasteryDur.Seconds())
 		} else {
 			e.durSec = int(bb.Exam.Duration.Seconds())
