@@ -1180,11 +1180,13 @@ export function App() {
                 <div style={{ flex: 1, display: rightTab === "tabernetes" ? "flex" : "none", flexDirection: "column", minHeight: 0 }}>
                   <TabernetesPane
                     onReady={() => {
-                      // Auto-seed the active hands-on question into real Tabernetes kube-apiserver once booted
+                      // Auto-clean stale namespaces from previous visits & seed the active question into real Tabernetes kube-apiserver once booted
                       const curQ = session.questions?.[activeQ];
                       if (curQ && session.examType === "hands-on") {
-                        api.focus(curQ.id).catch(() => {});
-                        setSeedMsg(`Tabernetes ready — seeded ${curQ.id} into real kube-apiserver`);
+                        setSeedMsg(`Cleaning stale namespaces & seeding ${curQ.id} into real kube-apiserver…`);
+                        api.focus(curQ.id)
+                          .then(() => setSeedMsg(`Tabernetes ready — ${curQ.id} files & live resources seeded`))
+                          .catch((err) => setSeedMsg(`Tabernetes seed warning for ${curQ.id}: ${err instanceof Error ? err.message : String(err)}`));
                       }
                       api.info().then(setAppInfo).catch(() => {});
                     }}

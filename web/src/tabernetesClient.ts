@@ -104,13 +104,107 @@ export async function ensureGatewayCRD(cluster: Cluster): Promise<void> {
   await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_HTTPROUTE_CRD }).catch(() => {});
 }
 
+const NON_APPLY_KINDS = new Set([
+  "KubeletConfiguration",
+  "EncryptionConfiguration",
+  "Policy",
+  "Kustomization",
+  "AuditPolicy",
+  "FalcoRule",
+]);
+
+export function isLiveApplyableManifest(path: string, content: string): boolean {
+  if (!/\.ya?ml$/i.test(path)) return false;
+  if (path.includes("INCIDENT_RUNBOOK") || path.includes("diagnostics.log")) return false;
+  if (!/^apiVersion:\s*\S+/m.test(content)) return false;
+  const km = content.match(/^kind:\s*(\S+)/m);
+  if (!km) return false;
+  if (NON_APPLY_KINDS.has(km[1])) return false;
+  // Don't apply static kube-apiserver control-plane Pod manifests into the live cluster.
+  if (km[1] === "Pod" && /name:\s*kube-(apiserver|controller-manager|scheduler)/m.test(content)) return false;
+  return true;
+}
+
+function manifestPriority(content: string): number {
+  const km = content.match(/^kind:\s*(\S+)/m);
+  const k = km ? km[1] : "";
+  if (k === "Namespace") return 0;
+  if (
+    k === "ServiceAccount" ||
+    k === "Role" ||
+    k === "ClusterRole" ||
+    k === "StorageClass" ||
+    k === "PriorityClass" ||
+    k === "ResourceQuota" ||
+    k === "ConfigMap" ||
+    k === "Secret"
+  ) {
+    return 1;
+  }
+  return 2;
+}
+
+export function extractNamespacesFromScript(script: string): Set<string> {
+  const out = new Set<string>();
+  const nsMatches = script.matchAll(/^\s*namespace:\s*([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)\s*$/gm);
+  for (const m of nsMatches) if (m[1] && !SYSTEM_NS.has(m[1])) out.add(m[1]);
+  const nsDocs = script.matchAll(/kind:\s*Namespace[\s\S]{0,120}?name:\s*([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)/gm);
+  for (const m of nsDocs) if (m[1] && !SYSTEM_NS.has(m[1])) out.add(m[1]);
+  const createMatches = script.matchAll(/kubectl\s+create\s+(?:ns|namespace)\s+([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)/g);
+  for (const m of createMatches) if (m[1] && !SYSTEM_NS.has(m[1])) out.add(m[1]);
+  return out;
+}
+
+function extractManifestNamespace(content: string): string {
+  const kindM = content.match(/^kind:\s*(\S+)/m);
+  if (kindM && kindM[1] === "Namespace") {
+    const nm = content.match(/^metadata:\s*\n(?:\s+.*\n)*?\s+name:\s*([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)/m);
+    return nm ? nm[1] : "";
+  }
+  const m = content.match(/^metadata:\s*\n(?:\s+.*\n)*?\s+namespace:\s*([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)/m);
+  return m ? m[1] : "";
+}
+
+export async function writeFileToTabernetes(
+  cluster: Cluster,
+  path: string,
+  content: string,
+  applyIfManifest = false
+): Promise<boolean> {
+  const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+  if (dir) await cluster.exec(`mkdir -p ${dir}`).catch(() => {});
+  const r = await cluster.exec(`cat > ${path}`, { stdin: content }).catch(() => null);
+  if (!r || r.exitCode !== 0) return false;
+  if (applyIfManifest && isLiveApplyableManifest(path, content)) {
+    const ns = extractManifestNamespace(content);
+    if (ns && !SYSTEM_NS.has(ns) && !/^kind:\s*Namespace\b/m.test(content)) {
+      const checkNs = await cluster.kubectl("get", "namespace", ns).catch(() => null);
+      if (!checkNs || checkNs.exitCode !== 0) {
+        await cluster.kubectl("create", "namespace", ns).catch(() => {});
+      }
+    }
+    await cluster.exec("kubectl apply -f -", { stdin: content }).catch(() => {});
+  }
+  return true;
+}
+
+export async function readFileFromTabernetes(cluster: Cluster, path: string): Promise<string | null> {
+  const r = await cluster.exec(`cat ${path}`).catch(() => null);
+  if (!r || r.exitCode !== 0) return null;
+  return r.stdout;
+}
+
 // Remove leftover lab namespaces from earlier exam seeds so each new seed starts clean.
-export async function cleanNonSystemNamespaces(cluster: Cluster): Promise<void> {
+export async function cleanNonSystemNamespaces(cluster: Cluster, keepNamespaces?: Set<string>): Promise<number> {
   const r = await cluster.kubectl("get", "namespaces", "-o", "jsonpath={.items[*].metadata.name}").catch(() => null);
-  if (!r || r.exitCode !== 0 || !r.stdout.trim()) return;
-  const old = r.stdout.trim().split(/\s+/).filter((ns) => ns && !SYSTEM_NS.has(ns));
-  if (old.length === 0) return;
+  if (!r || r.exitCode !== 0 || !r.stdout.trim()) return 0;
+  const old = r.stdout
+    .trim()
+    .split(/\s+/)
+    .filter((ns) => ns && !SYSTEM_NS.has(ns) && !(keepNamespaces && keepNamespaces.has(ns)));
+  if (old.length === 0) return 0;
   await cluster.kubectl("delete", "namespace", ...old, "--wait=false", "--ignore-not-found=true").catch(() => {});
+  return old.length;
 }
 
 export function clearSeededCache() {
@@ -190,12 +284,19 @@ export function isTabernetesBooted(): boolean {
 
 // Parse setup.sh into clean steps so heredocs and multi-doc applies execute reliably
 // inside Tabernetes's POSIX shell without escaping quirks.
-export async function runSetupInTabernetes(cluster: Cluster, qid: string, script: string, force = false): Promise<{ ok: boolean; output: string }> {
+export async function runSetupInTabernetes(
+  cluster: Cluster,
+  qid: string,
+  script: string,
+  force = false,
+  applyManifests = false
+): Promise<{ ok: boolean; output: string; filesWritten: Record<string, string>; applied: number }> {
   if (!force && seededQids.has(qid)) {
-    return { ok: true, output: "already seeded" };
+    return { ok: true, output: "already seeded", filesWritten: {}, applied: 0 };
   }
   const lines = script.replace(/\r\n/g, "\n").split("\n");
   const logs: string[] = [];
+  const filesWritten: Record<string, string> = {};
   let ok = true;
 
   for (let i = 0; i < lines.length; i++) {
@@ -224,6 +325,7 @@ export async function runSetupInTabernetes(cluster: Cluster, qid: string, script
 
       if (redir.startsWith(">")) {
         const target = redir.slice(1).trim().replace(/^['"]|['"]$/g, "");
+        filesWritten[target] = content;
         const dir = target.includes("/") ? target.slice(0, target.lastIndexOf("/")) : "";
         if (dir) await cluster.exec(`mkdir -p ${dir}`).catch(() => {});
         const r = await cluster.exec(`cat > ${target}`, { stdin: content });
@@ -253,7 +355,8 @@ export async function runSetupInTabernetes(cluster: Cluster, qid: string, script
         inner.push(t);
       }
       if (inner.length > 0) {
-        const sub = await runSetupInTabernetes(cluster, `${qid}#if`, inner.join("\n"), true);
+        const sub = await runSetupInTabernetes(cluster, `${qid}#if`, inner.join("\n"), true, false);
+        Object.assign(filesWritten, sub.filesWritten);
         if (!sub.ok) logs.push(sub.output);
       }
       continue;
@@ -270,8 +373,30 @@ export async function runSetupInTabernetes(cluster: Cluster, qid: string, script
     }
   }
 
+  let applied = 0;
+  if (applyManifests) {
+    const candidates = Object.entries(filesWritten)
+      .filter(([p, c]) => isLiveApplyableManifest(p, c))
+      .sort((a, b) => manifestPriority(a[1]) - manifestPriority(b[1]));
+    for (const [p, c] of candidates) {
+      const ns = extractManifestNamespace(c);
+      if (ns && !SYSTEM_NS.has(ns) && !/^kind:\s*Namespace\b/m.test(c)) {
+        const checkNs = await cluster.kubectl("get", "namespace", ns).catch(() => null);
+        if (!checkNs || checkNs.exitCode !== 0) {
+          await cluster.kubectl("create", "namespace", ns).catch(() => {});
+        }
+      }
+      const r = await cluster.exec("kubectl apply -f -", { stdin: c }).catch(() => null);
+      if (r && r.exitCode === 0) {
+        applied++;
+      } else if (r && (r.stderr || r.output)) {
+        logs.push(`[apply ${p}] ${(r.stderr || r.output).trim()}`);
+      }
+    }
+  }
+
   seededQids.add(qid);
-  return { ok, output: logs.join("\n").trim() };
+  return { ok, output: logs.join("\n").trim(), filesWritten, applied };
 }
 
 function splitResource(res: string): [string, string] {
