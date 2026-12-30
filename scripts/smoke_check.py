@@ -118,6 +118,19 @@ def main() -> int:
             st, pr2 = req(base, "POST", "/api/chaos/probe")
             assert st == 200 and pr2.get("ok") is True and pr2.get("httpCode") == 200, f"/api/chaos/probe healed bad: {pr2}"
 
+            st, ctxs = req(base, "GET", "/api/clusters/contexts")
+            assert st == 200 and len(ctxs.get("contexts", [])) >= 3, f"/api/clusters/contexts bad: {ctxs}"
+            st, sec = req(base, "GET", "/api/security/events")
+            assert st == 200 and sec.get("count", 0) >= 3, f"/api/security/events bad: {sec}"
+            st, sp = req(base, "GET", "/api/sprints")
+            assert st == 200 and len(sp.get("sprints", [])) == 5, f"/api/sprints bad: {sp}"
+            st, ex = req(base, "GET", "/api/explain/deployment")
+            assert st == 200 and ex.get("kind") == "Deployment", f"/api/explain bad: {ex}"
+            st, wr = req(base, "POST", "/api/warroom/create", {"title": "Smoke Room"})
+            assert st == 200 and len(wr.get("code", "")) == 6, f"/api/warroom/create bad: {wr}"
+            st, sn = req(base, "POST", "/api/snapshots/save", {"label": "smoke-snap"})
+            assert st == 200 and sn.get("ok") is True, f"/api/snapshots/save bad: {sn}"
+
             print(f"SMOKE OK: {len(banks['banks'])} banks, roadmaps, srs, topology, file edit/diff, chaos inject/heal verified on {base}")
             return 0
         finally:

@@ -22,6 +22,7 @@ import { FileEditorModal } from "./components/FileEditorModal";
 import { CustomLabModal } from "./components/CustomLabModal";
 import { CommandPaletteModal, SettingsModal, loadUISettings, type UISettings } from "./components/GlobalModals";
 import { UpgradesPanel } from "./components/UpgradesPanel";
+import { OperationsHub } from "./components/OperationsHub";
 import { TerminalPane } from "./TerminalPane";
 import { TabernetesPane } from "./TabernetesPane";
 import { hasRegistryMirror } from "./tabernetesClient";
@@ -101,6 +102,7 @@ export function App() {
   const [uiSettings, setUiSettings] = useState<UISettings>(loadUISettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customLabOpen, setCustomLabOpen] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
   const [editorPath, setEditorPath] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [diffFiles, setDiffFiles] = useState<ChangedFileItem[]>([]);
@@ -189,6 +191,7 @@ export function App() {
         onClose={() => setPaletteOpen(false)}
         actions={[
           { label: "Open Settings", hint: "theme, presets, OTA", onRun: () => setSettingsOpen(true) },
+          { label: "SRE Operations Hub", hint: "Sprints, Clusters, Security, Snapshots, Explain, War Room", onRun: () => setHubOpen(true) },
           { label: "Custom Lab Builder", hint: "create/import", onRun: () => setCustomLabOpen(true) },
           { label: "Check for Updates", hint: "OTA", onRun: () => window.dispatchEvent(new Event("kf-check-updates")) },
           { label: "Modified Lab Files (Diff)", hint: `Δ ${diffCount} changed`, onRun: () => { refreshDiff(); setDiffModalOpen(true); } },
@@ -224,6 +227,12 @@ export function App() {
       />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={uiSettings} onChange={setUiSettings} />
       <CustomLabModal open={customLabOpen} onClose={() => setCustomLabOpen(false)} />
+      <OperationsHub
+        open={hubOpen}
+        onClose={() => setHubOpen(false)}
+        onSessionChanged={() => refresh()}
+        activeSessionRunning={session.state === "running"}
+      />
       <FileEditorModal
         open={editorOpen}
         path={editorPath}
@@ -1799,9 +1808,19 @@ export now="--force --grace-period=0"`}
                     {q.checks?.map((c) => (
                       <div key={c.id} className={`check-row ${c.passed ? "check-pass" : "check-fail"}`}>
                         <span>{c.passed ? "✓" : "✗"}</span>
-                        <div>
-                          <strong>{c.desc}</strong> ({c.earned}/{c.points} pts) — {c.message}
+                        <div style={{ flex: 1 }}>
+                          <div><strong>{c.desc}</strong> ({c.earned}/{c.points} pts) — {c.message}</div>
                           {c.why && <div className="muted" style={{ fontSize: "0.78rem" }}>{c.why}</div>}
+                          {!c.passed && (c.actual || c.expect) && (
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 4, fontSize: 11, fontFamily: "monospace" }}>
+                              <div style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.35)", borderRadius: 5, padding: "3px 6px" }}>
+                                <strong>Actual:</strong> {c.actual || "(missing)"}
+                              </div>
+                              <div style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.35)", borderRadius: 5, padding: "3px 6px" }}>
+                                <strong>Expected:</strong> {c.expect || "(healthy)"}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -1901,6 +1920,7 @@ export now="--force --grace-period=0"`}
             <span className="pill pill-blue">k3s lite + xterm.js</span>
           )}
           <span className="pill pill-green">answer-key isolated</span>
+          <button className="btn btn-sm" onClick={() => setHubOpen(true)}>⚡ SRE Hub</button>
           <button className="btn btn-sm" onClick={() => setCustomLabOpen(true)}>+ Create Lab</button>
           <UpdateVersionPill ctrl={ota} />
           <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
