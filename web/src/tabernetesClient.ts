@@ -156,10 +156,83 @@ const CLUSTER_SCOPED_KINDS = new Set([
   "GatewayClass",
 ]);
 
-export async function ensureGatewayCRD(cluster: Cluster): Promise<void> {
-  await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_CLASS_CRD }).catch(() => {});
-  await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_CRD }).catch(() => {});
-  await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_HTTPROUTE_CRD }).catch(() => {});
+let gatewayCRDCount = 0;
+
+export function getInstalledGatewayCRDCount(): number {
+  return gatewayCRDCount;
+}
+
+function makeGatewayCRDObj(plural: string, singular: string, kind: string, shortName: string, scope: "Cluster" | "Namespaced") {
+  return {
+    apiVersion: "apiextensions.k8s.io/v1",
+    kind: "CustomResourceDefinition",
+    metadata: {
+      name: `${plural}.gateway.networking.k8s.io`,
+    },
+    spec: {
+      group: "gateway.networking.k8s.io",
+      scope,
+      names: {
+        plural,
+        singular,
+        kind,
+        listKind: `${kind}List`,
+        shortNames: [shortName],
+      },
+      versions: [
+        {
+          name: "v1",
+          served: true,
+          storage: true,
+          schema: {
+            openAPIV3Schema: {
+              type: "object",
+              "x-kubernetes-preserve-unknown-fields": true,
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
+export async function ensureGatewayCRD(cluster: Cluster): Promise<number> {
+  const defs = [
+    makeGatewayCRDObj("gatewayclasses", "gatewayclass", "GatewayClass", "gc", "Cluster"),
+    makeGatewayCRDObj("gateways", "gateway", "Gateway", "gtw", "Namespaced"),
+    makeGatewayCRDObj("httproutes", "httproute", "HTTPRoute", "hr", "Namespaced"),
+  ];
+  let ok = 0;
+  for (const crd of defs) {
+    try {
+      const resp = await cluster.api.fetch("/apis/apiextensions.k8s.io/v1/customresourcedefinitions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(crd),
+      });
+      if (resp.ok || resp.status === 409) {
+        ok++;
+      } else {
+        // Fallback to kubectl apply for environments where POST schema differs
+        const yaml =
+          crd.spec.names.kind === "GatewayClass"
+            ? GATEWAY_CLASS_CRD
+            : crd.spec.names.kind === "Gateway"
+            ? GATEWAY_CRD
+            : GATEWAY_HTTPROUTE_CRD;
+        const r = await cluster.exec("kubectl apply -f -", { stdin: yaml }).catch(() => null);
+        if (r && r.exitCode === 0) {
+          ok++;
+        } else {
+          console.warn(`[kube-forge] Failed to register CRD ${crd.metadata.name}: HTTP ${resp.status}`, await resp.text().catch(() => ""));
+        }
+      }
+    } catch (e) {
+      console.warn(`[kube-forge] Error registering CRD ${crd.metadata.name}:`, e);
+    }
+  }
+  gatewayCRDCount = ok;
+  return ok;
 }
 
 const NON_APPLY_KINDS = new Set([

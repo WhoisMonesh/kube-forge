@@ -6,6 +6,29 @@ import {
   type TabernetesState,
 } from "./tabernetesClient";
 
+let sharedTermHost: HTMLDivElement | null = null;
+let parkingLot: HTMLDivElement | null = null;
+
+function getSharedTermHost(): HTMLDivElement {
+  if (!sharedTermHost) {
+    sharedTermHost = document.createElement("div");
+    sharedTermHost.style.flex = "1";
+    sharedTermHost.style.width = "100%";
+    sharedTermHost.style.height = "100%";
+    sharedTermHost.style.minHeight = "340px";
+  }
+  return sharedTermHost;
+}
+
+function getParkingLot(): HTMLDivElement {
+  if (!parkingLot) {
+    parkingLot = document.createElement("div");
+    parkingLot.style.display = "none";
+    document.body.appendChild(parkingLot);
+  }
+  return parkingLot;
+}
+
 export function TabernetesPane({ onReady }: { onReady?: () => void }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const onReadyRef = useRef(onReady);
@@ -20,9 +43,15 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
 
   useEffect(() => {
     const unsub = subscribeTabernetes(setSt);
-    if (hostRef.current) {
-      startTabernetes(hostRef.current)
+    const slot = hostRef.current;
+    const termHost = getSharedTermHost();
+    if (slot) {
+      slot.appendChild(termHost);
+      // Notify xterm.js FitAddon to recalculate dimensions after re-attaching.
+      requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      startTabernetes(termHost)
         .then(() => {
+          requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
           onReadyRef.current?.();
         })
         .catch(() => {
@@ -31,6 +60,9 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
     }
     return () => {
       unsub();
+      if (termHost.parentElement === slot) {
+        getParkingLot().appendChild(termHost);
+      }
     };
   }, []);
 

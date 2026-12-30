@@ -434,7 +434,17 @@ export function App() {
     });
     setNoteText(localStorage.getItem(`kf.note.${session.seed}.${currentMeta.id}`) || "");
     api.question(currentMeta.id).then(setQDetail).catch((e) => setError(e.message));
-    api.focus(currentMeta.id).catch(() => {});
+    if (isWasmMode() && session.examType === "hands-on") {
+      api.focus(currentMeta.id)
+        .then(() => {
+          if (appInfo?.profile === "tabernetes-wasm") {
+            setSeedMsg(`Tabernetes ready — ${currentMeta.id} files & live resources seeded`);
+          }
+        })
+        .catch(() => {});
+    } else {
+      api.focus(currentMeta.id).catch(() => {});
+    }
   }, [session.state, currentMeta?.id, session.seed]);
 
   const openTips = async (bankId: string) => {

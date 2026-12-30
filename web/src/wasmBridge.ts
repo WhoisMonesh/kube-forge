@@ -36,6 +36,7 @@ import {
   ensureGatewayCRD,
   extractNamespacesFromScript,
   getActiveCluster,
+  getInstalledGatewayCRDCount,
   getTabernetesNodes,
   getTabernetesOverview,
   gradeQuestionOnTabernetes,
@@ -328,7 +329,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (path === "/api/lab/health") {
     return {
       clusterReady: true,
-      gatewayCRDs: cluster ? 0 : 1,
+      gatewayCRDs: cluster ? getInstalledGatewayCRDCount() : 3,
       desktopReady: false,
       openerReady: false,
     } as T;
