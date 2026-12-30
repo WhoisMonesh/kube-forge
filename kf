@@ -46,8 +46,36 @@ ensure_docker() {
       sleep 1
     done
   fi
-  echo "Error: Docker is not reachable. Install/start OrbStack (brew install --cask orbstack) or Docker Desktop." >&2
+  if command -v colima >/dev/null 2>&1; then
+    mem_gb=4
+    cpu_cnt=4
+    if [ "$(uname -s)" = "Darwin" ]; then
+      total_bytes="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
+      if [ "$total_bytes" -gt 0 ] && [ "$total_bytes" -le 9000000000 ]; then
+        cpu_cnt=2
+        mem_gb=4
+      fi
+    fi
+    echo "==> Starting Colima VM (--cpu ${cpu_cnt} --memory ${mem_gb})..."
+    colima start --cpu "$cpu_cnt" --memory "$mem_gb"
+    for _ in $(seq 1 30); do
+      docker info >/dev/null 2>&1 && return 0
+      sleep 1
+    done
+  fi
+  echo "Error: Docker is not reachable. Install/start OrbStack (brew install --cask orbstack), Colima (colima start), or Docker Desktop." >&2
   exit 1
+}
+
+compose() {
+  if docker compose version >/dev/null 2>&1; then
+    docker compose "$@"
+  elif command -v docker-compose >/dev/null 2>&1; then
+    docker-compose "$@"
+  else
+    echo "Error: neither 'docker compose' plugin nor 'docker-compose' was found." >&2
+    exit 1
+  fi
 }
 
 cmd=${1:-help}
@@ -187,11 +215,11 @@ case "$cmd" in
         ;;
       full)
         ensure_docker
-        docker compose -f deploy/full/compose.yaml up -d --build kf-server
+        compose -f deploy/full/compose.yaml up -d --build kf-server
         ;;
       lite)
         ensure_docker
-        docker compose -f deploy/k3s/compose.yaml up -d --build kf-server
+        compose -f deploy/k3s/compose.yaml up -d --build kf-server
         ;;
       local)
         if command -v go >/dev/null 2>&1; then
@@ -244,7 +272,7 @@ case "$cmd" in
     ;;
   up)
     banner
-    if [ "$profile" = "apple" ] || { [ "$profile" = "lite" ] && ! docker info >/dev/null 2>&1 && ! command -v orbctl >/dev/null 2>&1 && command -v container >/dev/null 2>&1; }; then
+    if [ "$profile" = "apple" ] || { [ "$profile" = "lite" ] && ! docker info >/dev/null 2>&1 && ! command -v orbctl >/dev/null 2>&1 && ! command -v colima >/dev/null 2>&1 && command -v container >/dev/null 2>&1; }; then
       exec bash "$SCRIPT_DIR/deploy/apple/up.sh"
     fi
     ensure_docker
@@ -265,9 +293,9 @@ case "$cmd" in
     export KF_CHANNEL="$(git rev-parse --abbrev-ref HEAD 2>/dev/null | grep -q '^dev$' && echo nightly || echo stable)"
     export KF_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if [ "$profile" = "full" ]; then
-      docker compose -f deploy/full/compose.yaml up -d --build
+      compose -f deploy/full/compose.yaml up -d --build
     else
-      docker compose -f deploy/k3s/compose.yaml up -d --build
+      compose -f deploy/k3s/compose.yaml up -d --build
     fi
     echo "Waiting for kube-forge API & k3s cluster at http://localhost:8090 ..."
     for _ in $(seq 1 60); do
@@ -281,13 +309,13 @@ case "$cmd" in
     echo "kube-forge (${profile}) started at http://localhost:8090 (still warming up k3s)"
     ;;
   down)
-    docker compose -f deploy/k3s/compose.yaml down --remove-orphans 2>/dev/null || true
-    docker compose -f deploy/full/compose.yaml down --remove-orphans 2>/dev/null || true
+    compose -f deploy/k3s/compose.yaml down --remove-orphans 2>/dev/null || true
+    compose -f deploy/full/compose.yaml down --remove-orphans 2>/dev/null || true
     bash "$SCRIPT_DIR/deploy/apple/down.sh" 2>/dev/null || true
     ;;
   status)
     echo "=== kube-forge containers ==="
-    docker compose -f deploy/k3s/compose.yaml ps 2>/dev/null || true
+    compose -f deploy/k3s/compose.yaml ps 2>/dev/null || true
     echo "=== memory usage ==="
     docker stats --no-stream --format "{{.Name}}: {{.MemUsage}}" 2>/dev/null | grep kube-forge || true
     echo "=== readiness ==="
@@ -296,18 +324,21 @@ case "$cmd" in
     ;;
   logs)
     svc=${2:-kf-server}
-    exec docker compose -f deploy/k3s/compose.yaml logs -f --tail=100 "$svc"
+    if docker compose version >/dev/null 2>&1; then
+      exec docker compose -f deploy/k3s/compose.yaml logs -f --tail=100 "$svc"
+    fi
+    exec docker-compose -f deploy/k3s/compose.yaml logs -f --tail=100 "$svc"
     ;;
   topology-up)
     ensure_docker
-    docker compose -f deploy/topology/docker-compose.yml up -d
+    compose -f deploy/topology/docker-compose.yml up -d
     echo "Topology stack started — Gateway http://localhost:8088/healthz | Prometheus http://localhost:9099"
     ;;
   topology-down)
-    docker compose -f deploy/topology/docker-compose.yml down --remove-orphans 2>/dev/null || true
+    compose -f deploy/topology/docker-compose.yml down --remove-orphans 2>/dev/null || true
     ;;
   topology-status)
-    docker compose -f deploy/topology/docker-compose.yml ps 2>/dev/null || true
+    compose -f deploy/topology/docker-compose.yml ps 2>/dev/null || true
     ;;
   reset-state)
     rm -rf .data
@@ -321,8 +352,8 @@ case "$cmd" in
   uninstall)
     banner
     echo "Removing kube-forge containers, volumes, and images..."
-    docker compose -f deploy/k3s/compose.yaml down -v --remove-orphans 2>/dev/null || true
-    docker compose -f deploy/full/compose.yaml down -v --remove-orphans 2>/dev/null || true
+    compose -f deploy/k3s/compose.yaml down -v --remove-orphans 2>/dev/null || true
+    compose -f deploy/full/compose.yaml down -v --remove-orphans 2>/dev/null || true
     bash "$SCRIPT_DIR/deploy/apple/down.sh" --delete-cluster 2>/dev/null || true
     docker rmi kube-forge-kf-server kube-forge-kf-proxy kube-forge-kf-desktop 2>/dev/null || true
     rm -f "$HOME/.local/bin/kube-forge"
