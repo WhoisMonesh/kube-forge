@@ -341,7 +341,7 @@ def normalize_obj(obj, default_ns="default", st=None):
     ns = meta.get("namespace", default_ns)
     if kind == "Secret" and isinstance(obj.get("stringData"), dict):
         data = obj.setdefault("data", {})
-        for k, v in obj["stringData"].items():
+        for k, v in obj.pop("stringData").items():
             data[k] = base64.b64encode(str(v).encode()).decode()
     if kind == "Namespace":
         lbls = meta.setdefault("labels", {})
