@@ -79,7 +79,6 @@ export function App() {
   const [checkAllMap, setCheckAllMap] = useState<Record<string, "correct" | "partial" | "failed">>({});
   const [checkingAll, setCheckingAll] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteQuery, setPaletteQuery] = useState("");
   const [bookmarks, setBookmarks] = useState<{ key: string; bankId: string; qid: string; title: string }[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("kf.bookmarks") || "[]");
@@ -187,10 +186,32 @@ export function App() {
           { label: "Check for Updates", hint: "OTA", onRun: () => window.dispatchEvent(new Event("kf-check-updates")) },
           { label: "Modified Lab Files (Diff)", hint: `Δ ${diffCount} changed`, onRun: () => { refreshDiff(); setDiffModalOpen(true); } },
           ...(session.state === "running" && session.examType === "hands-on"
-            ? [{ label: "Inspect Staged File", hint: "View | Edit | Diff", onRun: openFirstStagedFile }]
+            ? [
+                { label: "Inspect Staged File", hint: "View | Edit | Diff", onRun: openFirstStagedFile },
+                { label: "Switch to Terminal", hint: "Pane", onRun: () => setRightTab("terminal") },
+                { label: "Switch to Cluster Overview", hint: "Pane", onRun: () => setRightTab("cluster") },
+                { label: "Switch to Docs & Proxy", hint: "Pane", onRun: () => setRightTab("docs") },
+              ]
             : []),
+          ...(session.state === "running" && session.helpAllowed
+            ? [{ label: "Run Check All Tasks (Parallel)", hint: "Grading", onRun: runCheckAll }]
+            : []),
+          ...(session.state === "running" && session.bankId
+            ? [{ label: "Open Exam Tips & Cheat Sheet", hint: "Tools", onRun: () => openTips(session.bankId!) }]
+            : []),
+          ...(session.state === "running"
+            ? [{ label: "Toggle Scratchpad Notes", hint: "Tools", onRun: () => setNotesOpen((v) => !v) }]
+            : []),
+          { label: "Cycle Theme (System / Light / Dark)", hint: "Theme", onRun: cycleTheme },
           ...(session.state === "running" && session.durationSeconds > 0
             ? [{ label: paused ? "Resume Timer" : "Pause Timer", hint: "clock", onRun: togglePause }]
+            : []),
+          ...(session.state === "running"
+            ? (session.questions || []).map((q, i) => ({
+                label: `Task #${i + 1}: ${q.title}`,
+                hint: q.domain,
+                onRun: () => setActiveQ(i),
+              }))
             : []),
         ]}
       />
@@ -331,7 +352,6 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
-        setPaletteQuery("");
         return;
       }
       if (e.key === "Escape" && paletteOpen) {
@@ -765,7 +785,7 @@ export function App() {
             {session.bankId && (
               <button className="btn btn-ghost btn-sm" onClick={() => openTips(session.bankId!)} title="Exam tips (t)">Tips</button>
             )}
-            <button className="btn btn-ghost btn-sm" onClick={() => { setPaletteOpen(true); setPaletteQuery(""); }} title="Command palette (Cmd/Ctrl+K)">⌘K</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setPaletteOpen(true)} title="Command palette (Cmd/Ctrl+K)">⌘K</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setNotesOpen((v) => !v)} title="Task scratchpad">Notes</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setHelpOpen(true)} title="Shortcuts (?)">?</button>
@@ -1519,59 +1539,6 @@ export now="--force --grace-period=0"`}
             </div>
           </div>
         )}
-
-        {paletteOpen && (() => {
-          const actions: { label: string; group: string; run: () => void }[] = [
-            { label: "Switch to Terminal (xterm.js)", group: "Pane", run: () => setRightTab("terminal") },
-            { label: "Switch to Desktop + Firefox (noVNC)", group: "Pane", run: () => setRightTab("desktop") },
-            { label: "Switch to Docs & Proxy", group: "Pane", run: () => setRightTab("docs") },
-            { label: "Switch to Cluster Overview", group: "Pane", run: () => setRightTab("cluster") },
-            { label: "Toggle Scratchpad Notes", group: "Tools", run: () => setNotesOpen((v) => !v) },
-            { label: "Cycle Theme (System / Light / Dark)", group: "Tools", run: cycleTheme },
-            ...(session.bankId ? [{ label: "Open Exam Tips & Cheat Sheet", group: "Tools", run: () => openTips(session.bankId!) }] : []),
-            ...(session.helpAllowed ? [{ label: "Run Check All Tasks (Parallel)", group: "Grading", run: runCheckAll }] : []),
-            ...(session.questions || []).map((q, i) => ({
-              label: `Task #${i + 1}: ${q.title}`,
-              group: q.domain,
-              run: () => setActiveQ(i),
-            })),
-          ];
-          const pq = paletteQuery.trim().toLowerCase();
-          const filtered = pq ? actions.filter((a) => `${a.group} ${a.label}`.toLowerCase().includes(pq)) : actions;
-          return (
-            <div className="dialog-backdrop" onClick={() => setPaletteOpen(false)}>
-              <div className="dialog" role="dialog" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
-                <input
-                  autoFocus
-                  type="text"
-                  className="input"
-                  style={{ width: "100%", marginBottom: "0.6rem" }}
-                  placeholder="Jump to task, tab, or action..."
-                  value={paletteQuery}
-                  onChange={(e) => setPaletteQuery(e.target.value)}
-                />
-                <div style={{ maxHeight: 320, overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                  {filtered.length === 0 ? (
-                    <div className="muted" style={{ fontSize: "0.84rem", padding: "0.5rem" }}>No matching actions</div>
-                  ) : (
-                    filtered.map((a, idx) => (
-                      <button
-                        key={`${a.group}-${a.label}-${idx}`}
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ justifyContent: "space-between", textAlign: "left", padding: "0.45rem 0.65rem" }}
-                        onClick={() => { a.run(); setPaletteOpen(false); }}
-                      >
-                        <span>{a.label}</span>
-                        <span className="pill">{a.group}</span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
       </div>
     );
   }

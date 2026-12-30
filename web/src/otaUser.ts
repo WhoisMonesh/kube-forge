@@ -69,22 +69,44 @@ export interface GitHubReleaseInfo {
   name?: string;
 }
 
-export async function fetchLatestGitHubRelease(repo = "WhoisMonesh/kube-forge"): Promise<GitHubReleaseInfo | null> {
+const GH_CACHE_KEY = "kf.ota.ghReleaseCache";
+const GH_BACKOFF_KEY = "kf.ota.ghBackoffUntil";
+const GH_CACHE_TTL_MS = 30 * 60 * 1000;
+const GH_BACKOFF_MS = 60 * 60 * 1000;
+
+export async function fetchLatestGitHubRelease(repo = "WhoisMonesh/kube-forge", force = false): Promise<GitHubReleaseInfo | null> {
   try {
+    if (!force) {
+      const backoffUntil = Number(localStorage.getItem(GH_BACKOFF_KEY) || "0") || 0;
+      if (Date.now() < backoffUntil) return null;
+      const rawCache = localStorage.getItem(GH_CACHE_KEY);
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache) as { ts: number; data: GitHubReleaseInfo };
+        if (parsed?.data && Date.now() - parsed.ts < GH_CACHE_TTL_MS) {
+          return parsed.data;
+        }
+      }
+    }
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
     });
+    if (res.status === 403 || res.status === 429) {
+      localStorage.setItem(GH_BACKOFF_KEY, String(Date.now() + GH_BACKOFF_MS));
+      return null;
+    }
     if (!res.ok) return null;
     const data = await res.json();
     const tag = String(data.tag_name || "").trim();
     if (!tag) return null;
-    return {
+    const info: GitHubReleaseInfo = {
       tag,
       version: tag.replace(/^v/i, ""),
       url: String(data.html_url || `https://github.com/${repo}/releases/latest`),
       name: data.name ? String(data.name) : undefined,
     };
+    localStorage.setItem(GH_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: info }));
+    return info;
   } catch {
     return null;
   }
