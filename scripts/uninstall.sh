@@ -77,7 +77,8 @@ ART
     step "Removing kube-forge Docker containers, volumes, network, and images"
     for cfg in \
       "$INSTALL_DIR/deploy/k3s/compose.yaml" \
-      "$INSTALL_DIR/deploy/full/compose.yaml"; do
+      "$INSTALL_DIR/deploy/full/compose.yaml" \
+      "$INSTALL_DIR/deploy/topology/compose.yaml"; do
       if [ -f "$cfg" ]; then
         run docker compose -f "$cfg" down -v --remove-orphans || true
       fi

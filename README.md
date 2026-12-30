@@ -42,6 +42,9 @@ Every bank has domain weights summing to 100%, verified `docs[]` links, a built-
 - **3-Tier Progressive Hints:** Every single hands-on lab (163/163) guides you cleanly from **Where to look** → **How to inspect** → **Fix strategy** without spoiling the verbatim fix.
 - **Global Modals, Settings & Custom Lab Builder:** `⌘K` Command Palette, `⚙ Settings` (Guided Practice / Strict Exam presets, feature toggles, terminal font size slider, Dark/Light theme, Export/Import Notes & Bookmarks, **Check for Updates**), and **`+ Create Lab`** (`.kubeforge-lab.json` builder in `localStorage`) accessible in every view.
 - **Skill Trees, SRS, Live Topology SVG & Chaos Drills:** Chronological streak-based Spaced Repetition (`1d → 3d → 7d → 14d → 30d`), Career Skill Trees with downloadable `kube-forge-certificate.svg`, interactive **Topology SVG** with one-click **Chaos Fault Drills & Heal All**, plus `deploy/topology/` Docker stack (`./kf topology-up|topology-down|topology-status`).
+- **Per-Lab Animated Topology & Chaos Studio (`LabTopologyStudio.tsx`):** Built right into every active hands-on lab — shows real **Broken → Fixing → Started** lifecycle animations driven by live checks, pods, and events; **`Before (Broken)` / `Live State` / `After Fix`** toggle; **`Flow` / `Blast Radius` / `Startup Order`** layers; hop-by-hop **`▶ Trace Request`**; 3-column **What Is Broken / Work On Fix / Started After Fix** storyboard; node deep-dive inspector with File Inspector jump; real `kubectl` chaos inject/heal for all 8 drills; MTTR clock; incident timeline; and SVG export.
+- **SRE Operations Hub (`⚡ SRE Hub`):** 10 enterprise upgrades on both `main` and `dev` WASM — Multi-Cluster Context Switching, Live Streaming Cluster Watch SSE, Side-by-Side **Actual vs. Expected** diffs on Results, Security Events (Falco/Audit/PSA), 5 Timed Domain Sprints, Persistent Exam Snapshots & Resume, Offline `kubectl explain` / Schema Explorer, Custom Bank Pack Validator, client-side **Anki (`.tsv`) & CSV** SRS export, and Collaborative War-Room leaderboards.
+- **Browser WASM Live Cluster Parity (`dev`):** Registers `GatewayClass`, `Gateway`, and `HTTPRoute` CRDs inside **Tabernetes**, runs real `1/1 Running` pods via the Cloudflare Worker CORS mirror, syncs edits two ways between File Inspector and the Tabernetes shell, and seeds **16/16** CKA, CKAD, and CKS scenarios cleanly.
 - **Session QoL:** Exact Pause/Resume timer (`pausedAtRef = Date.now()`), **Export PIR (.md)** Post-Incident Review on Results, and **Retry Failed (N) · Fresh Names**.
 - **Per-User OTA Update System (`main` + `dev` WASM):** Detects both GitHub Releases semver and branch commits (with direct browser fallback), per-user `localStorage` **Remind Me Later (30m)** and **Skip This Version**, 60s poll + tab focus checks, and a persistent floating **`↑ Update vX.Y.Z`** pill.
 
@@ -59,6 +62,16 @@ curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts
 **Windows (PowerShell — interactive: Docker Desktop / Rancher Desktop / Podman Desktop):**
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1))) -AutoUp
+```
+
+**Package managers (Homebrew on macOS/Linux · Scoop on Windows):**
+```bash
+# macOS / Linux (Homebrew)
+brew install WhoisMonesh/tap/kube-forge
+
+# Windows (Scoop)
+scoop bucket add whoismonesh https://github.com/WhoisMonesh/scoop-bucket
+scoop install kube-forge
 ```
 
 <details>

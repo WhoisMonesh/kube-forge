@@ -1,5 +1,5 @@
 ﻿param(
-  [string]$Ref = "v0.4.0",
+  [string]$Ref = "v0.7.1",
   [ValidateSet("", "docker", "rancher", "podman", "skip")]
   [string]$Runtime = "",
   [switch]$AutoUp,
