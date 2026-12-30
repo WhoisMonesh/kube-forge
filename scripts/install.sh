@@ -7,7 +7,7 @@ main() {
   REPO_URL="https://github.com/WhoisMonesh/kube-forge.git"
   INSTALL_DIR="${KUBE_FORGE_HOME:-$HOME/.kube-forge}"
   BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
-  REF="${KUBE_FORGE_REF:-v0.4.0}"
+  REF="${KUBE_FORGE_REF:-v0.7.1}"
   AUTO_UP="${KUBE_FORGE_AUTO_UP:-0}"
   RUNTIME="${KUBE_FORGE_RUNTIME:-}"
   UNINSTALL=0
@@ -25,7 +25,7 @@ main() {
 usage: install.sh [options]
   --runtime=orbstack|docker|apple-container|skip   Container runtime to install if missing
   --auto-up                                         Start kube-forge immediately after install
-  --ref=<tag>                                       Git ref/tag to install (default: v0.3.2)
+  --ref=<tag>                                       Git ref/tag to install (default: v0.7.1)
   --uninstall                                       Remove kube-forge cleanly
   --remove-runtime                                  With --uninstall, also remove OrbStack/Docker/Apple container
 USAGE

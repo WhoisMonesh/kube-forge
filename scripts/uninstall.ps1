@@ -42,7 +42,7 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
   docker info *> $null
   if ($LASTEXITCODE -eq 0) {
     Write-Host "==> Removing kube-forge Docker containers, volumes, network, and images" -ForegroundColor Cyan
-    foreach ($rel in @("deploy\k3s\compose.yaml", "deploy\full\compose.yaml")) {
+    foreach ($rel in @("deploy\k3s\compose.yaml", "deploy\full\compose.yaml", "deploy\topology\compose.yaml")) {
       $cfg = Join-Path $InstallDir $rel
       if (Test-Path $cfg) {
         Invoke-Step "docker compose -f $cfg down -v --remove-orphans" {
