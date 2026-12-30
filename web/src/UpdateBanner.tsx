@@ -91,7 +91,7 @@ export function useOtaUpdater(): UpdateController {
 
       const curVer = st?.currentVersion || (typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.7.1");
       const curCommit = st?.currentCommit || (typeof __KF_COMMIT__ !== "undefined" ? __KF_COMMIT__ : "");
-      if (!st || !st.updateAvailable) {
+      if (!isWasmMode() && (!st || !st.updateAvailable)) {
         const gh = await fetchLatestGitHubRelease("WhoisMonesh/kube-forge");
         if (gh && isNewerSemver(gh.version, curVer)) {
           st = {
