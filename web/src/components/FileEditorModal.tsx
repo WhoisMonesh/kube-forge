@@ -4,12 +4,14 @@ import { api, type FileDiff } from "../api";
 interface Props {
   open: boolean;
   path: string;
+  allFiles?: string[];
+  onSelectPath?: (p: string) => void;
   onClose: () => void;
   onSaved?: (count: number) => void;
   onRecheck?: () => void;
 }
 
-export function FileEditorModal({ open, path, onClose, onSaved, onRecheck }: Props) {
+export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClose, onSaved, onRecheck }: Props) {
   const [tab, setTab] = useState<"view" | "edit" | "diff">("view");
   const [content, setContent] = useState("");
   const [draft, setDraft] = useState("");
@@ -92,6 +94,26 @@ export function FileEditorModal({ open, path, onClose, onSaved, onRecheck }: Pro
             </button>
           ))}
         </div>
+
+        {allFiles.length > 1 && onSelectPath && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+            {allFiles.map((fp) => {
+              const name = fp.split("/").pop() || fp;
+              const active = fp === path;
+              return (
+                <button
+                  key={fp}
+                  className={`btn btn-sm ${active ? "btn-primary" : ""}`}
+                  style={{ fontFamily: "monospace", fontSize: 11.5 }}
+                  title={fp}
+                  onClick={() => onSelectPath(fp)}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {err && <div style={{ color: "#f87171", marginBottom: 8, fontSize: 13 }}>{err}</div>}
         {msg && <div style={{ color: "#34d399", marginBottom: 8, fontSize: 13 }}>{msg}</div>}
