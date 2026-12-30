@@ -99,6 +99,7 @@ export function App() {
   const [editorPath, setEditorPath] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [diffFiles, setDiffFiles] = useState<ChangedFileItem[]>([]);
+  const [allStagedFiles, setAllStagedFiles] = useState<string[]>([]);
   const [diffCount, setDiffCount] = useState(0);
   const [diffModalOpen, setDiffModalOpen] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -112,6 +113,7 @@ export function App() {
     api.systemDiffSummary()
       .then((d) => {
         setDiffFiles(d.files || []);
+        setAllStagedFiles(d.all || []);
         setDiffCount(d.count || 0);
       })
       .catch(() => {});
@@ -220,6 +222,8 @@ export function App() {
       <FileEditorModal
         open={editorOpen}
         path={editorPath}
+        allFiles={Array.from(new Set([...(qDetail?.markdown?.match(/\/opt\/course\/[A-Za-z0-9_.\-/]+/g) || []), ...allStagedFiles]))}
+        onSelectPath={(p) => setEditorPath(p)}
         onClose={() => setEditorOpen(false)}
         onSaved={(cnt) => { setDiffCount(cnt); refreshDiff(); }}
         onRecheck={
@@ -262,6 +266,24 @@ export function App() {
                   </div>
                 ))}
               </div>
+            )}
+            {allStagedFiles.length > 0 && (
+              <>
+                <h4 style={{ margin: "14px 0 6px", fontSize: 12.5, opacity: 0.8 }}>All Staged Files ({allStagedFiles.length})</h4>
+                <div style={{ display: "grid", gap: 5 }}>
+                  {allStagedFiles.map((fp) => (
+                    <div key={fp} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-raised, var(--bg))", border: "1px solid var(--border)", borderRadius: 8, padding: "6px 10px", gap: 10 }}>
+                      <code style={{ fontSize: 11.5, color: "var(--text)", wordBreak: "break-all" }}>{fp}</code>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => { setDiffModalOpen(false); setEditorPath(fp); setEditorOpen(true); }}
+                      >
+                        Open
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -907,6 +929,27 @@ export function App() {
                   )}
 
                   <Markdown content={qDetail.markdown} />
+
+                  {uiSettings.showInspector && session.examType === "hands-on" && (() => {
+                    const paths = Array.from(new Set(qDetail.markdown.match(/\/opt\/course\/[A-Za-z0-9_.\-/]+/g) || []));
+                    if (paths.length === 0) return null;
+                    return (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "0.45rem", alignItems: "center" }}>
+                        <span style={{ fontSize: "0.74rem", opacity: 0.7 }}>Staged files:</span>
+                        {paths.map((fp) => (
+                          <button
+                            key={fp}
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ fontFamily: "monospace", fontSize: "0.75rem", padding: "2px 8px" }}
+                            onClick={() => { setEditorPath(fp); setEditorOpen(true); }}
+                          >
+                            {fp.split("/").pop()} ↗
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {uiSettings.showDocs && qDetail.docs && qDetail.docs.length > 0 && (
                     <div className="docs-list">
