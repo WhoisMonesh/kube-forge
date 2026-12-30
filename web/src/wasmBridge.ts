@@ -325,9 +325,7 @@ function restageVfsForSession(w: KfWasmRuntime, snap: SessionSnapshot, onlyQid?:
     }
     return;
   }
-  if (Object.keys(stagedFiles).length > 0) {
-    ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
-  }
+  ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
 }
 
 async function gradeAllOnTabernetes(w: KfWasmRuntime): Promise<Results> {
@@ -565,9 +563,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
         const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
         Object.assign(stagedFiles, extractFilesFromSetup(assets.setup || ""));
       }
-      if (Object.keys(stagedFiles).length > 0) {
-        ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
-      }
+      ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
     }
     if (cluster && snap.examType === "hands-on" && snap.questions?.[0]) {
       await ensureSessionClusterClean(cluster, w, snap, true);
