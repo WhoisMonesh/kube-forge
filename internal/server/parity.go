@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -561,6 +562,13 @@ func (s *Server) handleChaosInject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := strings.TrimSpace(req.Fault)
+	if s.clusterReady() {
+		if fi, err := os.Stat("deploy/topology/scripts/inject-chaos.sh"); err == nil && !fi.IsDir() {
+			go func(fault string) {
+				_ = exec.Command("bash", "deploy/topology/scripts/inject-chaos.sh", fault).Run()
+			}(f)
+		}
+	}
 	s.chaosMu.Lock()
 	if s.activeChaos == nil {
 		s.activeChaos = map[string]bool{}
@@ -580,6 +588,17 @@ func (s *Server) handleChaosHeal(w http.ResponseWriter, r *http.Request) {
 		Fault string `json:"fault"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
+	if s.clusterReady() {
+		if fi, err := os.Stat("deploy/topology/scripts/heal-chaos.sh"); err == nil && !fi.IsDir() {
+			target := req.Fault
+			if target == "" {
+				target = "all"
+			}
+			go func(t string) {
+				_ = exec.Command("bash", "deploy/topology/scripts/heal-chaos.sh", t).Run()
+			}(target)
+		}
+	}
 	s.chaosMu.Lock()
 	if req.Fault == "" || req.Fault == "all" {
 		if s.chaosSince != "" {
