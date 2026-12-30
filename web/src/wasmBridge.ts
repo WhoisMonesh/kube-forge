@@ -2,6 +2,8 @@ import type { Attempt, BankSummary, Results, SessionSnapshot } from "./api";
 import {
   clientChaosHeal,
   clientChaosInject,
+  clientChaosPreset,
+  clientChaosProbe,
   computeClientRoadmaps,
   computeClientSRS,
   ensureSessionStaged,
@@ -270,6 +272,15 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (path === "/api/chaos/heal") {
     const req = JSON.parse(body || "{}") as { fault?: string };
     return clientChaosHeal(req.fault || "all") as T;
+  }
+
+  if (path === "/api/chaos/preset") {
+    const req = JSON.parse(body || "{}") as { preset?: "random" | "storm" };
+    return clientChaosPreset(req.preset || "random") as T;
+  }
+
+  if (path === "/api/chaos/probe") {
+    return clientChaosProbe() as T;
   }
 
   if (path === "/api/session/start") {

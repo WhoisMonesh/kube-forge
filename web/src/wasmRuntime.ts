@@ -1,4 +1,4 @@
-import type { Attempt, BankSummary, ChangedFileItem, ChaosDrill, CheckResult, FileDiff, RoadmapTrack, SRSItem, TopologyEdge, TopologyNode, TopologySnapshot } from "./api";
+import type { Attempt, BankSummary, ChangedFileItem, ChaosDrill, ChaosEvent, CheckResult, FileDiff, ProbeHop, ProbeResult, RoadmapTrack, SRSItem, TopologyEdge, TopologyNode, TopologySnapshot, TopologySummary } from "./api";
 import { md5Hex, sha256Hex } from "./wasmHash";
 
 const VFS_CUR_KEY = "kf.wasm.vfs.cur";
@@ -6,6 +6,13 @@ const VFS_BASE_KEY = "kf.wasm.vfs.base";
 const STAGED_FOR_KEY = "kf.wasm.vfs.stagedFor";
 
 let chaosActive = new Set<string>();
+let chaosSince = "";
+let chaosEvents: ChaosEvent[] = [];
+
+function pushChaosEvent(kind: string, severity: ChaosEvent["severity"], message: string) {
+  const time = new Date().toISOString().slice(11, 19);
+  chaosEvents = [{ time, kind, severity, message }, ...chaosEvents].slice(0, 30);
+}
 
 function readMap(key: string): Record<string, string> {
   try {
@@ -192,46 +199,197 @@ export function computeClientRoadmaps(banks: BankSummary[], attempts: Attempt[])
 }
 
 export function getClientTopology(): TopologySnapshot {
-  const st = (...faults: string[]) => (faults.some((f) => chaosActive.has(f)) ? "down" : "up");
+  const has = (f: string) => chaosActive.has(f);
+  const resolveNode = (id: string) => {
+    let status: "up" | "degraded" | "down" = "up";
+    let latencyMs = 4;
+    let errorRatePct = 0.0;
+    let rps = 420;
+    const rootCauses: string[] = [];
+    const worst = (n: "up" | "degraded" | "down") => {
+      if (n === "down" || (n === "degraded" && status === "up")) status = n;
+    };
+    switch (id) {
+      case "gateway":
+        latencyMs = 6; rps = 480;
+        if (has("gateway-down")) { worst("down"); latencyMs = 5000; errorRatePct = 100; rps = 0; rootCauses.push("HTTPRoute detached from prod-gw; TLS listener degraded"); }
+        else if (has("apiserver-down") || has("scale-zero") || has("oom-crash")) { worst("degraded"); latencyMs = 420; errorRatePct = 48; rootCauses.push("Upstream backend returning HTTP 502/503"); }
+        break;
+      case "coredns":
+        latencyMs = 3; rps = 910;
+        if (has("dns-down")) { worst("down"); latencyMs = 3000; errorRatePct = 100; rps = 0; rootCauses.push("Forwarder loop to 127.0.0.1 causing SERVFAIL/timeout"); }
+        else if (has("apiserver-down")) { worst("degraded"); latencyMs = 180; errorRatePct = 12.5; rootCauses.push("Service watch cache stale due to API server outage"); }
+        break;
+      case "apiserver":
+        latencyMs = 8; rps = 650;
+        if (has("apiserver-down")) { worst("down"); latencyMs = 4500; errorRatePct = 100; rps = 0; rootCauses.push("Static pod flags / etcd TLS endpoint mismatch"); }
+        else if (has("etcd-pvc")) { worst("degraded"); latencyMs = 340; errorRatePct = 22; rootCauses.push("Persistent storage latency spiking Raft fsync"); }
+        break;
+      case "etcd":
+        latencyMs = 2; rps = 1200;
+        if (has("apiserver-down")) { worst("down"); latencyMs = 5000; errorRatePct = 100; rps = 0; rootCauses.push("Quorum unreachable on :2379"); }
+        else if (has("etcd-pvc")) { worst("degraded"); latencyMs = 290; errorRatePct = 18; rootCauses.push("PVC Pending / slow StorageClass binding"); }
+        break;
+      case "netpol":
+        latencyMs = 1; rps = 480;
+        if (has("netpol-block")) { worst("down"); latencyMs = 2000; errorRatePct = 100; rps = 0; rootCauses.push("Ingress selector blackholing frontend tier TCP traffic"); }
+        else if (has("dns-down")) { worst("degraded"); latencyMs = 120; errorRatePct = 14; rootCauses.push("Namespace selector resolution delayed by DNS outage"); }
+        break;
+      case "workload":
+        latencyMs = 12; rps = 480;
+        if (has("scale-zero")) { worst("down"); latencyMs = 0; errorRatePct = 100; rps = 0; rootCauses.push("Deployment scaled to 0/2 ready replicas"); }
+        else if (has("oom-crash")) { worst("down"); latencyMs = 1850; errorRatePct = 94; rps = 18; rootCauses.push("Container OOMKilled (16Mi limit) in CrashLoopBackOff"); }
+        else if (has("netpol-block") || has("gateway-down")) { worst("degraded"); latencyMs = 850; errorRatePct = 62; rps = 60; rootCauses.push("Traffic dropped before reaching healthy pods"); }
+        else if (has("dns-down")) { worst("degraded"); latencyMs = 620; errorRatePct = 38; rootCauses.push("Upstream DNS lookups timing out"); }
+        break;
+      case "metrics":
+        latencyMs = 5; rps = 160;
+        if (has("metrics-drop")) { worst("down"); latencyMs = 0; errorRatePct = 100; rps = 0; rootCauses.push("Prometheus scraping /broken-metrics; Alertmanager routed to null-drop"); }
+        else if (has("scale-zero") || has("oom-crash") || has("netpol-block") || has("apiserver-down")) { worst("degraded"); latencyMs = 240; errorRatePct = 28; rootCauses.push("Target scrape endpoints unreachable or partial"); }
+        break;
+    }
+    return { status, latencyMs, errorRatePct, rps, rootCauses };
+  };
+
+  const makeNode = (id: string, label: string, role: string, x: number, y: number, detail: string, namespace: string, kind: string, relatedLab: string, diagCommands: string[]): TopologyNode => ({
+    id, label, role, x, y, detail, namespace, kind, relatedLab, diagCommands, ...resolveNode(id),
+  });
+
   const nodes: TopologyNode[] = [
-    { id: "gateway", label: "Gateway / Ingress", role: "edge", status: st("gateway-down"), x: 80, y: 120, detail: "HTTPRoute / TLS :443" },
-    { id: "coredns", label: "CoreDNS", role: "dns", status: st("dns-down"), x: 250, y: 45, detail: "kube-dns :53" },
-    { id: "apiserver", label: "kube-apiserver", role: "control", status: st("apiserver-down"), x: 250, y: 120, detail: "API :6443" },
-    { id: "netpol", label: "NetworkPolicy", role: "policy", status: st("netpol-block"), x: 430, y: 120, detail: "L3/L4 isolation" },
-    { id: "workload", label: "App Deployment", role: "app", status: st("scale-zero", "netpol-block"), x: 600, y: 120, detail: "replicas: 2" },
-    { id: "etcd", label: "etcd / State", role: "storage", status: st("apiserver-down"), x: 250, y: 195, detail: "Raft :2379" },
-    { id: "metrics", label: "Observability", role: "obs", status: st("metrics-drop"), x: 600, y: 195, detail: "Prom / Alerts" },
+    makeNode("gateway", "Gateway / Ingress", "edge", 92, 130, "HTTPRoute / TLS :443", "edge-ingress", "Gateway", "cap02",
+      ["kubectl get gateway,httproute -A", "kubectl describe httproute -n edge-ingress"]),
+    makeNode("coredns", "CoreDNS", "dns", 272, 46, "kube-dns :53", "kube-system", "Deployment", "cap03",
+      ["kubectl get cm coredns -n kube-system -o yaml", "kubectl logs -n kube-system -l k8s-app=kube-dns --tail=30"]),
+    makeNode("apiserver", "kube-apiserver", "control", 272, 130, "API :6443", "kube-system", "StaticPod", "cap05",
+      ["kubectl get --raw=/readyz?verbose", "kubectl get nodes -o wide"]),
+    makeNode("etcd", "etcd / Storage", "storage", 272, 214, "Raft :2379 · PVC", "kube-system", "StatefulStore", "cap07",
+      ["kubectl get pvc,pv,storageclass -A", "ETCDCTL_API=3 etcdctl endpoint health"]),
+    makeNode("netpol", "NetworkPolicy", "policy", 456, 130, "L3/L4 isolation", "api-tier", "NetworkPolicy", "cap04",
+      ["kubectl get networkpolicy -A -o yaml", "kubectl describe netpol -n api-tier"]),
+    makeNode("workload", "App Deployment", "app", 636, 130, "replicas: 2/2", "sev1-checkout", "Deployment", "cap01",
+      ["kubectl get pods,endpoints -n sev1-checkout", "kubectl describe deploy -n sev1-checkout"]),
+    makeNode("metrics", "Observability", "obs", 636, 214, "Prom / Alertmanager", "observability", "Pipeline", "cap19",
+      ["kubectl get servicemonitors,pods -n observability", "kubectl top pods -A"]),
   ];
+
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  const eSt = (a: string, b: string) => (nodeMap.get(a)?.status === "down" || nodeMap.get(b)?.status === "down" ? "down" : "up");
+  const makeEdge = (from: string, to: string, label: string): TopologyEdge => {
+    const a = nodeMap.get(from)!;
+    const b = nodeMap.get(to)!;
+    let status: "up" | "degraded" | "down" = "up";
+    let packetLossPct = 0;
+    if (a.status === "down" || b.status === "down") { status = "down"; packetLossPct = 100; }
+    else if (a.status === "degraded" || b.status === "degraded") { status = "degraded"; packetLossPct = 24.5; }
+    return {
+      from, to, label, status,
+      latencyMs: Math.round(((a.latencyMs || 0) + (b.latencyMs || 0)) / 2),
+      rps: Math.min(a.rps || 0, b.rps || 0),
+      packetLossPct,
+    };
+  };
+
   const edges: TopologyEdge[] = [
-    { from: "gateway", to: "apiserver", label: "route", status: eSt("gateway", "apiserver") },
-    { from: "apiserver", to: "coredns", label: "dns", status: eSt("apiserver", "coredns") },
-    { from: "apiserver", to: "etcd", label: "tls", status: eSt("apiserver", "etcd") },
-    { from: "apiserver", to: "netpol", label: "policy", status: eSt("apiserver", "netpol") },
-    { from: "netpol", to: "workload", label: "tcp", status: eSt("netpol", "workload") },
-    { from: "workload", to: "metrics", label: "scrape", status: eSt("workload", "metrics") },
+    makeEdge("gateway", "apiserver", "route"),
+    makeEdge("apiserver", "coredns", "dns"),
+    makeEdge("apiserver", "etcd", "raft/tls"),
+    makeEdge("apiserver", "netpol", "policy"),
+    makeEdge("netpol", "workload", "tcp"),
+    makeEdge("workload", "metrics", "scrape"),
   ];
+
   const drills: ChaosDrill[] = [
-    { id: "dns-down", title: "Break CoreDNS Loop", target: "coredns", active: chaosActive.has("dns-down"), hint: "CoreDNS forwards to loopback." },
-    { id: "gateway-down", title: "Break Gateway HTTPRoute", target: "gateway", active: chaosActive.has("gateway-down"), hint: "Edge traffic returns HTTP 503." },
-    { id: "netpol-block", title: "Blackhole NetworkPolicy", target: "netpol", active: chaosActive.has("netpol-block"), hint: "Ingress blocks frontend pods." },
-    { id: "scale-zero", title: "Scale Workload to 0", target: "workload", active: chaosActive.has("scale-zero"), hint: "Endpoints dropped to zero." },
-    { id: "apiserver-down", title: "Degrade Control Plane", target: "apiserver", active: chaosActive.has("apiserver-down"), hint: "Simulated etcd flag mismatch." },
-    { id: "metrics-drop", title: "Drop Metrics Pipeline", target: "metrics", active: chaosActive.has("metrics-drop"), hint: "Alerts routed to null-drop." },
+    { id: "dns-down", title: "CoreDNS Forward Loop", target: "coredns", category: "Networking", severity: "SEV-1", active: has("dns-down"), hint: "CoreDNS forwards to 127.0.0.1 — all cluster DNS queries time out.", blastRadius: ["coredns", "netpol", "workload"], remediationCmd: "kubectl edit cm coredns -n kube-system && kubectl rollout restart deploy/coredns -n kube-system", relatedLab: "cap03", mttrTargetSec: 180 },
+    { id: "gateway-down", title: "Gateway HTTPRoute Detach", target: "gateway", category: "Networking", severity: "SEV-1", active: has("gateway-down"), hint: "External TLS requests return HTTP 503 due to broken parentRef/port.", blastRadius: ["gateway", "workload"], remediationCmd: "kubectl patch httproute -n edge-ingress --type=merge -p '{\"spec\":{\"parentRefs\":[{\"name\":\"prod-gw\"}]}}'", relatedLab: "cap02", mttrTargetSec: 180 },
+    { id: "netpol-block", title: "NetworkPolicy Blackhole", target: "netpol", category: "Security", severity: "SEV-1", active: has("netpol-block"), hint: "Ingress selector blocks frontend pods from reaching backend TCP port.", blastRadius: ["netpol", "workload", "metrics"], remediationCmd: "kubectl describe netpol -n api-tier && kubectl apply -f allow-frontend.yaml", relatedLab: "cap04", mttrTargetSec: 240 },
+    { id: "scale-zero", title: "Deployment Scaled to 0", target: "workload", category: "Workloads", severity: "SEV-2", active: has("scale-zero"), hint: "Workload replicas dropped to zero causing empty Endpoints.", blastRadius: ["workload", "gateway", "metrics"], remediationCmd: "kubectl scale deploy -n sev1-checkout --replicas=2", relatedLab: "cap01", mttrTargetSec: 90 },
+    { id: "oom-crash", title: "OOMKilled CrashLoopBackOff", target: "workload", category: "Workloads", severity: "SEV-1", active: has("oom-crash"), hint: "Container memory limit dropped to 16Mi — restarts climbing rapidly.", blastRadius: ["workload", "gateway", "metrics"], remediationCmd: "kubectl set resources deploy -n sev1-checkout --limits=memory=256Mi", relatedLab: "cap17", mttrTargetSec: 180 },
+    { id: "apiserver-down", title: "Control Plane / etcd Loss", target: "apiserver", category: "Control Plane", severity: "SEV-1", active: has("apiserver-down"), hint: "Static pod points at dead etcd port — API server unreachable.", blastRadius: ["apiserver", "etcd", "coredns", "workload", "metrics"], remediationCmd: "sed -i.bak 's/2399/2379/' /etc/kubernetes/manifests/kube-apiserver.yaml", relatedLab: "cap05", mttrTargetSec: 300 },
+    { id: "etcd-pvc", title: "StorageClass / PVC Pending", target: "etcd", category: "Storage", severity: "SEV-2", active: has("etcd-pvc"), hint: "VolumeClaimTemplate references missing StorageClass with Delete policy.", blastRadius: ["etcd", "apiserver"], remediationCmd: "kubectl patch sc fast-nvme -p '{\"volumeBindingMode\":\"WaitForFirstConsumer\"}'", relatedLab: "cap13", mttrTargetSec: 240 },
+    { id: "metrics-drop", title: "Prometheus Scrape Blindspot", target: "metrics", category: "Observability", severity: "SEV-2", active: has("metrics-drop"), hint: "Metrics path drifted to /broken-metrics and critical alerts hit null-drop.", blastRadius: ["metrics"], remediationCmd: "kubectl apply -f prometheus.yaml -f alertmanager.yaml", relatedLab: "cap19", mttrTargetSec: 180 },
   ];
-  return { nodes, edges, drills, activeFault: Array.from(chaosActive).sort() };
+
+  const healthyNodes = nodes.filter((n) => n.status === "up").length;
+  const degradedNodes = nodes.filter((n) => n.status === "degraded").length;
+  const downNodes = nodes.filter((n) => n.status === "down").length;
+  const avgLatencyMs = Math.round(nodes.reduce((s, n) => s + (n.latencyMs || 0), 0) / nodes.length);
+  const errorRatePct = Math.round((nodes.reduce((s, n) => s + (n.errorRatePct || 0), 0) / nodes.length) * 10) / 10;
+  const summary: TopologySummary = {
+    healthyNodes, degradedNodes, downNodes, totalNodes: nodes.length,
+    avgLatencyMs, errorRatePct, activeCount: chaosActive.size,
+    clusterLive: true, incidentSince: chaosSince || undefined,
+  };
+  return { nodes, edges, drills, activeFault: Array.from(chaosActive).sort(), summary, events: [...chaosEvents] };
 }
 
 export function clientChaosInject(fault: string): TopologySnapshot {
+  if (chaosActive.size === 0) chaosSince = new Date().toISOString();
   chaosActive.add(fault);
+  pushChaosEvent("inject", "error", `Injected fault: ${fault} (blast cascade active)`);
   return getClientTopology();
 }
 
 export function clientChaosHeal(fault = "all"): TopologySnapshot {
-  if (!fault || fault === "all") chaosActive = new Set();
-  else chaosActive.delete(fault);
+  if (!fault || fault === "all") {
+    if (chaosSince) {
+      const mttr = Math.max(0, Math.round((Date.now() - new Date(chaosSince).getTime()) / 1000));
+      pushChaosEvent("mttr", "ok", `All faults healed — MTTR: ${mttr}s`);
+    } else {
+      pushChaosEvent("heal", "ok", "Cluster healed — all nodes nominal");
+    }
+    chaosActive = new Set();
+    chaosSince = "";
+  } else {
+    chaosActive.delete(fault);
+    pushChaosEvent("heal", "ok", `Healed fault: ${fault}`);
+    if (chaosActive.size === 0) chaosSince = "";
+  }
   return getClientTopology();
+}
+
+export function clientChaosPreset(preset: "random" | "storm"): TopologySnapshot {
+  const pool = ["dns-down", "gateway-down", "netpol-block", "scale-zero", "oom-crash", "apiserver-down", "etcd-pvc", "metrics-drop"];
+  if (chaosActive.size === 0) chaosSince = new Date().toISOString();
+  if (preset === "storm") {
+    ["dns-down", "gateway-down", "metrics-drop"].forEach((f) => chaosActive.add(f));
+    pushChaosEvent("preset", "error", "SEV-1 Cascade Storm triggered (dns-down, gateway-down, metrics-drop)");
+  } else {
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    chaosActive.add(pick);
+    pushChaosEvent("preset", "warn", `Random blind-triage fault injected: ${pick}`);
+  }
+  return getClientTopology();
+}
+
+export function clientChaosProbe(): ProbeResult {
+  const topo = getClientTopology();
+  const byId = new Map(topo.nodes.map((n) => [n.id, n]));
+  const order = ["gateway", "apiserver", "coredns", "netpol", "workload", "metrics"];
+  const hops: ProbeHop[] = [];
+  let failed = false;
+  let failReason = "";
+  let totalMs = 0;
+  let httpCode = 200;
+  for (const id of order) {
+    const n = byId.get(id)!;
+    if (failed) {
+      hops.push({ node: id, label: n.label, status: "skipped", latencyMs: 0, detail: "Skipped due to upstream failure" });
+      continue;
+    }
+    totalMs += n.latencyMs || 0;
+    if (n.status === "down") {
+      failed = true;
+      failReason = `${n.label} failed`;
+      httpCode = id === "coredns" ? 504 : 503;
+      hops.push({ node: id, label: n.label, status: "failed", latencyMs: n.latencyMs || 0, detail: n.rootCauses?.[0] || "Connection refused / timeout" });
+    } else if (n.status === "degraded") {
+      hops.push({ node: id, label: n.label, status: "slow", latencyMs: n.latencyMs || 0, detail: "High latency / partial error rate" });
+    } else {
+      hops.push({ node: id, label: n.label, status: "ok", latencyMs: n.latencyMs || 0, detail: "Healthy response" });
+    }
+  }
+  const summary = failed ? `HTTP ${httpCode} — request halted at ${failReason}` : "HTTP 200 OK — end-to-end request succeeded";
+  pushChaosEvent("probe", failed ? "error" : "ok", `${summary} (${totalMs}ms)`);
+  return { ok: !failed, httpCode, totalMs, summary, checkedAt: new Date().toISOString().slice(11, 19), hops };
 }
 
 /** Client-side evaluator for capstone behavioral checks against virtual FS. */
