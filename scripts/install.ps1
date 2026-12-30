@@ -1,8 +1,11 @@
 ﻿param(
-  [string]$Ref = "main",
+  [string]$Ref = "",
   [ValidateSet("", "docker", "rancher", "podman", "skip")]
   [string]$Runtime = "",
-  [switch]$AutoUp,
+  [ValidateSet("", "lite", "full", "dev", "none")]
+  [string]$Profile = "",
+  [ValidateSet("", "yes", "no")]
+  [string]$RegisterUpdater = "",
   [switch]$Uninstall,
   [switch]$RemoveRuntime
 )
@@ -21,7 +24,7 @@ Write-Host @'
  |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
                                              |___/      
 '@ -ForegroundColor Cyan
-Write-Host "  Automated Installer (Windows)  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (243 tasks)" -ForegroundColor White
+Write-Host "  Interactive Installer (Windows)  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (243 tasks)" -ForegroundColor White
 Write-Host "  https://github.com/WhoisMonesh/kube-forge`n" -ForegroundColor DarkGray
 
 function Step([string]$Msg) { Write-Host "==> $Msg" -ForegroundColor Cyan }
@@ -53,44 +56,86 @@ function Wait-Docker([int]$Tries = 45) {
   return $false
 }
 
-function Install-Runtime([string]$Choice) {
+function Get-RuntimeBadge([string]$Name) {
+  switch ($Name) {
+    "docker" {
+      if (Test-Path "C:\Program Files\Docker\Docker\Docker Desktop.exe") {
+        if (Test-DockerReady) { return "[installed · running]" } else { return "[installed · stopped]" }
+      }
+      if (Get-Command docker -ErrorAction SilentlyContinue) {
+        if (Test-DockerReady) { return "[installed · running]" } else { return "[installed · stopped]" }
+      }
+      return "[not installed]"
+    }
+    "rancher" {
+      $rdPath = "$env:LOCALAPPDATA\Programs\Rancher Desktop\Rancher Desktop.exe"
+      if ((Test-Path $rdPath) -or (Get-Command rdctl -ErrorAction SilentlyContinue)) {
+        if (Test-DockerReady) { return "[installed · running]" } else { return "[installed · stopped]" }
+      }
+      return "[not installed]"
+    }
+    "podman" {
+      if (Get-Command podman -ErrorAction SilentlyContinue) { return "[installed]" }
+      return "[not installed]"
+    }
+  }
+  return ""
+}
+
+function Install-OrStartRuntime([string]$Choice) {
   $hasWinget = [bool](Get-Command winget -ErrorAction SilentlyContinue)
   switch ($Choice) {
     "docker" {
-      if (-not $hasWinget) {
-        Warn "winget not found. Download Docker Desktop: https://www.docker.com/products/docker-desktop/"
-        return
-      }
-      Step "Installing Docker Desktop via winget..."
-      winget install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements
       $ddExe = "C:\Program Files\Docker\Docker\Docker Desktop.exe"
-      if (Test-Path $ddExe) {
-        Step "Launching Docker Desktop..."
+      if (-not (Test-Path $ddExe) -and -not (Get-Command docker -ErrorAction SilentlyContinue)) {
+        if (-not $hasWinget) {
+          Warn "winget not found. Download Docker Desktop: https://www.docker.com/products/docker-desktop/"
+          return
+        }
+        Step "Installing Docker Desktop via winget..."
+        winget install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements
+      }
+      if ((Test-Path $ddExe) -and -not (Test-DockerReady)) {
+        Step "Starting Docker Desktop..."
         Start-Process $ddExe | Out-Null
         if (Wait-Docker 60) { Ok "Docker Desktop engine ready" }
         else { Warn "Finish Docker Desktop first-run setup (enable WSL2 backend), then run 'kube-forge up'." }
+      } elseif (Test-DockerReady) {
+        Ok "Docker Desktop engine ready"
       }
     }
     "rancher" {
-      if (-not $hasWinget) {
-        Warn "winget not found. Download Rancher Desktop: https://rancherdesktop.io/"
-        return
+      $rdExe = "$env:LOCALAPPDATA\Programs\Rancher Desktop\Rancher Desktop.exe"
+      if (-not (Test-Path $rdExe) -and -not (Get-Command rdctl -ErrorAction SilentlyContinue)) {
+        if (-not $hasWinget) {
+          Warn "winget not found. Download Rancher Desktop: https://rancherdesktop.io/"
+          return
+        }
+        Step "Installing Rancher Desktop via winget..."
+        winget install --id suse.RancherDesktop -e --accept-package-agreements --accept-source-agreements
       }
-      Step "Installing Rancher Desktop via winget (lightweight k3s/Docker engine)..."
-      winget install --id suse.RancherDesktop -e --accept-package-agreements --accept-source-agreements
-      Warn "Open Rancher Desktop, select 'dockerd (moby)' runtime, then run 'kube-forge up'."
+      if ((Test-Path $rdExe) -and -not (Test-DockerReady)) {
+        Step "Starting Rancher Desktop..."
+        Start-Process $rdExe | Out-Null
+        if (Wait-Docker 60) { Ok "Rancher Desktop engine ready" }
+        else { Warn "Open Rancher Desktop, select 'dockerd (moby)' runtime, then run 'kube-forge up'." }
+      } elseif (Test-DockerReady) {
+        Ok "Rancher Desktop engine ready"
+      }
     }
     "podman" {
-      if (-not $hasWinget) {
-        Warn "winget not found. Download Podman Desktop: https://podman-desktop.io/"
-        return
+      if (-not (Get-Command podman -ErrorAction SilentlyContinue)) {
+        if (-not $hasWinget) {
+          Warn "winget not found. Download Podman Desktop: https://podman-desktop.io/"
+          return
+        }
+        Step "Installing Podman Desktop via winget..."
+        winget install --id RedHat.Podman-Desktop -e --accept-package-agreements --accept-source-agreements
       }
-      Step "Installing Podman Desktop via winget..."
-      winget install --id RedHat.Podman-Desktop -e --accept-package-agreements --accept-source-agreements
-      Warn "Open Podman Desktop, initialize the Podman machine, then enable Docker compatibility."
+      Warn "Ensure Podman machine is initialized and Docker compatibility is enabled."
     }
     default {
-      Warn "Skipping container runtime install. Full hands-on labs require Docker Desktop or Rancher Desktop."
+      Warn "Skipping container runtime setup. Local Go/CLI mode and browser WASM mode work without containers."
     }
   }
 }
@@ -100,7 +145,6 @@ $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
 $ramGB = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
 Step "Detected system: Windows ($arch, ~${ramGB} GB RAM)"
 
-# Check WSL2 status
 if (Get-Command wsl -ErrorAction SilentlyContinue) {
   Ok "WSL available"
 } else {
@@ -123,28 +167,42 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 }
 Ok "git found: $(git --version)"
 
-# Detect or install container runtime
-if (Test-DockerReady) {
-  $dver = (docker version --format '{{.Server.Version}}' 2>$null)
-  Ok "Docker engine reachable: $dver"
-} elseif ($Runtime) {
-  Install-Runtime $Runtime
-} elseif (Get-Command docker -ErrorAction SilentlyContinue) {
-  Warn "Docker CLI found, but engine is not running yet. Start Docker Desktop before running 'kube-forge up'."
-} else {
-  Write-Host "`n  Choose a container runtime to install:" -ForegroundColor White
-  Write-Host "    1) Docker Desktop    (Recommended on Windows — WSL2 backend)" -ForegroundColor Green
-  Write-Host "    2) Rancher Desktop   (Lightweight open-source k3s/Docker engine)"
-  Write-Host "    3) Podman Desktop    (Daemonless open-source alternative)"
-  Write-Host "    4) Skip for now      (CLI + MCQ/local Go mode only)"
-  $pick = Read-Host "  Select [1-4] (default 1)"
-  switch ($pick) {
-    "2" { Install-Runtime "rancher" }
-    "3" { Install-Runtime "podman" }
-    "4" { Install-Runtime "skip" }
-    default { Install-Runtime "docker" }
+# 1) Channel / Branch selection
+if (-not $Ref) {
+  Write-Host ""
+  Step "Step 1/4: Select kube-forge channel / branch"
+  Write-Host "    1) main    — Stable (latest fixes & all 243 tasks) [default]" -ForegroundColor Green
+  Write-Host "    2) dev     — Nightly (WASM + experimental features)"
+  Write-Host "    3) Custom  — Enter a specific branch or release tag (e.g. v0.7.1)"
+  $pickRef = Read-Host "  Select [1-3] (default 1)"
+  switch ($pickRef) {
+    "2" { $Ref = "dev" }
+    "3" {
+      $customRef = Read-Host "  Enter branch or tag (default main)"
+      $Ref = if ($customRef) { $customRef.Trim() } else { "main" }
+    }
+    default { $Ref = "main" }
   }
 }
+Ok "Channel/ref: $Ref"
+
+# 2) Container runtime selection (always shown interactively when -Runtime is omitted)
+if (-not $Runtime) {
+  Write-Host ""
+  Step "Step 2/4: Select container runtime"
+  Write-Host ("    1) Docker Desktop   {0} — WSL2 backend" -f (Get-RuntimeBadge "docker")) -ForegroundColor White
+  Write-Host ("    2) Rancher Desktop  {0} — lightweight k3s/Docker engine" -f (Get-RuntimeBadge "rancher"))
+  Write-Host ("    3) Podman Desktop   {0} — daemonless open-source alternative" -f (Get-RuntimeBadge "podman"))
+  Write-Host "    4) Skip / Local Go  — no container runtime (CLI / local dev only)"
+  $pickRt = Read-Host "  Select [1-4]"
+  switch ($pickRt) {
+    "1" { $Runtime = "docker" }
+    "2" { $Runtime = "rancher" }
+    "3" { $Runtime = "podman" }
+    default { $Runtime = "skip" }
+  }
+}
+Install-OrStartRuntime $Runtime
 
 # Clone or update kube-forge
 function Ensure-GitFetchRefspec([string]$Dir) {
@@ -154,6 +212,7 @@ function Ensure-GitFetchRefspec([string]$Dir) {
   }
 }
 
+Write-Host ""
 Step "Installing kube-forge ($Ref) into $InstallDir"
 if (Test-Path (Join-Path $InstallDir ".git")) {
   Ensure-GitFetchRefspec $InstallDir
@@ -181,12 +240,33 @@ $shimContent = @"
 setlocal enabledelayedexpansion
 set "KF_HOME=$InstallDir"
 if "%~1"=="up" (
-  docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build
-  echo kube-forge is starting at http://localhost:8090
+  set "PROF=lite"
+  if "%~2"=="--profile" if not "%~3"=="" set "PROF=%~3"
+  if "!PROF!"=="full" (
+    docker compose -f "%KF_HOME%\deploy\full\compose.yaml" up -d --build
+  ) else (
+    docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build
+  )
+  echo kube-forge (!PROF!) is starting at http://localhost:8090
+  exit /b %ERRORLEVEL%
+)
+if "%~1"=="dev" (
+  if exist "%KF_HOME%\bin\kf-server.exe" (
+    "%KF_HOME%\bin\kf-server.exe"
+    exit /b %ERRORLEVEL%
+  )
+  where go >nul 2>&1 || (
+    echo Error: Go is required for local dev mode. Install Go or run 'kube-forge up'.
+    exit /b 1
+  )
+  pushd "%KF_HOME%"
+  go build -o bin\kf-server.exe .\cmd\kf-server && bin\kf-server.exe
+  popd
   exit /b %ERRORLEVEL%
 )
 if "%~1"=="down" (
   docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" down --remove-orphans
+  docker compose -f "%KF_HOME%\deploy\full\compose.yaml" down --remove-orphans
   exit /b %ERRORLEVEL%
 )
 if "%~1"=="status" (
@@ -248,28 +328,38 @@ if "%~1"=="doctor" (
   python --version 2>nul || echo python  : optional
   exit /b 0
 )
-echo usage: kube-forge {doctor^|up^|down^|status^|logs [service]^|update [branch]^|uninstall [-DryRun] [-RemoveRuntime]}
+echo usage: kube-forge {doctor^|up [--profile lite^|full]^|dev^|down^|status^|logs [service]^|update [branch]^|uninstall [-DryRun] [-RemoveRuntime]}
 exit /b 1
 "@
 Set-Content -Path $shimPath -Value $shimContent -Encoding ASCII
 Ok "Created CLI shim: $shimPath"
 
-# Register kube-forge://update URL protocol so browser "Update Now" opens Windows Terminal/CMD
-try {
-  $protoRoot = "HKCU:\Software\Classes\kube-forge"
-  New-Item -Path "$protoRoot\shell\open\command" -Force | Out-Null
-  Set-ItemProperty -Path $protoRoot -Name "(Default)" -Value "URL:kube-forge Updater"
-  Set-ItemProperty -Path $protoRoot -Name "URL Protocol" -Value ""
-  $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
-  $protoCmd = if ($wt) {
-    "`"$($wt.Source)`" cmd /k `"`"$shimPath`" update`""
-  } else {
-    "cmd.exe /k `"`"$shimPath`" update`""
+# 3) One-click updater URL handler option
+if (-not $RegisterUpdater) {
+  Write-Host ""
+  Step "Step 3/4: One-click browser updater (kube-forge://update)"
+  $pickUpd = Read-Host "  Register Windows Terminal/CMD handler for one-click updates? [Y/n]"
+  $RegisterUpdater = if ($pickUpd -match "^[nN]") { "no" } else { "yes" }
+}
+if ($RegisterUpdater -eq "yes") {
+  try {
+    $protoRoot = "HKCU:\Software\Classes\kube-forge"
+    New-Item -Path "$protoRoot\shell\open\command" -Force | Out-Null
+    Set-ItemProperty -Path $protoRoot -Name "(Default)" -Value "URL:kube-forge Updater"
+    Set-ItemProperty -Path $protoRoot -Name "URL Protocol" -Value ""
+    $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
+    $protoCmd = if ($wt) {
+      "`"$($wt.Source)`" cmd /k `"`"$shimPath`" update`""
+    } else {
+      "cmd.exe /k `"`"$shimPath`" update`""
+    }
+    Set-ItemProperty -Path "$protoRoot\shell\open\command" -Name "(Default)" -Value $protoCmd
+    Ok "Registered kube-forge://update one-click Terminal handler"
+  } catch {
+    Warn "Skipped kube-forge:// protocol registration: $_"
   }
-  Set-ItemProperty -Path "$protoRoot\shell\open\command" -Name "(Default)" -Value $protoCmd
-  Ok "Registered kube-forge://update one-click Terminal handler"
-} catch {
-  Warn "Skipped kube-forge:// protocol registration: $_"
+} else {
+  Warn "Skipped kube-forge://update registration."
 }
 
 # Add $BinDir to User PATH if missing
@@ -282,18 +372,52 @@ if ($userPath -notlike "*$BinDir*") {
   Ok "Added $BinDir to User PATH"
 }
 
-if ($AutoUp -and (Test-DockerReady)) {
-  Step "Auto-starting kube-forge stack (-AutoUp)..."
-  Push-Location $InstallDir
-  docker compose -f deploy\k3s\compose.yaml up -d --build
-  Pop-Location
-  Start-Process "http://localhost:8090"
-  exit 0
+# 4) Launch mode selection (always prompts interactively)
+if (-not $Profile) {
+  Write-Host ""
+  Step "Step 4/4: Choose what to start now"
+  Write-Host "    1) lite  — k3s + xterm.js + noVNC desktop (http://localhost:8090)" -ForegroundColor White
+  Write-Host "    2) full  — kind multi-node Kubernetes cluster"
+  Write-Host "    3) dev   — local Go/CLI mode (no containers needed)"
+  Write-Host "    4) none  — finish installation without starting [default]"
+  $pickLaunch = Read-Host "  Select [1-4] (default 4)"
+  switch ($pickLaunch) {
+    "1" { $Profile = "lite" }
+    "2" { $Profile = "full" }
+    "3" { $Profile = "dev" }
+    default { $Profile = "none" }
+  }
+}
+
+switch ($Profile) {
+  "lite" {
+    Step "Starting kube-forge (lite profile)..."
+    Push-Location $InstallDir
+    docker compose -f deploy\k3s\compose.yaml up -d --build
+    Pop-Location
+    Start-Process "http://localhost:8090"
+    exit 0
+  }
+  "full" {
+    Step "Starting kube-forge (full kind profile)..."
+    Push-Location $InstallDir
+    docker compose -f deploy\full\compose.yaml up -d --build
+    Pop-Location
+    Start-Process "http://localhost:8090"
+    exit 0
+  }
+  "dev" {
+    Step "Starting kube-forge (local dev mode)..."
+    & $shimPath dev
+    exit 0
+  }
 }
 
 Write-Host "`nInstallation complete!" -ForegroundColor Green
-Write-Host "`n  Run now:" -ForegroundColor White
+Write-Host "`n  Run anytime:" -ForegroundColor White
 Write-Host "    kube-forge doctor" -ForegroundColor Cyan
-Write-Host "    kube-forge up" -ForegroundColor Cyan
+Write-Host "    kube-forge up                  (lite: k3s + desktop)" -ForegroundColor Cyan
+Write-Host "    kube-forge up --profile full   (kind multi-node)" -ForegroundColor Cyan
+Write-Host "    kube-forge dev                 (local Go, no containers)" -ForegroundColor Cyan
 Write-Host "    http://localhost:8090`n" -ForegroundColor White
 Write-Host "  (Open a new PowerShell window if 'kube-forge' isn't on PATH yet.)" -ForegroundColor DarkGray
