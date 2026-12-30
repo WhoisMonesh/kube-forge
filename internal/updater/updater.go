@@ -508,22 +508,66 @@ func (m *Manager) runLocalGitUpdate(ctx context.Context) {
 
 	prevSHA, _ := run("git", "rev-parse", "--short=7", "HEAD")
 
+	// Tag-cloned installs (install.sh / install.ps1 --branch vX.Y.Z) pin remote.origin.fetch to one tag,
+	// so ensure branch refs exist and fetch explicitly into refs/remotes/origin/<branch>.
 	m.setStep("Fetching latest changes...", fmt.Sprintf("Fetching origin/%s", branch))
-	if _, err := run("git", "fetch", "--tags", "origin", branch); err != nil {
+	if refspecs, _ := run("git", "config", "--get-all", "remote.origin.fetch"); !strings.Contains(refspecs, "refs/heads/*") {
+		_, _ = run("git", "config", "--add", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+	}
+	remoteRef := "refs/remotes/origin/" + branch
+	if _, err := run("git", "fetch", "--tags", "origin", "+refs/heads/"+branch+":"+remoteRef); err != nil {
 		m.failApply(err)
 		return
 	}
 
-	m.setStep("Applying fast-forward update...", fmt.Sprintf("Running git pull --ff-only origin %s", branch))
-	if _, err := run("git", "pull", "--ff-only", "origin", branch); err != nil {
-		m.failApply(err)
-		return
+	m.setStep("Applying fast-forward update...", fmt.Sprintf("Fast-forwarding to %s", remoteRef))
+	curBranch, _ := run("git", "rev-parse", "--abbrev-ref", "HEAD")
+	curBranch = strings.TrimSpace(curBranch)
+	switch {
+	case curBranch == "" || curBranch == "HEAD":
+		// Detached HEAD (e.g. installed from release tag v0.7.1) — attach/fast-forward to target branch.
+		if _, ancErr := run("git", "merge-base", "--is-ancestor", "HEAD", remoteRef); ancErr == nil {
+			if _, err := run("git", "checkout", "-B", branch, remoteRef); err != nil {
+				m.failApply(err)
+				return
+			}
+		} else {
+			if _, err := run("git", "branch", "-f", branch, remoteRef); err != nil {
+				m.failApply(err)
+				return
+			}
+			if _, err := run("git", "checkout", branch); err != nil {
+				m.failApply(err)
+				return
+			}
+		}
+	case curBranch != branch:
+		if _, err := run("git", "checkout", branch); err != nil {
+			if _, bErr := run("git", "checkout", "-B", branch, remoteRef); bErr != nil {
+				m.failApply(bErr)
+				return
+			}
+		} else if _, err := run("git", "merge", "--ff-only", remoteRef); err != nil {
+			m.failApply(err)
+			return
+		}
+	default:
+		if _, err := run("git", "merge", "--ff-only", remoteRef); err != nil {
+			m.failApply(err)
+			return
+		}
 	}
 
 	newSHA, _ := run("git", "rev-parse", "--short=7", "HEAD")
 	m.setStep("Validating question banks...", "Running scripts/validate_banks.py")
-	if hasExec("python3") && fileExists(filepath.Join(dir, "scripts", "validate_banks.py")) {
-		if _, err := run("python3", "scripts/validate_banks.py"); err != nil {
+	pyBin := ""
+	if hasExec("python3") {
+		pyBin = "python3"
+	} else if hasExec("python") {
+		pyBin = "python"
+	}
+	if pyBin != "" && fileExists(filepath.Join(dir, "scripts", "validate_banks.py")) {
+		if _, err := run(pyBin, "scripts/validate_banks.py"); err != nil {
 			// Roll back cleanly to previous commit on validation failure.
 			if prevSHA != "" {
 				_, _ = run("git", "reset", "--hard", prevSHA)

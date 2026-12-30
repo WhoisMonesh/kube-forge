@@ -147,15 +147,24 @@ if (Test-DockerReady) {
 }
 
 # Clone or update kube-forge
+function Ensure-GitFetchRefspec([string]$Dir) {
+  $specs = git -C $Dir config --get-all remote.origin.fetch 2>$null
+  if ($specs -notmatch 'refs/heads/\*') {
+    git -C $Dir config --add remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" 2>$null
+  }
+}
+
 Step "Installing kube-forge ($Ref) into $InstallDir"
 if (Test-Path (Join-Path $InstallDir ".git")) {
-  git -C $InstallDir fetch --tags origin
+  Ensure-GitFetchRefspec $InstallDir
+  git -C $InstallDir fetch --tags origin "+refs/heads/main:refs/remotes/origin/main"
   git -C $InstallDir checkout -q $Ref 2>$null
-  if ($LASTEXITCODE -ne 0) { git -C $InstallDir checkout -q main }
+  if ($LASTEXITCODE -ne 0) { git -C $InstallDir checkout -B main refs/remotes/origin/main }
   Ok "Updated existing installation"
 } else {
   git clone --depth 1 --branch $Ref $RepoUrl $InstallDir 2>$null
   if ($LASTEXITCODE -ne 0) { git clone --depth 1 $RepoUrl $InstallDir }
+  Ensure-GitFetchRefspec $InstallDir
   Ok "Cloned repository"
 }
 
@@ -164,7 +173,7 @@ if (-not (Test-Path $BinDir)) { New-Item -ItemType Directory -Path $BinDir -Forc
 $shimPath = Join-Path $BinDir "kube-forge.cmd"
 $shimContent = @"
 @echo off
-setlocal
+setlocal enabledelayedexpansion
 set "KF_HOME=$InstallDir"
 if "%~1"=="up" (
   docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build
@@ -187,6 +196,42 @@ if "%~1"=="logs" (
   docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" logs -f --tail=100 "%SVC%"
   exit /b %ERRORLEVEL%
 )
+if "%~1"=="update" (
+  set "UPD_BRANCH=%~2"
+  if "!UPD_BRANCH!"=="" set "UPD_BRANCH=main"
+  if "!UPD_BRANCH:~0,2!"=="--" set "UPD_BRANCH=main"
+  if not exist "%KF_HOME%\.git" (
+    echo Error: kube-forge OTA update requires a git installation at %KF_HOME%
+    exit /b 1
+  )
+  for /f "delims=" %%s in ('git -C "%KF_HOME%" rev-parse --short=7 HEAD') do set "PREV_SHA=%%s"
+  echo ==^> Checking updates for branch '!UPD_BRANCH!' ^(current: !PREV_SHA!^)...
+  git -C "%KF_HOME%" config --get-all remote.origin.fetch | findstr /c:"refs/heads/*" >nul 2>&1 || git -C "%KF_HOME%" config --add remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" >nul 2>&1
+  git -C "%KF_HOME%" fetch --tags origin "+refs/heads/!UPD_BRANCH!:refs/remotes/origin/!UPD_BRANCH!" || exit /b 1
+  for /f "delims=" %%s in ('git -C "%KF_HOME%" rev-parse --short=7 refs/remotes/origin/!UPD_BRANCH!') do set "REMOTE_SHA=%%s"
+  if "!PREV_SHA!"=="!REMOTE_SHA!" (
+    echo   Already up to date ^(!PREV_SHA!^).
+    exit /b 0
+  )
+  echo ==^> Update available: !PREV_SHA! -^> !REMOTE_SHA!
+  git -C "%KF_HOME%" log --no-merges --pretty="      - %%h %%s" "HEAD..refs/remotes/origin/!UPD_BRANCH!"
+  for /f "delims=" %%b in ('git -C "%KF_HOME%" rev-parse --abbrev-ref HEAD') do set "CUR_BRANCH=%%b"
+  if "!CUR_BRANCH!"=="HEAD" (
+    git -C "%KF_HOME%" checkout -B "!UPD_BRANCH!" "refs/remotes/origin/!UPD_BRANCH!" || exit /b 1
+  ) else (
+    git -C "%KF_HOME%" merge --ff-only "refs/remotes/origin/!UPD_BRANCH!" || exit /b 1
+  )
+  where python >nul 2>&1 && (
+    python "%KF_HOME%\scripts\validate_banks.py" || (
+      echo ERROR: Validation failed! Rolling back to !PREV_SHA!...
+      git -C "%KF_HOME%" reset --hard "!PREV_SHA!"
+      exit /b 1
+    )
+  )
+  docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build kf-server
+  echo   OTA update complete: !PREV_SHA! -^> !REMOTE_SHA!
+  exit /b %ERRORLEVEL%
+)
 if "%~1"=="uninstall" (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%KF_HOME%\scripts\uninstall.ps1" %2 %3
   exit /b %ERRORLEVEL%
@@ -198,7 +243,7 @@ if "%~1"=="doctor" (
   python --version 2>nul || echo python  : optional
   exit /b 0
 )
-echo usage: kube-forge {doctor^|up^|down^|status^|logs [service]^|uninstall [-DryRun] [-RemoveRuntime]}
+echo usage: kube-forge {doctor^|up^|down^|status^|logs [service]^|update [branch]^|uninstall [-DryRun] [-RemoveRuntime]}
 exit /b 1
 "@
 Set-Content -Path $shimPath -Value $shimContent -Encoding ASCII
