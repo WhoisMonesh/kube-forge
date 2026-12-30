@@ -80,6 +80,8 @@ export const GATEWAY_CLASS_CRD = `apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   name: gatewayclasses.gateway.networking.k8s.io
+  annotations:
+    api-approved.kubernetes.io: "https://github.com/kubernetes-sigs/gateway-api/pull/3328"
 spec:
   group: gateway.networking.k8s.io
   scope: Cluster
@@ -103,6 +105,8 @@ export const GATEWAY_CRD = `apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   name: gateways.gateway.networking.k8s.io
+  annotations:
+    api-approved.kubernetes.io: "https://github.com/kubernetes-sigs/gateway-api/pull/3328"
 spec:
   group: gateway.networking.k8s.io
   scope: Namespaced
@@ -126,6 +130,8 @@ export const GATEWAY_HTTPROUTE_CRD = `apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   name: httproutes.gateway.networking.k8s.io
+  annotations:
+    api-approved.kubernetes.io: "https://github.com/kubernetes-sigs/gateway-api/pull/3328"
 spec:
   group: gateway.networking.k8s.io
   scope: Namespaced
@@ -168,6 +174,9 @@ function makeGatewayCRDObj(plural: string, singular: string, kind: string, short
     kind: "CustomResourceDefinition",
     metadata: {
       name: `${plural}.gateway.networking.k8s.io`,
+      annotations: {
+        "api-approved.kubernetes.io": "https://github.com/kubernetes-sigs/gateway-api/pull/3328",
+      },
     },
     spec: {
       group: "gateway.networking.k8s.io",

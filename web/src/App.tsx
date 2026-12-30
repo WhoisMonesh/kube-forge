@@ -230,7 +230,7 @@ export function App() {
       <OperationsHub
         open={hubOpen}
         onClose={() => setHubOpen(false)}
-        onSessionChanged={() => refresh()}
+        onSessionChanged={() => { setActiveQ(0); refresh(); }}
         activeSessionRunning={session.state === "running"}
       />
       <FileEditorModal
