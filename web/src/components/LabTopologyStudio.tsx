@@ -160,11 +160,16 @@ export function LabTopologyStudio({
     }
     setTraceHop(null);
     setTracing(false);
+    const badHops = hops.filter((h) => !h.ok).length;
+    const isHealthy = !failed && badHops === 0;
+    const code = isHealthy ? 200 : graph.httpCode === 200 ? 207 : graph.httpCode;
     const text = failed
-      ? `HTTP ${graph.httpCode} — Blocked at ${hops[hops.length - 1]?.label}: ${hops[hops.length - 1]?.note}`
+      ? `HTTP ${code} — Blocked at ${hops[hops.length - 1]?.label}: ${hops[hops.length - 1]?.note}`
+      : badHops > 0
+      ? `HTTP ${code} — Degraded (${badHops}/${hops.length} hops unhealthy)`
       : `HTTP 200 OK — Request traversed ${hops.length}/${hops.length} healthy hops`;
-    setTraceSummary({ ok: !failed, text, hops });
-    pushEvent(failed ? "error" : "ok", `Trace: ${text}`);
+    setTraceSummary({ ok: isHealthy, text, hops });
+    pushEvent(isHealthy ? "ok" : failed ? "error" : "warn", `Trace: ${text}`);
   };
 
   const runChaos = async (action: "random" | "storm" | "heal" | string) => {
