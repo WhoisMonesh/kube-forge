@@ -61,8 +61,16 @@ case "$cmd" in
     banner
     echo "kube-forge preflight"
     echo "os/arch : $(uname -s)/$(uname -m)"
-    echo "docker  : $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'NOT REACHABLE')"
-    echo "compose : $(docker compose version --short 2>/dev/null || echo 'MISSING')"
+    dver="$(docker version --format '{{.Server.Version}}' 2>/dev/null | tr -d '[:space:]' || true)"
+    echo "docker  : ${dver:-NOT REACHABLE}"
+    cver="$(docker compose version --short 2>/dev/null | tr -d '[:space:]' || true)"
+    if [ -z "$cver" ] && command -v docker-compose >/dev/null 2>&1; then
+      cver="$(docker-compose version --short 2>/dev/null | tr -d '[:space:]' || true) (standalone — add cliPluginsExtraDirs to ~/.docker/config.json)"
+    fi
+    echo "compose : ${cver:-MISSING}"
+    if command -v colima >/dev/null 2>&1; then
+      colima status >/dev/null 2>&1 && echo "colima  : running" || echo "colima  : installed (stopped — run: colima start --cpu 4 --memory 4)"
+    fi
     echo "apple   : $(container --version 2>/dev/null || echo 'not installed')"
     echo "go      : $(go version 2>/dev/null || echo 'optional (Docker builds backend)')"
     echo "node    : $(node --version 2>/dev/null || echo 'optional (Docker builds UI)')"
