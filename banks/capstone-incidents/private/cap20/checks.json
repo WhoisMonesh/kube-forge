@@ -1,0 +1,36 @@
+[
+  {
+    "id": "fb-par",
+    "desc": "Fluent Bit uses cri parser",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap20/fluent-bit.conf",
+    "regex": "Parser\\s+cri",
+    "minLines": 6,
+    "points": 2
+  },
+  {
+    "id": "fb-tls",
+    "desc": "Fluent Bit enables TLS",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap20/fluent-bit.conf",
+    "regex": "TLS\\s+On",
+    "points": 3
+  },
+  {
+    "id": "fb-port",
+    "desc": "Fluent Bit outputs on port 9200",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap20/fluent-bit.conf",
+    "regex": "Port\\s+9200",
+    "points": 2
+  },
+  {
+    "id": "pm-tgt",
+    "desc": "Pipeline metadata target updated",
+    "kind": "json_key",
+    "path": "/opt/course/capstone/cap20/pipeline-meta.json",
+    "key": "target",
+    "equals": "{{.endpoint}}",
+    "points": 3
+  }
+]

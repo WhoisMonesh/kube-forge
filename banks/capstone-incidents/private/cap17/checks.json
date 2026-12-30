@@ -1,0 +1,30 @@
+[
+  {
+    "id": "oom-mem",
+    "desc": "Container memory limit raised to 256Mi",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap17/deployment.yaml",
+    "key": "spec.template.spec.containers.0.resources.limits.memory",
+    "equals": "256Mi",
+    "minLines": 8,
+    "points": 4
+  },
+  {
+    "id": "rq-pods",
+    "desc": "Quota pods cap raised to 20",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap17/quota.yaml",
+    "key": "spec.hard.pods",
+    "equals": "20",
+    "points": 3
+  },
+  {
+    "id": "rq-mem",
+    "desc": "Quota memory cap raised to 8Gi",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap17/quota.yaml",
+    "key": "spec.hard.limits.memory",
+    "equals": "8Gi",
+    "points": 3
+  }
+]

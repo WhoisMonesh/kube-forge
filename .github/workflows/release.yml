@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Standalone Bundles & Publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate banks
+        run: python3 scripts/validate_banks.py
+
+      - name: Build UI bundle
+        working-directory: web
+        run: npm ci && npx tsc --noEmit && VITE_BASE=/ npm run build
+
+      - name: Build cross-platform binaries & standalone archives
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          SHA="$(git rev-parse --short=7 HEAD)"
+          BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          LDFLAGS="-s -w -X kube-forge/internal/updater.DefaultVersion=${VER} -X kube-forge/internal/updater.DefaultCommit=${SHA} -X kube-forge/internal/updater.DefaultChannel=stable -X kube-forge/internal/updater.DefaultBuiltAt=${BUILT_AT}"
+          mkdir -p dist/raw dist/bundles
+
+          for target in "linux/amd64" "linux/arm64" "darwin/amd64" "darwin/arm64" "windows/amd64"; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            EXT=""
+            [ "$GOOS" = "windows" ] && EXT=".exe"
+            RAW="kf-server-${GOOS}-${GOARCH}${EXT}"
+            echo "==> Building ${RAW}"
+            CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" go build -ldflags="$LDFLAGS" -o "dist/raw/${RAW}" ./cmd/kf-server
+
+            STAGE="dist/stage/kube-forge-${TAG}-${GOOS}-${GOARCH}"
+            mkdir -p "${STAGE}/bin" "${STAGE}/web"
+            cp "dist/raw/${RAW}" "${STAGE}/bin/kf-server${EXT}"
+            cp -R banks "${STAGE}/banks"
+            cp -R web/dist "${STAGE}/web/dist"
+            cp kf VERSION LICENSE README.md CHANGELOG.md "${STAGE}/"
+
+            if [ "$GOOS" = "windows" ]; then
+              (cd dist/stage && zip -rq "../bundles/kube-forge-${TAG}-${GOOS}-${GOARCH}.zip" "kube-forge-${TAG}-${GOOS}-${GOARCH}")
+            else
+              tar -C dist/stage -czf "dist/bundles/kube-forge-${TAG}-${GOOS}-${GOARCH}.tar.gz" "kube-forge-${TAG}-${GOOS}-${GOARCH}"
+            fi
+          done
+
+          (cd dist/raw && sha256sum * > ../SHA256SUMS.txt)
+          (cd dist/bundles && sha256sum * >> ../SHA256SUMS.txt)
+          ls -lh dist/raw dist/bundles dist/SHA256SUMS.txt
+
+      - name: Generate Release Notes & Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat <<EOF > release-notes.md
+          # kube-forge ${TAG}
+
+          Full feature, grading, OTA, CI, and UX parity release with **6 original banks / 243 questions (163 hands-on labs + 80 MCQs)**, including **20 Capstone SEV-1 Multi-Fault Outages**.
+
+          ## Recommended One-Line Installers
+          - **macOS & Linux:**
+            \`\`\`bash
+            curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash -s -- --auto-up
+            \`\`\`
+          - **Windows (PowerShell):**
+            \`\`\`powershell
+            & ([scriptblock]::Create((irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1))) -AutoUp
+            \`\`\`
+          - **Zero-Install Browser WASM Nightly:** https://whoismonesh.github.io/kube-forge/
+
+          ## Standalone Bundle Quickstart
+          Each \`kube-forge-${TAG}-{os}-{arch}.tar.gz\` / \`.zip\` archive contains \`bin/kf-server\`, \`banks/\`, \`web/dist/\`, \`kf\`, \`VERSION\`, \`LICENSE\`, \`README.md\`, and \`CHANGELOG.md\`.
+          \`\`\`bash
+          tar -xzf kube-forge-${TAG}-darwin-arm64.tar.gz
+          cd kube-forge-${TAG}-darwin-arm64
+          ./bin/kf-server
+          \`\`\`
+
+          ## Verify Checksums
+          - **macOS:** \`shasum -a 256 -c SHA256SUMS.txt --ignore-missing\`
+          - **Linux:** \`sha256sum -c SHA256SUMS.txt --ignore-missing\`
+          - **Windows (PowerShell):** \`Get-FileHash .\kube-forge-${TAG}-windows-amd64.zip -Algorithm SHA256\`
+
+          ## macOS Gatekeeper Notice
+          Unsigned binaries downloaded via a browser may trigger *"Apple could not verify kf-server is free of malware"*. Clear the quarantine flag and apply an ad-hoc signature:
+          \`\`\`bash
+          xattr -d com.apple.quarantine ./bin/kf-server
+          chmod +x ./bin/kf-server
+          codesign --force --sign - ./bin/kf-server
+          \`\`\`
+          EOF
+
+          gh release create "${TAG}" \
+            dist/raw/* dist/bundles/* dist/SHA256SUMS.txt \
+            --title "kube-forge ${TAG}" \
+            --notes-file release-notes.md \
+            --latest

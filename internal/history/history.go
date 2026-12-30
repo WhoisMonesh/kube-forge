@@ -39,11 +39,14 @@ type Store struct {
 }
 
 func Open(path string) (*Store, error) {
-	s := &Store{path: path}
+	s := &Store{path: path, attempts: []Attempt{}}
 	if path != "" {
 		if raw, err := os.ReadFile(path); err == nil {
 			_ = json.Unmarshal(raw, &s.attempts)
 		}
+	}
+	if s.attempts == nil {
+		s.attempts = []Attempt{}
 	}
 	return s, nil
 }
@@ -307,6 +310,6 @@ func (s *Store) ComputeAnalytics(passingByBank map[string]int) Analytics {
 func (s *Store) Clear() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.attempts = nil
+	s.attempts = []Attempt{}
 	return s.saveLocked()
 }

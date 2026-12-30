@@ -1,0 +1,39 @@
+[
+  {
+    "id": "gw-proto",
+    "desc": "Gateway listener protocol is HTTPS",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap02/gateway.yaml",
+    "key": "spec.listeners.0.protocol",
+    "equals": "HTTPS",
+    "minLines": 10,
+    "points": 2
+  },
+  {
+    "id": "gw-cert",
+    "desc": "Gateway uses prod-edge-tls cert",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap02/gateway.yaml",
+    "key": "spec.listeners.0.tls.certificateRefs.0.name",
+    "equals": "prod-edge-tls",
+    "points": 2
+  },
+  {
+    "id": "rt-parent",
+    "desc": "HTTPRoute attached to prod-gw",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap02/httproute.yaml",
+    "key": "spec.parentRefs.0.name",
+    "equals": "prod-gw",
+    "points": 3
+  },
+  {
+    "id": "rt-port",
+    "desc": "HTTPRoute backend port matches Service",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap02/httproute.yaml",
+    "key": "spec.rules.0.backendRefs.0.port",
+    "equals": "{{.port}}",
+    "points": 3
+  }
+]

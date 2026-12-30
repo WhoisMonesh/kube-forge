@@ -1,0 +1,39 @@
+[
+  {
+    "id": "sc-prof",
+    "desc": "Seccomp profile is RuntimeDefault",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap12/deploy.yaml",
+    "key": "spec.template.spec.securityContext.seccompProfile.type",
+    "equals": "RuntimeDefault",
+    "minLines": 10,
+    "points": 3
+  },
+  {
+    "id": "sc-tag",
+    "desc": "Image pinned to v1.4.2",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap12/deploy.yaml",
+    "key": "spec.template.spec.containers.0.image",
+    "contains": ":v1.4.2",
+    "points": 3
+  },
+  {
+    "id": "vp-sig",
+    "desc": "Signature verification enabled",
+    "kind": "json_key",
+    "path": "/opt/course/capstone/cap12/verify-policy.json",
+    "key": "verifySignatures",
+    "equals": "true",
+    "points": 2
+  },
+  {
+    "id": "vp-cve",
+    "desc": "Critical CVE blocking enabled",
+    "kind": "json_key",
+    "path": "/opt/course/capstone/cap12/verify-policy.json",
+    "key": "blockCriticalCVEs",
+    "equals": "true",
+    "points": 2
+  }
+]

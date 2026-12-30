@@ -94,10 +94,16 @@ type CheckSpec struct {
 	ID              string            `json:"id"`
 	Desc            string            `json:"desc"`
 	Points          int               `json:"points"`
-	Kind            string            `json:"kind"` // k8s_exists | k8s_jsonpath | k8s_replicas_ready | k8s_rbac | k8s_gateway_route | k8s_psa_enforced | k8s_netpol_exists | k8s_container_security | k8s_service_endpoints | file_contains | script | http_status
+	Kind            string            `json:"kind"` // k8s_exists | k8s_jsonpath | k8s_replicas_ready | k8s_rbac | k8s_gateway_route | k8s_psa_enforced | k8s_netpol_exists | k8s_container_security | k8s_service_endpoints | file_contains | regex_match | json_key | yaml_key | ini_value | systemd_directive | command_exit | tcp_listen | http_status | script
 	Namespace       string            `json:"namespace,omitempty"`
 	Resource        string            `json:"resource,omitempty"` // e.g. deployment/web
 	JSONPath        string            `json:"jsonpath,omitempty"`
+	Key             string            `json:"key,omitempty"`
+	Section         string            `json:"section,omitempty"`
+	Regex           string            `json:"regex,omitempty"`
+	Command         string            `json:"command,omitempty"`
+	Expect          string            `json:"expect,omitempty"`
+	Port            int               `json:"port,omitempty"`
 	Equals          string            `json:"equals,omitempty"`
 	Contains        string            `json:"contains,omitempty"`
 	Absent          bool              `json:"absent,omitempty"`

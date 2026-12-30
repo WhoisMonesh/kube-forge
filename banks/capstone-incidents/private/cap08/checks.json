@@ -1,0 +1,30 @@
+[
+  {
+    "id": "pdb-min",
+    "desc": "PDB minAvailable set to 1",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap08/pdb.yaml",
+    "key": "spec.minAvailable",
+    "equals": "1",
+    "minLines": 6,
+    "points": 4
+  },
+  {
+    "id": "pc-val",
+    "desc": "PriorityClass value raised to 100000",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap08/priorityclass.yaml",
+    "key": "value",
+    "equals": "100000",
+    "points": 3
+  },
+  {
+    "id": "pc-def",
+    "desc": "PriorityClass globalDefault is false",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap08/priorityclass.yaml",
+    "key": "globalDefault",
+    "equals": "false",
+    "points": 3
+  }
+]

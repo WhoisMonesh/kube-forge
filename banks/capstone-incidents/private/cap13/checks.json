@@ -1,0 +1,47 @@
+[
+  {
+    "id": "sc-ret",
+    "desc": "StorageClass uses Retain reclaimPolicy",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap13/storageclass.yaml",
+    "key": "reclaimPolicy",
+    "equals": "Retain",
+    "minLines": 5,
+    "points": 2
+  },
+  {
+    "id": "sc-bind",
+    "desc": "StorageClass uses WaitForFirstConsumer",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap13/storageclass.yaml",
+    "key": "volumeBindingMode",
+    "equals": "WaitForFirstConsumer",
+    "points": 2
+  },
+  {
+    "id": "sts-svc",
+    "desc": "StatefulSet serviceName is postgres-hl",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap13/statefulset.yaml",
+    "key": "spec.serviceName",
+    "equals": "postgres-hl",
+    "points": 2
+  },
+  {
+    "id": "sts-am",
+    "desc": "PVC accessMode is ReadWriteOnce",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap13/statefulset.yaml",
+    "regex": "ReadWriteOnce",
+    "points": 2
+  },
+  {
+    "id": "sts-sc",
+    "desc": "PVC references seeded StorageClass",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap13/statefulset.yaml",
+    "key": "spec.volumeClaimTemplates.0.spec.storageClassName",
+    "equals": "{{.sc}}",
+    "points": 2
+  }
+]

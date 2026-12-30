@@ -1,0 +1,48 @@
+[
+  {
+    "id": "dep-cmd",
+    "desc": "Broken container command removed",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap01/deployment.yaml",
+    "regex": "/bin/broken_entry",
+    "absent": true,
+    "minLines": 20,
+    "points": 2
+  },
+  {
+    "id": "dep-priv",
+    "desc": "Container privileged is false",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap01/deployment.yaml",
+    "key": "spec.template.spec.containers.0.securityContext.privileged",
+    "equals": "false",
+    "points": 2
+  },
+  {
+    "id": "dep-nonroot",
+    "desc": "Container enforces runAsNonRoot true",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap01/deployment.yaml",
+    "key": "spec.template.spec.containers.0.securityContext.runAsNonRoot",
+    "equals": "true",
+    "points": 2
+  },
+  {
+    "id": "svc-sel",
+    "desc": "Service selector targets seeded app",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap01/service.yaml",
+    "key": "spec.selector.app",
+    "equals": "{{.app}}",
+    "points": 2
+  },
+  {
+    "id": "ns-psa",
+    "desc": "Namespace enforces restricted PSA",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap01/namespace.yaml",
+    "regex": "pod-security\\.kubernetes\\.io/enforce:\\s*restricted",
+    "minLines": 5,
+    "points": 2
+  }
+]

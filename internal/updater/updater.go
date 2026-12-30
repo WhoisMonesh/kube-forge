@@ -18,7 +18,7 @@ import (
 
 // Build-time metadata populated via -ldflags when compiling kf-server.
 var (
-	DefaultVersion = "0.5.0"
+	DefaultVersion = "0.7.1"
 	DefaultCommit  = ""
 	DefaultChannel = "stable"
 	DefaultBuiltAt = ""
@@ -47,7 +47,9 @@ type Status struct {
 	ReleaseURL      string        `json:"releaseUrl,omitempty"`
 	CompareURL      string        `json:"compareUrl,omitempty"`
 	UpdateAvailable bool          `json:"updateAvailable"`
+	UpdateReason    string        `json:"updateReason,omitempty"` // release | commit | preview
 	CanDirectApply  bool          `json:"canDirectApply"`
+	CanSelfUpdate   bool          `json:"canSelfUpdate"`
 	ApplyMethod     string        `json:"applyMethod"` // git-hot-reload | cli-update | reload-banks
 	ManualCommand   string        `json:"manualCommand"`
 	Changelog       []ChangeEntry `json:"changelog,omitempty"`
@@ -169,6 +171,7 @@ func New(opts Options) *Manager {
 			LatestVersion:  opts.Version,
 			LatestCommit:   opts.Commit,
 			CanDirectApply: canApply,
+			CanSelfUpdate:  canApply,
 			ApplyMethod:    applyMethod,
 			ManualCommand:  manualCmd,
 			State:          "idle",
@@ -310,8 +313,20 @@ func (m *Manager) Check(ctx context.Context, force bool) Status {
 	verNewer := compareSemver(m.status.LatestVersion, m.status.CurrentVersion) > 0
 	shaChanged := cur != "" && lat != "" && !strings.HasPrefix(lat, cur) && !strings.HasPrefix(cur, lat)
 	m.status.UpdateAvailable = verNewer || shaChanged
+	switch {
+	case cur == "0000000":
+		m.status.UpdateAvailable = true
+		m.status.UpdateReason = "preview"
+	case verNewer:
+		m.status.UpdateReason = "release"
+	case shaChanged:
+		m.status.UpdateReason = "commit"
+	default:
+		m.status.UpdateReason = ""
+	}
 	if cur == "" && lat != "" && verNewer {
 		m.status.UpdateAvailable = true
+		m.status.UpdateReason = "release"
 	}
 	if m.status.UpdateAvailable && cur != "" && lat != "" {
 		m.status.CompareURL = fmt.Sprintf("https://github.com/%s/compare/%s...%s", m.opts.Repo, cur, lat)

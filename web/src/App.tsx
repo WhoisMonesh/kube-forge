@@ -5,6 +5,7 @@ import {
   type AppInfo,
   type Attempt,
   type BankSummary,
+  type ChangedFileItem,
   type LabHealth,
   type LabNodes,
   type LabOverview,
@@ -17,6 +18,10 @@ import {
   type SystemInfo,
 } from "./api";
 import { Markdown } from "./components/Markdown";
+import { FileEditorModal } from "./components/FileEditorModal";
+import { CustomLabModal } from "./components/CustomLabModal";
+import { CommandPaletteModal, SettingsModal, loadUISettings, type UISettings } from "./components/GlobalModals";
+import { UpgradesPanel } from "./components/UpgradesPanel";
 import { TerminalPane } from "./TerminalPane";
 import { TabernetesPane } from "./TabernetesPane";
 import { hasRegistryMirror } from "./tabernetesClient";
@@ -32,6 +37,7 @@ const CERT_NAMES: Record<string, string> = {
   CKS: "Certified Kubernetes Security Specialist",
   KCNA: "Kubernetes and Cloud Native Associate",
   KCSA: "Kubernetes and Cloud Native Security Associate",
+  CAPSTONE: "Capstone SEV-1 Multi-Fault Outages",
 };
 
 function fmtDuration(sec: number): string {
@@ -93,8 +99,159 @@ export function App() {
   const [error, setError] = useState("");
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("kf.theme") as Theme) || "system");
   const ota = useOtaUpdater();
+  const [uiSettings, setUiSettings] = useState<UISettings>(loadUISettings);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customLabOpen, setCustomLabOpen] = useState(false);
+  const [editorPath, setEditorPath] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [diffFiles, setDiffFiles] = useState<ChangedFileItem[]>([]);
+  const [diffCount, setDiffCount] = useState(0);
+  const [diffModalOpen, setDiffModalOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [pausedTotalSec, setPausedTotalSec] = useState(0);
+  const pausedAtRef = useRef<number | null>(null);
+  const [hintTier, setHintTier] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoEndedRef = useRef(false);
+
+  const refreshDiff = () => {
+    api.systemDiffSummary()
+      .then((d) => {
+        setDiffFiles(d.files || []);
+        setDiffCount(d.count || 0);
+      })
+      .catch(() => {});
+  };
+
+  const togglePause = () => {
+    if (!paused) {
+      pausedAtRef.current = Date.now();
+      setPaused(true);
+    } else {
+      const delta = pausedAtRef.current ? Math.round((Date.now() - pausedAtRef.current) / 1000) : 0;
+      pausedAtRef.current = null;
+      setPausedTotalSec((prev) => prev + Math.max(0, delta));
+      setPaused(false);
+    }
+  };
+
+  const exportPIR = (res: Results) => {
+    const failed = res.questions.filter((q) => q.verdict !== "correct");
+    const lines = [
+      `# Post-Incident Review — ${res.certification} (Seed: ${res.seed})`,
+      ``,
+      `- **Score:** ${res.percent}% (${res.earned}/${res.total} pts) — ${res.passed ? "PASSED" : "BELOW THRESHOLD"}`,
+      `- **Mode:** ${res.mode}`,
+      `- **Elapsed:** ${fmtClock(res.elapsedSeconds || 0)}`,
+      ``,
+      `## Missed / Partial Tasks (${failed.length})`,
+      ...failed.flatMap((q) => [
+        `### ${q.id} — ${q.title} (${q.earned}/${q.total} pts)`,
+        ...(q.checks || []).filter((c) => !c.passed).map((c) => `- [ ] **${c.desc}**: ${c.message}`),
+        ``,
+      ]),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kube-forge-pir-${res.bankId}-${res.seed}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const openFirstStagedFile = () => {
+    const md = qDetail?.markdown || "";
+    const m = md.match(/(\/opt\/course\/[A-Za-z0-9_.\-/]+)/);
+    if (m?.[1]) {
+      setEditorPath(m[1]);
+      setEditorOpen(true);
+      return;
+    }
+    api.systemDiffSummary()
+      .then((d) => {
+        const target = d.files?.[0]?.path || d.all?.[0] || "";
+        if (target) {
+          setEditorPath(target);
+          setEditorOpen(true);
+        } else {
+          setDiffModalOpen(true);
+        }
+      })
+      .catch(() => setDiffModalOpen(true));
+  };
+
+  const renderGlobalModals = () => (
+    <>
+      <CommandPaletteModal
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        actions={[
+          { label: "Open Settings", hint: "theme, presets, OTA", onRun: () => setSettingsOpen(true) },
+          { label: "Custom Lab Builder", hint: "create/import", onRun: () => setCustomLabOpen(true) },
+          { label: "Check for Updates", hint: "OTA", onRun: () => window.dispatchEvent(new Event("kf-check-updates")) },
+          { label: "Modified Lab Files (Diff)", hint: `Δ ${diffCount} changed`, onRun: () => { refreshDiff(); setDiffModalOpen(true); } },
+          ...(session.state === "running" && session.examType === "hands-on"
+            ? [{ label: "Inspect Staged File", hint: "View | Edit | Diff", onRun: openFirstStagedFile }]
+            : []),
+          ...(session.state === "running" && session.durationSeconds > 0
+            ? [{ label: paused ? "Resume Timer" : "Pause Timer", hint: "clock", onRun: togglePause }]
+            : []),
+        ]}
+      />
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={uiSettings} onChange={setUiSettings} />
+      <CustomLabModal open={customLabOpen} onClose={() => setCustomLabOpen(false)} />
+      <FileEditorModal
+        open={editorOpen}
+        path={editorPath}
+        onClose={() => setEditorOpen(false)}
+        onSaved={(cnt) => { setDiffCount(cnt); refreshDiff(); }}
+        onRecheck={
+          qDetail && session.state === "running"
+            ? () => {
+                api.checkOne(qDetail.id).then((r) => {
+                  setLiveCheck(r);
+                  setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict }));
+                  refreshDiff();
+                });
+              }
+            : undefined
+        }
+      />
+      {diffModalOpen && (
+        <div className="modal-backdrop" onClick={() => setDiffModalOpen(false)}>
+          <div className="modal" style={{ width: "min(620px, 94vw)", maxHeight: "82vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <h3 style={{ margin: 0 }}>Modified Lab Files (Δ {diffCount})</h3>
+              <button className="btn btn-sm" onClick={() => setDiffModalOpen(false)}>Close</button>
+            </div>
+            {diffFiles.length === 0 ? (
+              <div style={{ opacity: 0.72, fontSize: 13 }}>No files modified from initial staged baseline yet.</div>
+            ) : (
+              <div style={{ display: "grid", gap: 6 }}>
+                {diffFiles.map((f) => (
+                  <div key={f.path} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#0f172a", border: "1px solid #1e293b", borderRadius: 8, padding: "8px 10px", gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontFamily: "monospace", fontSize: 12, wordBreak: "break-all" }}>{f.path}</div>
+                      <div style={{ fontSize: 11, opacity: 0.7 }}>
+                        {f.status} · <span style={{ color: "#4ade80" }}>+{f.added}</span> / <span style={{ color: "#f87171" }}>-{f.removed}</span>
+                      </div>
+                    </div>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      onClick={() => { setDiffModalOpen(false); setEditorPath(f.path); setEditorOpen(true); }}
+                    >
+                      Open
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
 
   // Mode screen controls
   const [pickedDomains, setPickedDomains] = useState<string[]>([]);
@@ -163,10 +320,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (session.state !== "running") return;
+    if (session.state !== "running" || paused) return;
     const t = setInterval(() => setTick((x) => x + 1), 1000);
     return () => clearInterval(t);
-  }, [session.state]);
+  }, [session.state, paused]);
+
+  useEffect(() => {
+    setHintTier(0);
+    if (session.state === "running") refreshDiff();
+  }, [qDetail?.id, session.state]);
 
   useEffect(() => {
     if (session.state !== "running") return;
@@ -546,9 +708,10 @@ export function App() {
   let timerClass = "timer-readout";
   let remSec: number | null = null;
   if (session.state === "running" && session.durationSeconds > 0 && session.startedAt) {
-    const elapsed = Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000) + tick * 0;
+    const pauseOffset = paused && pausedAtRef.current ? Math.round((Date.now() - pausedAtRef.current) / 1000) : 0;
+    const elapsed = Math.max(0, Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000) - pausedTotalSec - pauseOffset + tick * 0);
     remSec = Math.max(0, session.durationSeconds - elapsed);
-    clockText = fmtClock(remSec);
+    clockText = paused ? `${fmtClock(remSec)} (paused)` : fmtClock(remSec);
     if (remSec <= 300) timerClass += " danger";
     else if (remSec <= 900) timerClass += " warn";
   }
@@ -590,10 +753,25 @@ export function App() {
               </div>
             </div>
             <span className={timerClass} role="timer">{clockText}</span>
+            {session.durationSeconds > 0 && (
+              <button className="btn btn-ghost btn-sm" onClick={togglePause} title="Pause / Resume timer">
+                {paused ? "▶" : "⏸"}
+              </button>
+            )}
+            {session.examType === "hands-on" && (
+              <button
+                className={`btn btn-sm ${diffCount > 0 ? "btn-primary" : "btn-ghost"}`}
+                onClick={() => { refreshDiff(); setDiffModalOpen(true); }}
+                title="View modified lab files"
+              >
+                Δ {diffCount} changed
+              </button>
+            )}
             {session.bankId && (
               <button className="btn btn-ghost btn-sm" onClick={() => openTips(session.bankId!)} title="Exam tips (t)">Tips</button>
             )}
             <button className="btn btn-ghost btn-sm" onClick={() => { setPaletteOpen(true); setPaletteQuery(""); }} title="Command palette (Cmd/Ctrl+K)">⌘K</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setNotesOpen((v) => !v)} title="Task scratchpad">Notes</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setHelpOpen(true)} title="Shortcuts (?)">?</button>
             <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title="Toggle theme">
@@ -606,6 +784,7 @@ export function App() {
         </header>
 
         <UpdateBanner ctrl={ota} />
+        {renderGlobalModals()}
         {error && <div className="callout callout-danger" style={{ borderRadius: 0 }}>{error}</div>}
         {remSec !== null && remSec <= 300 && remSec > 0 && (
           <div className="callout callout-warn" style={{ borderRadius: 0, padding: "0.45rem 1rem", fontSize: "0.84rem" }}>
@@ -731,22 +910,42 @@ export function App() {
                   )}
 
                   {session.helpAllowed && (
-                    <div className="row" style={{ paddingTop: "0.4rem" }}>
-                      {currentMeta && currentMeta.hintCount > 0 && (
-                        <button className="btn btn-sm" onClick={() => api.hint(qDetail.id, 1).then((h) => setHint(h.markdown))}>
-                          Hint
+                    <div className="row" style={{ paddingTop: "0.4rem", flexWrap: "wrap", gap: "0.4rem" }}>
+                      {uiSettings.showHints && currentMeta && currentMeta.hintCount > 0 && (
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            const nextTier = Math.min(currentMeta.hintCount, hintTier + 1);
+                            api.hint(qDetail.id, nextTier).then((h) => {
+                              setHintTier(nextTier);
+                              setHint(h.markdown);
+                            });
+                          }}
+                        >
+                          {hintTier > 0 && hintTier < currentMeta.hintCount
+                            ? `Next Hint (${hintTier}/${currentMeta.hintCount})`
+                            : hintTier >= currentMeta.hintCount
+                              ? `Hint (${currentMeta.hintCount}/${currentMeta.hintCount})`
+                              : `Hint (1/${currentMeta.hintCount})`}
                         </button>
                       )}
-                      <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
-                        Solution
-                      </button>
-                      <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then((r) => { setLiveCheck(r); setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict })); })}>
+                      {uiSettings.showSolution && (
+                        <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
+                          Solution
+                        </button>
+                      )}
+                      {uiSettings.showInspector && session.examType === "hands-on" && (
+                        <button className="btn btn-sm" onClick={openFirstStagedFile}>
+                          Inspect File
+                        </button>
+                      )}
+                      <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then((r) => { setLiveCheck(r); setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict })); refreshDiff(); })}>
                         Check Task
                       </button>
                       <button className="btn btn-sm" disabled={checkingAll} onClick={runCheckAll}>
                         {checkingAll ? "Checking..." : "Check All"}
                       </button>
-                      {appInfo?.clusterReady && session.examType === "hands-on" && (
+                      {uiSettings.showReset && appInfo?.clusterReady && session.examType === "hands-on" && (
                         <button
                           className="btn btn-sm"
                           onClick={() => {
@@ -756,6 +955,7 @@ export function App() {
                               .then((r) => {
                                 const ok = r.seeded?.every((x) => x.ok) ?? true;
                                 setSeedMsg(ok ? `Task ${qDetail.id} re-seeded cleanly` : `Task ${qDetail.id} reset reported an error`);
+                                refreshDiff();
                                 if (rightTab === "cluster") loadOverview();
                               })
                               .catch((e) => setSeedMsg(`Reset failed: ${e.message}`));
@@ -1494,12 +1694,14 @@ export now="--force --grace-period=0"`}
           </div>
           <div className="navbar-right">
             <UpdateVersionPill ctrl={ota} />
+            <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
             <button className="btn btn-ghost btn-sm" onClick={cycleTheme}>{theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}</button>
             <button className="btn btn-primary btn-sm" onClick={backToLobby}>New Attempt</button>
           </div>
         </header>
 
         <UpdateBanner ctrl={ota} />
+        {renderGlobalModals()}
 
         <main className="page">
           <div className={`score-banner ${results.passed ? "passed" : "failed"}`}>
@@ -1532,6 +1734,7 @@ export now="--force --grace-period=0"`}
                 ) : null;
               })()}
               <button className="btn" onClick={() => downloadReport(results)}>Download Report (.md)</button>
+              <button className="btn" onClick={() => exportPIR(results)}>Export PIR (.md)</button>
               <button className="btn" onClick={() => replaySeed(results.bankId, results.seed)}>Replay seed {results.seed}</button>
               <button className="btn" onClick={backToLobby}>Back to Exams</button>
             </div>
@@ -1681,7 +1884,9 @@ export now="--force --grace-period=0"`}
             <span className="pill pill-blue">k3s lite + xterm.js</span>
           )}
           <span className="pill pill-green">answer-key isolated</span>
+          <button className="btn btn-sm" onClick={() => setCustomLabOpen(true)}>+ Create Lab</button>
           <UpdateVersionPill ctrl={ota} />
+          <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
           <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title={`Theme: ${theme}`}>
             {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
           </button>
@@ -1689,6 +1894,7 @@ export now="--force --grace-period=0"`}
       </header>
 
       <UpdateBanner ctrl={ota} />
+      {renderGlobalModals()}
       {error && <div className="callout callout-danger" style={{ borderRadius: 0 }}>{error}</div>}
 
       {screen === "exams" && (
@@ -1812,6 +2018,8 @@ export now="--force --grace-period=0"`}
             })}
           </ul>
 
+          <UpgradesPanel />
+
           <footer className="page-footer">
             kube-forge · Independent open-source simulator (original banks &amp; zero external Go dependencies) · Not affiliated with CNCF, The Linux Foundation, or PSI.
           </footer>
@@ -1830,7 +2038,7 @@ export now="--force --grace-period=0"`}
               <h1>Choose a mode for {selectedBank.title}</h1>
               <p className="page-lead">
                 Training lets you inspect hints, solutions, and run per-task checks mid-attempt.
-                Mastery and Exam lock all help and record your score to Progress.
+                Mastery and Exam lock all help. All completed attempts record to Progress.
               </p>
             </div>
             <div className="row">
@@ -1937,7 +2145,7 @@ export now="--force --grace-period=0"`}
           <div className="page-head">
             <div>
               <h1>Progress</h1>
-              <p className="page-lead">Every recorded Mastery and Exam attempt is stored locally on your machine.</p>
+              <p className="page-lead">Every completed Training, Mastery, and Exam attempt is stored locally on your machine.</p>
             </div>
             <div className="row">
               {isWasmMode() ? (
@@ -2088,7 +2296,7 @@ export now="--force --grace-period=0"`}
             <section className="panel">
               <h2>Attempt History</h2>
               {history.length === 0 ? (
-                <p className="muted" style={{ fontSize: "0.88rem" }}>No recorded attempts yet. Start a Mastery or Exam run to track progress.</p>
+                <p className="muted" style={{ fontSize: "0.88rem" }}>No recorded attempts yet. Finish any Training, Mastery, or Exam run and click End &amp; Grade to track progress.</p>
               ) : (
                 <table>
                   <thead>

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "pm-path",
+    "desc": "Prometheus scrapes /metrics",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap19/prometheus.yaml",
+    "key": "scrape_configs.0.metrics_path",
+    "equals": "/metrics",
+    "minLines": 5,
+    "points": 3
+  },
+  {
+    "id": "pm-int",
+    "desc": "scrape_interval is 15s",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap19/prometheus.yaml",
+    "key": "scrape_configs.0.scrape_interval",
+    "equals": "15s",
+    "points": 3
+  },
+  {
+    "id": "am-rec",
+    "desc": "Alertmanager routes to seeded channel",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap19/alertmanager.yaml",
+    "key": "route.routes.0.receiver",
+    "equals": "{{.channel}}",
+    "points": 4
+  }
+]

@@ -1,0 +1,39 @@
+[
+  {
+    "id": "hm-rep",
+    "desc": "Helm replicaCount matches target",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap15/values-prod.yaml",
+    "key": "replicaCount",
+    "equals": "{{.replicas}}",
+    "minLines": 5,
+    "points": 3
+  },
+  {
+    "id": "hm-tls",
+    "desc": "Helm TLS enabled",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap15/values-prod.yaml",
+    "key": "ingress.tls.enabled",
+    "equals": "true",
+    "points": 3
+  },
+  {
+    "id": "hm-mem",
+    "desc": "Helm memory limit is 512Mi",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap15/values-prod.yaml",
+    "key": "resources.limits.memory",
+    "equals": "512Mi",
+    "points": 2
+  },
+  {
+    "id": "kz-ns",
+    "desc": "Kustomize namespace matches env",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap15/kustomization.yaml",
+    "key": "namespace",
+    "equals": "{{.env}}",
+    "points": 2
+  }
+]

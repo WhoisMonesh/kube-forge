@@ -1,0 +1,39 @@
+[
+  {
+    "id": "np-tier",
+    "desc": "Ingress targets tier=backend",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap04/allow-frontend.yaml",
+    "key": "spec.podSelector.matchLabels.tier",
+    "equals": "backend",
+    "minLines": 12,
+    "points": 2
+  },
+  {
+    "id": "np-ns",
+    "desc": "Ingress permits frontend namespace",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap04/allow-frontend.yaml",
+    "key": "spec.ingress.0.from.0.namespaceSelector.matchLabels.kubernetes.io/metadata.name",
+    "equals": "{{.frontend_ns}}",
+    "points": 3
+  },
+  {
+    "id": "np-port",
+    "desc": "Ingress opens seeded port",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap04/allow-frontend.yaml",
+    "key": "spec.ingress.0.ports.0.port",
+    "equals": "{{.port}}",
+    "points": 3
+  },
+  {
+    "id": "np-dns",
+    "desc": "DNS egress allows UDP port 53",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap04/egress-dns.yaml",
+    "key": "spec.egress.0.ports.0.port",
+    "equals": "53",
+    "points": 2
+  }
+]

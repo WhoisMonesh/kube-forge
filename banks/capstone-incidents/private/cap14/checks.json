@@ -1,0 +1,21 @@
+[
+  {
+    "id": "cm-probe",
+    "desc": "Readiness probe path is /healthz",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap14/deploy.yaml",
+    "key": "spec.template.spec.containers.0.readinessProbe.httpGet.path",
+    "equals": "/healthz",
+    "minLines": 10,
+    "points": 5
+  },
+  {
+    "id": "cm-sub",
+    "desc": "volumeMount subPath is app.conf",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap14/deploy.yaml",
+    "key": "spec.template.spec.containers.0.volumeMounts.0.subPath",
+    "equals": "app.conf",
+    "points": 5
+  }
+]

@@ -283,7 +283,7 @@
       "title": "Author Trivy High/Critical Image Scan Policy",
       "domain": "Supply Chain Security",
       "difficulty": "quick",
-      "weight": 7,
+      "weight": 8,
       "targetSeconds": 210,
       "params": {
         "outFile": {
@@ -350,7 +350,7 @@
       "title": "Restrict Secrets Count in Sensitive Namespace",
       "domain": "Cluster Setup",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 7,
       "targetSeconds": 180,
       "params": {
         "namespace": {
@@ -396,7 +396,7 @@
       "title": "Restrict Egress to Internal CIDR 10.0.0.0/8",
       "domain": "Cluster Setup",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 270,
       "params": {
         "namespace": {
@@ -442,7 +442,7 @@
       "title": "DoS-Protection Namespace ResourceQuota",
       "domain": "Cluster Setup",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -465,7 +465,7 @@
       "title": "Restrict Gateway HTTPRoute to /healthz Only",
       "domain": "Cluster Setup",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 300,
       "params": {
         "namespace": {
@@ -697,7 +697,7 @@
       "title": "Create Immutable Security ConfigMap",
       "domain": "Cluster Hardening",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -771,7 +771,7 @@
       "title": "Author Host Hardening Checklist",
       "domain": "System Hardening",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 6,
       "targetSeconds": 180,
       "params": {
         "tag": {
@@ -877,7 +877,7 @@
       "title": "Author sysctl Hardening Config",
       "domain": "System Hardening",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 6,
       "targetSeconds": 180,
       "params": {
         "tag": {
@@ -1117,7 +1117,7 @@
       "title": "Author Image Registry Policy File",
       "domain": "Supply Chain Security",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 6,
       "targetSeconds": 180,
       "params": {
         "tag": {
@@ -1144,7 +1144,7 @@
       "title": "Author Cosign Image Signature Policy",
       "domain": "Supply Chain Security",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 240,
       "params": {
         "tag": {

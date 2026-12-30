@@ -80,7 +80,7 @@
       "title": "Publish App with Gateway HTTPRoute",
       "domain": "Services and Networking",
       "difficulty": "core",
-      "weight": 8,
+      "weight": 7,
       "targetSeconds": 360,
       "params": {
         "namespace": {

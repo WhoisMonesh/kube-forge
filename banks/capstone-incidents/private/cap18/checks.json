@@ -1,0 +1,39 @@
+[
+  {
+    "id": "hpa-ref",
+    "desc": "scaleTargetRef targets seeded app",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap18/hpa.yaml",
+    "key": "spec.scaleTargetRef.name",
+    "equals": "{{.app}}",
+    "minLines": 10,
+    "points": 3
+  },
+  {
+    "id": "hpa-min",
+    "desc": "minReplicas raised to 2",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap18/hpa.yaml",
+    "key": "spec.minReplicas",
+    "equals": "2",
+    "points": 2
+  },
+  {
+    "id": "hpa-max",
+    "desc": "maxReplicas matches target",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap18/hpa.yaml",
+    "key": "spec.maxReplicas",
+    "equals": "{{.max}}",
+    "points": 3
+  },
+  {
+    "id": "hpa-cpu",
+    "desc": "CPU utilization target is 70",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap18/hpa.yaml",
+    "key": "spec.metrics.0.resource.target.averageUtilization",
+    "equals": "70",
+    "points": 2
+  }
+]

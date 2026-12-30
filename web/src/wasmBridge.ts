@@ -1,4 +1,18 @@
-import type { Attempt, Results, SessionSnapshot } from "./api";
+import type { Attempt, BankSummary, Results, SessionSnapshot } from "./api";
+import {
+  clientChaosHeal,
+  clientChaosInject,
+  computeClientRoadmaps,
+  computeClientSRS,
+  ensureSessionStaged,
+  evaluateVfsCheck,
+  extractFilesFromSetup,
+  getClientTopology,
+  getVfsDiff,
+  getVfsFile,
+  listVfsDiffSummary,
+  saveVfsFile,
+} from "./wasmRuntime";
 import {
   cleanNonSystemNamespaces,
   clearSeededCache,
@@ -213,10 +227,65 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     return (await getTabernetesNodes(cluster)) as T;
   }
 
+  if (path === "/api/system/file" && method === "GET") {
+    const q = new URLSearchParams(url.split("?")[1] || "");
+    const p = q.get("path") || "";
+    const content = getVfsFile(p);
+    if (content === null) throw new Error(`file not found: ${p}`);
+    return { path: p, content } as T;
+  }
+
+  if (path === "/api/system/file" && method === "PUT") {
+    const req = JSON.parse(body || "{}") as { path: string; content: string };
+    return saveVfsFile(req.path, req.content) as T;
+  }
+
+  if (path === "/api/system/file/diff") {
+    const q = new URLSearchParams(url.split("?")[1] || "");
+    return getVfsDiff(q.get("path") || "") as T;
+  }
+
+  if (path === "/api/system/diff-summary") {
+    return listVfsDiffSummary() as T;
+  }
+
+  if (path === "/api/srs/due") {
+    return computeClientSRS(loadLocalHistory()) as T;
+  }
+
+  if (path === "/api/roadmaps") {
+    const { banks } = rawWasmCall<{ banks: BankSummary[] }>(w, "GET", "/api/banks");
+    return computeClientRoadmaps(banks || [], loadLocalHistory()) as T;
+  }
+
+  if (path === "/api/topology") {
+    return getClientTopology() as T;
+  }
+
+  if (path === "/api/chaos/inject") {
+    const req = JSON.parse(body || "{}") as { fault?: string };
+    return clientChaosInject(req.fault || "dns-down") as T;
+  }
+
+  if (path === "/api/chaos/heal") {
+    const req = JSON.parse(body || "{}") as { fault?: string };
+    return clientChaosHeal(req.fault || "all") as T;
+  }
+
   if (path === "/api/session/start") {
     clearSeededCache();
     lastResults = null;
     const snap = rawWasmCall<SessionSnapshot>(w, method, url, body);
+    if (snap.examType === "hands-on" && snap.questions?.length) {
+      const stagedFiles: Record<string, string> = {};
+      for (const qm of snap.questions) {
+        const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
+        Object.assign(stagedFiles, extractFilesFromSetup(assets.setup || ""));
+      }
+      if (Object.keys(stagedFiles).length > 0) {
+        ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
+      }
+    }
     if (cluster && snap.examType === "hands-on" && snap.questions?.[0]) {
       await cleanNonSystemNamespaces(cluster);
       await ensureGatewayCRD(cluster);
@@ -292,10 +361,27 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   }
 
   const checkMatch = path.match(/^\/api\/questions\/([^/]+)\/check$/);
-  if (checkMatch && cluster) {
+  if (checkMatch) {
     const qid = checkMatch[1];
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
-    if (snap.examType === "hands-on") {
+    if (snap.bankId === "capstone-incidents") {
+      const assets = rawWasmCall<RenderedAssets & { checks?: Array<Record<string, unknown>> }>(w, "GET", `/api/internal/question-assets/${qid}`);
+      const results = (assets.checks || []).map((c) => evaluateVfsCheck(c as never) || {
+        id: String(c.id || ""), desc: String(c.desc || ""), kind: String(c.kind || ""),
+        points: Number(c.points || 0), earned: 0, passed: false, message: "unsupported check",
+      });
+      const earned = results.reduce((s, r) => s + r.earned, 0);
+      const total = results.reduce((s, r) => s + r.points, 0);
+      return {
+        id: qid,
+        title: snap.questions?.find((x) => x.id === qid)?.title || qid,
+        domain: snap.questions?.find((x) => x.id === qid)?.domain || "",
+        earned, total,
+        verdict: total > 0 && earned >= total ? "correct" : earned > 0 ? "partial" : "failed",
+        checks: results,
+      } as T;
+    }
+    if (cluster && snap.examType === "hands-on") {
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
       return (await gradeQuestionOnTabernetes(cluster, assets)) as T;
     }
