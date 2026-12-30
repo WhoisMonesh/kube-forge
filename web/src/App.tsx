@@ -737,8 +737,8 @@ export function App() {
           <div className="row" style={{ gap: "0.75rem" }}>
             <span className="brand-mark">KF</span>
             <strong style={{ fontSize: "0.94rem" }}>{session.bankTitle}</strong>
-            <span className="pill pill-blue">{session.mode}</span>
-            <span className="pill pill-warn">seed: {session.seed}</span>
+            {uiSettings.showChips && <span className="pill pill-blue">{session.mode}</span>}
+            {uiSettings.showChips && <span className="pill pill-warn">seed: {session.seed}</span>}
             {session.retryOfSeed && (
               <span className="pill pill-green" title={`Retrying failed tasks from seed ${session.retryOfSeed} with fresh namespaces & resource names`}>
                 retry · fresh names
@@ -893,7 +893,7 @@ export function App() {
 
                   <Markdown content={qDetail.markdown} />
 
-                  {qDetail.docs && qDetail.docs.length > 0 && (
+                  {uiSettings.showDocs && qDetail.docs && qDetail.docs.length > 0 && (
                     <div className="docs-list">
                       {qDetail.docs.map((d) => (
                         <button
@@ -939,12 +939,16 @@ export function App() {
                           Inspect File
                         </button>
                       )}
-                      <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then((r) => { setLiveCheck(r); setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict })); refreshDiff(); })}>
-                        Check Task
-                      </button>
-                      <button className="btn btn-sm" disabled={checkingAll} onClick={runCheckAll}>
-                        {checkingAll ? "Checking..." : "Check All"}
-                      </button>
+                      {uiSettings.showVerify && (
+                        <>
+                          <button className="btn btn-primary btn-sm" onClick={() => api.checkOne(qDetail.id).then((r) => { setLiveCheck(r); setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict })); refreshDiff(); })}>
+                            Check Task
+                          </button>
+                          <button className="btn btn-sm" disabled={checkingAll} onClick={runCheckAll}>
+                            {checkingAll ? "Checking..." : "Check All"}
+                          </button>
+                        </>
+                      )}
                       {uiSettings.showReset && appInfo?.clusterReady && session.examType === "hands-on" && (
                         <button
                           className="btn btn-sm"
@@ -957,6 +961,9 @@ export function App() {
                                 setSeedMsg(ok ? `Task ${qDetail.id} re-seeded cleanly` : `Task ${qDetail.id} reset reported an error`);
                                 refreshDiff();
                                 if (rightTab === "cluster") loadOverview();
+                                if (uiSettings.autoRecheckAfterReset) {
+                                  api.checkOne(qDetail.id).then((cr) => { setLiveCheck(cr); setCheckAllMap((m) => ({ ...m, [qDetail.id]: cr.verdict })); }).catch(() => {});
+                                }
                               })
                               .catch((e) => setSeedMsg(`Reset failed: ${e.message}`));
                           }}
@@ -1950,7 +1957,7 @@ export now="--force --grace-period=0"`}
             </div>
           </div>
 
-          <ul className="exam-grid">
+          <ul className={`exam-grid${uiSettings.compactCards ? " compact-cards" : ""}`}>
             {banks.map((b) => {
               const st = bestByBank[b.id];
               return (
@@ -2018,7 +2025,23 @@ export now="--force --grace-period=0"`}
             })}
           </ul>
 
-          <UpgradesPanel />
+          <UpgradesPanel
+            onStartBank={(bankId) => {
+              setSelectedBankId(bankId);
+              setPickedDomains([]);
+              setScreen("mode");
+            }}
+            onReviewSRS={(bankId, qids) => {
+              api.start(bankId, "training", "", [], false, { questionIds: qids })
+                .then(() => refresh())
+                .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+            }}
+            onLaunchLab={(bankId, qid) => {
+              api.start(bankId, "training", "", [], false, { questionIds: [qid] })
+                .then(() => refresh())
+                .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+            }}
+          />
 
           <footer className="page-footer">
             kube-forge · Independent open-source simulator (original banks &amp; zero external Go dependencies) · Not affiliated with CNCF, The Linux Foundation, or PSI.

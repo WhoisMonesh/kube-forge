@@ -3,6 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { isWasmMode, wasmExec } from "./wasmBridge";
+import { loadUISettings } from "./components/GlobalModals";
 
 export function TerminalPane() {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -14,7 +15,7 @@ export function TerminalPane() {
 
     const term = new Terminal({
       cursorBlink: true,
-      fontSize: 13,
+      fontSize: loadUISettings().terminalFontSize || 13,
       fontFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace',
       theme: {
         background: "#0b0f16",
@@ -121,7 +122,18 @@ export function TerminalPane() {
       });
       ro.observe(el);
 
+      const onWasmSettings = () => {
+        try {
+          term.options.fontSize = loadUISettings().terminalFontSize || 13;
+          fit.fit();
+        } catch {
+          // ignore
+        }
+      };
+      window.addEventListener("kf-settings-changed", onWasmSettings);
+
       return () => {
+        window.removeEventListener("kf-settings-changed", onWasmSettings);
         ro.disconnect();
         sub.dispose();
         term.dispose();
@@ -155,7 +167,21 @@ export function TerminalPane() {
     });
     ro.observe(el);
 
+    const onSettings = () => {
+      try {
+        term.options.fontSize = loadUISettings().terminalFontSize || 13;
+        fit.fit();
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("kf-settings-changed", onSettings);
+
     return () => {
+      window.removeEventListener("kf-settings-changed", onSettings);
       ro.disconnect();
       sub.dispose();
       ws.close();
