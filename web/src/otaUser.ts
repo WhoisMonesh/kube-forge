@@ -76,9 +76,9 @@ const GH_BACKOFF_MS = 60 * 60 * 1000;
 
 export async function fetchLatestGitHubRelease(repo = "WhoisMonesh/kube-forge", force = false): Promise<GitHubReleaseInfo | null> {
   try {
+    const backoffUntil = Number(localStorage.getItem(GH_BACKOFF_KEY) || "0") || 0;
+    if (Date.now() < backoffUntil) return null;
     if (!force) {
-      const backoffUntil = Number(localStorage.getItem(GH_BACKOFF_KEY) || "0") || 0;
-      if (Date.now() < backoffUntil) return null;
       const rawCache = localStorage.getItem(GH_CACHE_KEY);
       if (rawCache) {
         const parsed = JSON.parse(rawCache) as { ts: number; data: GitHubReleaseInfo };
@@ -92,7 +92,10 @@ export async function fetchLatestGitHubRelease(repo = "WhoisMonesh/kube-forge", 
       headers: { Accept: "application/vnd.github+json" },
     });
     if (res.status === 403 || res.status === 429) {
-      localStorage.setItem(GH_BACKOFF_KEY, String(Date.now() + GH_BACKOFF_MS));
+      const resetSec = Number(res.headers.get("X-RateLimit-Reset") || "0");
+      const resetMs = resetSec > 0 ? resetSec * 1000 : Date.now() + GH_BACKOFF_MS;
+      const clamped = Math.max(Date.now() + 15 * 60 * 1000, Math.min(resetMs, Date.now() + 2 * GH_BACKOFF_MS));
+      localStorage.setItem(GH_BACKOFF_KEY, String(clamped));
       return null;
     }
     if (!res.ok) return null;

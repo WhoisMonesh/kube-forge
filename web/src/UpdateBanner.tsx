@@ -100,32 +100,33 @@ export function useOtaUpdater(): UpdateController {
         st = null;
       }
 
-      // Direct browser fallback to GitHub Releases API so older/offline backends still alert users.
+      // Direct browser fallback to GitHub Releases API only when the backend check endpoint is unavailable/unreachable
+      // so healthy servers (and KF_UPDATE_DISABLED=1) do not trigger redundant unauthenticated api.github.com 403s.
       const curVer = st?.currentVersion || (typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.7.1");
       const curCommit = st?.currentCommit || (typeof __KF_COMMIT__ !== "undefined" ? __KF_COMMIT__ : "");
-      if (!st || !st.updateAvailable) {
-        const gh = await fetchLatestGitHubRelease("WhoisMonesh/kube-forge");
+      if (!st) {
+        const gh = await fetchLatestGitHubRelease("WhoisMonesh/kube-forge", force);
         if (gh && isNewerSemver(gh.version, curVer)) {
           st = {
             repo: "WhoisMonesh/kube-forge",
-            channel: st?.channel || "stable",
-            branch: st?.branch || "main",
-            mode: st?.mode || (__KF_WASM__ ? "wasm" : "standalone"),
+            channel: "stable",
+            branch: "main",
+            mode: __KF_WASM__ ? "wasm" : "standalone",
             currentVersion: curVer,
             currentCommit: curCommit,
             latestVersion: gh.version,
-            latestCommit: st?.latestCommit || gh.tag,
+            latestCommit: gh.tag,
             latestTitle: gh.name || `Release ${gh.tag}`,
             releaseUrl: gh.url,
             updateAvailable: true,
             updateReason: "release",
-            canDirectApply: Boolean(st?.canDirectApply),
-            canSelfUpdate: Boolean(st?.canSelfUpdate || st?.canDirectApply),
-            applyMethod: st?.applyMethod || (__KF_WASM__ ? "wasm-reload" : "cli-update"),
-            manualCommand: st?.manualCommand || "kube-forge update",
-            changelog: st?.changelog || [],
+            canDirectApply: false,
+            canSelfUpdate: false,
+            applyMethod: __KF_WASM__ ? "wasm-reload" : "cli-update",
+            manualCommand: "kube-forge update",
+            changelog: [],
             lastCheckedAt: new Date().toISOString(),
-            state: st?.state || "idle",
+            state: "idle",
           };
         }
       }
