@@ -1,0 +1,699 @@
+{
+  "id": "capstone-incidents",
+  "title": "Capstone SEV-1 Multi-Fault Outages",
+  "certification": "CAPSTONE",
+  "description": "20 realistic multi-file, multi-resource SEV-1 Kubernetes outage simulations spanning traffic, control plane, RBAC/zero-trust, storage, and observability.",
+  "examType": "hands-on",
+  "duration": "120m",
+  "masteryDuration": "60m",
+  "passingScore": 70,
+  "kubernetesVersion": "1.34",
+  "examLength": 10,
+  "domainWeights": {
+    "Traffic & Gateway Outages": 20,
+    "Control Plane & Node Recovery": 20,
+    "RBAC & Zero-Trust Breaches": 20,
+    "Storage & Stateful Recovery": 20,
+    "Observability, Quota & Autoscaling": 20
+  },
+  "environment": {
+    "provider": "k3s",
+    "nodes": 1,
+    "addons": [
+      "gateway-api",
+      "security-lab"
+    ],
+    "allowedDomains": [
+      "kubernetes.io",
+      "gateway-api.sigs.k8s.io",
+      "helm.sh",
+      "falco.org"
+    ],
+    "deniedDomains": [
+      "discuss.kubernetes.io",
+      "slack.k8s.io"
+    ]
+  },
+  "questions": [
+    {
+      "id": "cap01",
+      "title": "SEV-1 Checkout CrashLoop, Selector Drift & PSA Violation",
+      "domain": "Traffic & Gateway Outages",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 480,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sev1-checkout",
+            "prod-orders",
+            "edge-pay"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "checkout"
+        },
+        "port": {
+          "type": "choice",
+          "choices": [
+            "8080",
+            "8443",
+            "9090"
+          ]
+        },
+        "ticket": {
+          "type": "slug",
+          "prefix": "INC"
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployments",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        },
+        {
+          "label": "Pod Security Admission",
+          "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
+        }
+      ]
+    },
+    {
+      "id": "cap02",
+      "title": "SEV-1 Gateway API HTTPRoute, Backend Port & TLS Outage",
+      "domain": "Traffic & Gateway Outages",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 480,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "edge-ingress",
+            "gw-prod",
+            "public-api"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "gateway-api"
+        },
+        "port": {
+          "type": "choice",
+          "choices": [
+            "8080",
+            "8443",
+            "9000"
+          ]
+        },
+        "owner": {
+          "type": "choice",
+          "choices": [
+            "platform",
+            "edge-sre",
+            "netops"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Gateway API HTTPRoute",
+          "url": "https://gateway-api.sigs.k8s.io/api-types/httproute/"
+        },
+        {
+          "label": "Gateway TLS",
+          "url": "https://gateway-api.sigs.k8s.io/guides/tls/"
+        }
+      ]
+    },
+    {
+      "id": "cap03",
+      "title": "SEV-1 CoreDNS Loop, ndots Drift & Upstream Outage",
+      "domain": "Traffic & Gateway Outages",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "upstream": {
+          "type": "choice",
+          "choices": [
+            "10.96.0.10",
+            "1.1.1.1",
+            "9.9.9.9"
+          ]
+        },
+        "domain": {
+          "type": "choice",
+          "choices": [
+            "cluster.local",
+            "k8s.internal"
+          ]
+        },
+        "ticket": {
+          "type": "slug",
+          "prefix": "DNS"
+        }
+      },
+      "docs": [
+        {
+          "label": "Debugging DNS Resolution",
+          "url": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/"
+        }
+      ]
+    },
+    {
+      "id": "cap04",
+      "title": "SEV-1 Cross-Namespace NetworkPolicy Blackhole",
+      "domain": "Traffic & Gateway Outages",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "frontend_ns": {
+          "type": "choice",
+          "choices": [
+            "web-tier",
+            "storefront",
+            "portal-ui"
+          ]
+        },
+        "backend_ns": {
+          "type": "choice",
+          "choices": [
+            "api-tier",
+            "orders-core",
+            "ledger-svc"
+          ]
+        },
+        "port": {
+          "type": "choice",
+          "choices": [
+            "8080",
+            "8443",
+            "5432"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Network Policies",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "cap05",
+      "title": "SEV-1 kube-apiserver Static Pod & Cert Permission Outage",
+      "domain": "Control Plane & Node Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 480,
+      "params": {
+        "etcd_port": {
+          "type": "choice",
+          "choices": [
+            "2379",
+            "2381"
+          ]
+        },
+        "node": {
+          "type": "choice",
+          "choices": [
+            "cp-01",
+            "ctrl-east-1",
+            "master-a"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Static Pods",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
+        },
+        {
+          "label": "kube-apiserver reference",
+          "url": "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/"
+        }
+      ]
+    },
+    {
+      "id": "cap06",
+      "title": "SEV-1 Kubelet Systemd Unit & Config Drift on Worker Node",
+      "domain": "Control Plane & Node Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "node": {
+          "type": "choice",
+          "choices": [
+            "wk-01",
+            "wk-02",
+            "gpu-node-3"
+          ]
+        },
+        "cgroup": {
+          "type": "choice",
+          "choices": [
+            "systemd"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Kubelet Config",
+          "url": "https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/"
+        }
+      ]
+    },
+    {
+      "id": "cap07",
+      "title": "SEV-1 etcd Snapshot Config & Encryption Provider Drift",
+      "domain": "Control Plane & Node Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 450,
+      "params": {
+        "provider": {
+          "type": "choice",
+          "choices": [
+            "aescbc",
+            "secretbox"
+          ]
+        },
+        "retention": {
+          "type": "choice",
+          "choices": [
+            "7d",
+            "14d",
+            "30d"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Encrypting Confidential Data at Rest",
+          "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
+        }
+      ]
+    },
+    {
+      "id": "cap08",
+      "title": "SEV-1 Scheduler Priority, Drain Deadlock & PDB Lockout",
+      "domain": "Control Plane & Node Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "core-infra",
+            "platform-sys",
+            "payments-ha"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "router"
+        }
+      },
+      "docs": [
+        {
+          "label": "Pod Disruption Budgets",
+          "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/"
+        },
+        {
+          "label": "Pod Priority and Preemption",
+          "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/"
+        }
+      ]
+    },
+    {
+      "id": "cap09",
+      "title": "SEV-1 Over-Privileged RBAC Escalation & ServiceAccount Token Leak",
+      "domain": "RBAC & Zero-Trust Breaches",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 450,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "sec-audit",
+            "ci-runners",
+            "tenant-red"
+          ]
+        },
+        "sa": {
+          "type": "slug",
+          "prefix": "deployer"
+        }
+      },
+      "docs": [
+        {
+          "label": "Using RBAC Authorization",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        }
+      ]
+    },
+    {
+      "id": "cap10",
+      "title": "SEV-1 API Audit Policy & Falco Runtime Detection Blindspot",
+      "domain": "RBAC & Zero-Trust Breaches",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "rule_ns": {
+          "type": "choice",
+          "choices": [
+            "prod",
+            "payments",
+            "hipaa-core"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Auditing",
+          "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/"
+        },
+        {
+          "label": "Falco Rules",
+          "url": "https://falco.org/docs/concepts/rules/"
+        }
+      ]
+    },
+    {
+      "id": "cap11",
+      "title": "SEV-1 Container Escape Exposure (hostPID, hostNetwork & Capabilities)",
+      "domain": "RBAC & Zero-Trust Breaches",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "worker-prod",
+            "ml-serve",
+            "data-ingest"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "worker"
+        }
+      },
+      "docs": [
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "cap12",
+      "title": "SEV-1 Image Supply-Chain Policy & Seccomp Profile Drift",
+      "domain": "RBAC & Zero-Trust Breaches",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "app": {
+          "type": "slug",
+          "prefix": "ledger"
+        },
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "fin-core",
+            "billing-prod"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Seccomp",
+          "url": "https://kubernetes.io/docs/tutorials/security/seccomp/"
+        }
+      ]
+    },
+    {
+      "id": "cap13",
+      "title": "SEV-1 StatefulSet Database PVC Pending & StorageClass Mismatch",
+      "domain": "Storage & Stateful Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 450,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "db-prod",
+            "data-store",
+            "pg-cluster"
+          ]
+        },
+        "sc": {
+          "type": "choice",
+          "choices": [
+            "fast-nvme",
+            "gp3-encrypted"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "StatefulSets",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+        },
+        {
+          "label": "Storage Classes",
+          "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/"
+        }
+      ]
+    },
+    {
+      "id": "cap14",
+      "title": "SEV-1 ConfigMap Mount Shadowing & Readiness Probe Failure",
+      "domain": "Storage & Stateful Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "api-core",
+            "catalog-prod"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "catalog"
+        }
+      },
+      "docs": [
+        {
+          "label": "Configure a Pod to Use a ConfigMap",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/"
+        }
+      ]
+    },
+    {
+      "id": "cap15",
+      "title": "SEV-1 Helm Release Values & Kustomize Overlay Drift",
+      "domain": "Storage & Stateful Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "env": {
+          "type": "choice",
+          "choices": [
+            "prod",
+            "eu-prod"
+          ]
+        },
+        "replicas": {
+          "type": "choice",
+          "choices": [
+            "3",
+            "4",
+            "5"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Kustomize",
+          "url": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+        },
+        {
+          "label": "Helm Values",
+          "url": "https://helm.sh/docs/chart_template_guide/values_files/"
+        }
+      ]
+    },
+    {
+      "id": "cap16",
+      "title": "SEV-1 CronJob Backup Concurrency Pileup & History Exhaustion",
+      "domain": "Storage & Stateful Recovery",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 360,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ops-batch",
+            "nightly-jobs"
+          ]
+        },
+        "schedule": {
+          "type": "choice",
+          "choices": [
+            "0 2 * * *",
+            "30 3 * * *"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "CronJobs",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/"
+        }
+      ]
+    },
+    {
+      "id": "cap17",
+      "title": "SEV-1 ResourceQuota, LimitRange & OOMKilled Payment Pod",
+      "domain": "Observability, Quota & Autoscaling",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "pay-prod",
+            "checkout-v2"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "pay-api"
+        }
+      },
+      "docs": [
+        {
+          "label": "Resource Quotas",
+          "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/"
+        },
+        {
+          "label": "Limit Ranges",
+          "url": "https://kubernetes.io/docs/concepts/policy/limit-range/"
+        }
+      ]
+    },
+    {
+      "id": "cap18",
+      "title": "SEV-1 HPA & Autoscaling Target Thrash Incident",
+      "domain": "Observability, Quota & Autoscaling",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "api-scale",
+            "edge-compute"
+          ]
+        },
+        "app": {
+          "type": "slug",
+          "prefix": "search"
+        },
+        "max": {
+          "type": "choice",
+          "choices": [
+            "8",
+            "10",
+            "12"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Horizontal Pod Autoscaling",
+          "url": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
+        }
+      ]
+    },
+    {
+      "id": "cap19",
+      "title": "SEV-1 Prometheus Scrape Blindspot & Alertmanager Blackhole",
+      "domain": "Observability, Quota & Autoscaling",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "port": {
+          "type": "choice",
+          "choices": [
+            "9090",
+            "9100",
+            "2112"
+          ]
+        },
+        "channel": {
+          "type": "choice",
+          "choices": [
+            "pagerduty-sev1",
+            "oncall-primary"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "System Metrics",
+          "url": "https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/"
+        }
+      ]
+    },
+    {
+      "id": "cap20",
+      "title": "SEV-1 Observability Log Pipeline & Fluent Bit Config Drop",
+      "domain": "Observability, Quota & Autoscaling",
+      "difficulty": "deep",
+      "weight": 10,
+      "targetSeconds": 420,
+      "params": {
+        "endpoint": {
+          "type": "choice",
+          "choices": [
+            "logs-ingest.prod:9200",
+            "opensearch.obs:9200"
+          ]
+        },
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "observability",
+            "logging-sys"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Logging Architecture",
+          "url": "https://kubernetes.io/docs/concepts/cluster-administration/logging/"
+        }
+      ]
+    }
+  ]
+}

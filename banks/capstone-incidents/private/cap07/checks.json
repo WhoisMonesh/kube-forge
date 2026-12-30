@@ -1,0 +1,27 @@
+[
+  {
+    "id": "enc-order",
+    "desc": "Encryption provider precedes identity",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap07/encryption-config.yaml",
+    "regex": "(?s)providers:.*- {{.provider}}:.*- identity:",
+    "minLines": 8,
+    "points": 5
+  },
+  {
+    "id": "etcd-api",
+    "desc": "ETCDCTL_API set to 3",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap07/etcd-backup.service",
+    "regex": "ETCDCTL_API=3",
+    "points": 3
+  },
+  {
+    "id": "etcd-ret",
+    "desc": "Backup retention matches target",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap07/etcd-backup.service",
+    "regex": "RETENTION={{.retention}}",
+    "points": 2
+  }
+]

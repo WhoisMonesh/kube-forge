@@ -1,2 +1,7 @@
-- Test permissions with `kubectl auth can-i delete deployments.apps --as=system:serviceaccount:{{.namespace}}:{{.sa}}`.
-- Remove the `delete` verb from the live cluster resource and re-apply.
+**Where to look:** Check `Cluster Architecture, Installation and Configuration` task **Deployment Viewer Role Across Namespaces**. Inspect live resource(s): `deployments.apps`. You can inspect live pods, services, and warning events in the **Cluster** tab.
+---
+**How to inspect:** Run diagnostic inspection commands first to confirm the drifted state:
+
+`kubectl describe clusterrole {{.sa}}-role`
+---
+**Fix strategy:** `ClusterRole/{{.sa}}-role` granted `delete` on `deployments`. Patching it to read-only `get`, `list`, `watch` satisfies least-privilege auditing.

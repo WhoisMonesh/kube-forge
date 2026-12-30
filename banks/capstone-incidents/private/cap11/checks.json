@@ -1,0 +1,39 @@
+[
+  {
+    "id": "sec-pid",
+    "desc": "hostPID disabled",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap11/pod.yaml",
+    "key": "spec.hostPID",
+    "equals": "false",
+    "minLines": 10,
+    "points": 3
+  },
+  {
+    "id": "sec-net",
+    "desc": "hostNetwork disabled",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap11/pod.yaml",
+    "key": "spec.hostNetwork",
+    "equals": "false",
+    "points": 3
+  },
+  {
+    "id": "sec-ro",
+    "desc": "readOnlyRootFilesystem true",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap11/pod.yaml",
+    "key": "spec.containers.0.securityContext.readOnlyRootFilesystem",
+    "equals": "true",
+    "points": 2
+  },
+  {
+    "id": "sec-pe",
+    "desc": "allowPrivilegeEscalation false",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap11/pod.yaml",
+    "key": "spec.containers.0.securityContext.allowPrivilegeEscalation",
+    "equals": "false",
+    "points": 2
+  }
+]

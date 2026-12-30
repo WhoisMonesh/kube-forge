@@ -1,0 +1,38 @@
+[
+  {
+    "id": "rb-nowild",
+    "desc": "Wildcard RBAC verbs removed",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap09/role.yaml",
+    "regex": "verbs:\\s*\\[\"\\*\"\\]",
+    "absent": true,
+    "minLines": 6,
+    "points": 3
+  },
+  {
+    "id": "rb-grp",
+    "desc": "Role scoped to apps deployments",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap09/role.yaml",
+    "regex": "resources:\\s*\\[\"deployments\"\\]",
+    "points": 2
+  },
+  {
+    "id": "sa-nomount",
+    "desc": "ServiceAccount disables token automount",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap09/sa.yaml",
+    "key": "automountServiceAccountToken",
+    "equals": "false",
+    "points": 3
+  },
+  {
+    "id": "bd-sa",
+    "desc": "RoleBinding targets seeded SA",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap09/binding.yaml",
+    "key": "subjects.0.name",
+    "equals": "{{.sa}}",
+    "points": 2
+  }
+]

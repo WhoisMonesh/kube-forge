@@ -75,7 +75,7 @@
       "title": "Expose Service via Gateway API HTTPRoute",
       "domain": "Services and Networking",
       "difficulty": "core",
-      "weight": 8,
+      "weight": 10,
       "targetSeconds": 420,
       "params": {
         "namespace": {
@@ -116,7 +116,7 @@
       "title": "Scale Workload Deployment",
       "domain": "Workloads and Scheduling",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -153,7 +153,7 @@
       "title": "Create ClusterRole for Node Inspection",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "crole": {
@@ -188,7 +188,7 @@
       "title": "Default-Deny Ingress NetworkPolicy",
       "domain": "Services and Networking",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 8,
       "targetSeconds": 360,
       "params": {
         "namespace": {
@@ -216,7 +216,7 @@
       "title": "Dynamic PersistentVolumeClaim",
       "domain": "Storage",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 8,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -252,7 +252,7 @@
       "title": "StorageClass with WaitForFirstConsumer",
       "domain": "Storage",
       "difficulty": "core",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 300,
       "params": {
         "sc": {
@@ -279,7 +279,7 @@
       "title": "HorizontalPodAutoscaler Configuration",
       "domain": "Workloads and Scheduling",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 9,
       "targetSeconds": 240,
       "params": {
         "namespace": {
@@ -323,7 +323,7 @@
       "title": "Namespace ResourceQuota Limit",
       "domain": "Workloads and Scheduling",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 7,
       "targetSeconds": 240,
       "params": {
         "namespace": {
@@ -356,7 +356,7 @@
       "title": "PriorityClass for Critical Workloads",
       "domain": "Workloads and Scheduling",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 7,
       "targetSeconds": 200,
       "params": {
         "pc": {
@@ -384,7 +384,7 @@
       "title": "CustomResourceDefinition (CRD) Authoring",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "deep",
-      "weight": 8,
+      "weight": 9,
       "targetSeconds": 540,
       "params": {
         "group": {
@@ -414,7 +414,7 @@
       "title": "Service with Named TargetPort",
       "domain": "Services and Networking",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 8,
       "targetSeconds": 220,
       "params": {
         "namespace": {
@@ -446,7 +446,7 @@
       "title": "Pod Tolerating Dedicated Taint",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 300,
       "params": {
         "namespace": {
@@ -489,7 +489,7 @@
       "title": "Troubleshooting: Export Pod Restart Summary",
       "domain": "Troubleshooting",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "outFile": {
@@ -545,7 +545,7 @@
       "title": "Troubleshooting: Document etcd Restore Command",
       "domain": "Troubleshooting",
       "difficulty": "deep",
-      "weight": 8,
+      "weight": 9,
       "targetSeconds": 480,
       "params": {
         "snapshot": {
@@ -601,7 +601,7 @@
       "title": "Fix Deployment RollingUpdate Surge Mismatch",
       "domain": "Troubleshooting",
       "difficulty": "core",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 240,
       "params": {
         "namespace": {
@@ -709,7 +709,7 @@
       "title": "Raise Deployment Memory Limit",
       "domain": "Troubleshooting",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 240,
       "params": {
         "namespace": {
@@ -790,7 +790,7 @@
       "title": "Fix Read-Only RootFS Cache Mount",
       "domain": "Troubleshooting",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 300,
       "params": {
         "namespace": {
@@ -817,7 +817,7 @@
       "title": "Export Cluster Nodes Summary Report",
       "domain": "Troubleshooting",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 6,
       "targetSeconds": 180,
       "params": {
         "tag": {
@@ -837,7 +837,7 @@
       "title": "Fix Suspended CronJob",
       "domain": "Troubleshooting",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -864,7 +864,7 @@
       "title": "Restore Zeroed-Out Deployment Replicas",
       "domain": "Troubleshooting",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 180,
       "params": {
         "namespace": {
@@ -977,7 +977,7 @@
       "title": "Cap Services & Secrets via Object Count Quota",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 8,
       "targetSeconds": 270,
       "params": {
         "namespace": {
@@ -1035,7 +1035,7 @@
       "title": "Label Namespace with Environment Metadata",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
-      "weight": 4,
+      "weight": 6,
       "targetSeconds": 150,
       "params": {
         "namespace": {
@@ -1065,7 +1065,7 @@
       "title": "Disable ServiceAccount Token Automount",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1169,7 +1169,7 @@
       "title": "Export API Version Inventory",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
-      "weight": 4,
+      "weight": 6,
       "targetSeconds": 150,
       "params": {
         "tag": {
@@ -1189,7 +1189,7 @@
       "title": "Assign Pod to system-cluster-critical Priority",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1216,7 +1216,7 @@
       "title": "Create Annotated Operations Namespace",
       "domain": "Cluster Architecture, Installation and Configuration",
       "difficulty": "quick",
-      "weight": 4,
+      "weight": 6,
       "targetSeconds": 150,
       "params": {
         "namespace": {
@@ -1246,7 +1246,7 @@
       "title": "Expose Deployment with ClusterIP Service",
       "domain": "Services and Networking",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1305,7 +1305,7 @@
       "title": "Create Headless Service",
       "domain": "Services and Networking",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1332,7 +1332,7 @@
       "title": "Create ExternalName Service Alias",
       "domain": "Services and Networking",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1435,7 +1435,7 @@
       "title": "Gateway API HTTPRoute with Path Prefix",
       "domain": "Services and Networking",
       "difficulty": "core",
-      "weight": 8,
+      "weight": 9,
       "targetSeconds": 360,
       "params": {
         "namespace": {
@@ -1496,7 +1496,7 @@
       "title": "Service with ClientIP SessionAffinity",
       "domain": "Services and Networking",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1523,7 +1523,7 @@
       "title": "RollingUpdate Strategy Tuning",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 270,
       "params": {
         "namespace": {
@@ -1577,7 +1577,7 @@
       "title": "Parallel Batch Job",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 270,
       "params": {
         "namespace": {
@@ -1609,7 +1609,7 @@
       "title": "CronJob with Forbid Concurrency",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 270,
       "params": {
         "namespace": {
@@ -1636,7 +1636,7 @@
       "title": "Create Ordered StatefulSet",
       "domain": "Workloads and Scheduling",
       "difficulty": "deep",
-      "weight": 8,
+      "weight": 9,
       "targetSeconds": 360,
       "params": {
         "namespace": {
@@ -1663,7 +1663,7 @@
       "title": "Schedule Pod via Required NodeAffinity",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 300,
       "params": {
         "namespace": {
@@ -1690,7 +1690,7 @@
       "title": "Pod with InitContainer Writing Shared File",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 8,
+      "weight": 10,
       "targetSeconds": 300,
       "params": {
         "namespace": {
@@ -1744,7 +1744,7 @@
       "title": "Deployment with IfNotPresent Pull Policy",
       "domain": "Workloads and Scheduling",
       "difficulty": "quick",
-      "weight": 5,
+      "weight": 7,
       "targetSeconds": 180,
       "params": {
         "namespace": {
@@ -1798,7 +1798,7 @@
       "title": "Create and Mount ConfigMap Volume",
       "domain": "Storage",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 240,
       "params": {
         "namespace": {
@@ -1829,7 +1829,7 @@
       "title": "Create Secret & Inject Environment Variable",
       "domain": "Storage",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 240,
       "params": {
         "namespace": {
@@ -1860,7 +1860,7 @@
       "title": "Static HostPath PersistentVolume with Retain Policy",
       "domain": "Storage",
       "difficulty": "core",
-      "weight": 6,
+      "weight": 8,
       "targetSeconds": 240,
       "params": {
         "pv": {
@@ -1887,7 +1887,7 @@
       "title": "Mount PVC in Pod Container",
       "domain": "Storage",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 9,
       "targetSeconds": 270,
       "params": {
         "namespace": {
@@ -1918,7 +1918,7 @@
       "title": "Create Pod with Bounded emptyDir Volume",
       "domain": "Storage",
       "difficulty": "quick",
-      "weight": 6,
+      "weight": 7,
       "targetSeconds": 210,
       "params": {
         "namespace": {
@@ -1945,7 +1945,7 @@
       "title": "Roll Back a Broken Release",
       "domain": "Workloads and Scheduling",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 8,
       "targetSeconds": 360,
       "params": {
         "namespace": {
@@ -1972,7 +1972,7 @@
       "title": "Fix Scale-Out Blocked by Namespace Quota",
       "domain": "Troubleshooting",
       "difficulty": "core",
-      "weight": 7,
+      "weight": 8,
       "targetSeconds": 360,
       "params": {
         "namespace": {

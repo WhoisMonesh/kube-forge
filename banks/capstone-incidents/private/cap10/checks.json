@@ -1,0 +1,28 @@
+[
+  {
+    "id": "aud-lvl",
+    "desc": "Secrets audited at Metadata level",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap10/audit-policy.yaml",
+    "key": "rules.0.level",
+    "equals": "Metadata",
+    "minLines": 8,
+    "points": 4
+  },
+  {
+    "id": "flc-proc",
+    "desc": "Falco monitors package managers",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap10/falco-local.yaml",
+    "regex": "apk,\\s*apt-get,\\s*yum",
+    "points": 3
+  },
+  {
+    "id": "flc-prio",
+    "desc": "Falco rule priority is ERROR",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap10/falco-local.yaml",
+    "regex": "priority:\\s*ERROR",
+    "points": 3
+  }
+]

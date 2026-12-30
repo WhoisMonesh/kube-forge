@@ -1,0 +1,50 @@
+[
+  {
+    "id": "kbl-restart",
+    "desc": "kubelet Restart=always",
+    "kind": "systemd_directive",
+    "path": "/opt/course/capstone/cap06/10-kubeadm.conf",
+    "section": "Service",
+    "key": "Restart",
+    "equals": "always",
+    "minLines": 5,
+    "points": 2
+  },
+  {
+    "id": "kbl-exec",
+    "desc": "kubelet ExecStart uses config.yaml",
+    "kind": "systemd_directive",
+    "path": "/opt/course/capstone/cap06/10-kubeadm.conf",
+    "section": "Service",
+    "key": "ExecStart",
+    "contains": "/var/lib/kubelet/config.yaml",
+    "points": 2
+  },
+  {
+    "id": "kbl-cg",
+    "desc": "cgroupDriver is systemd",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap06/config.yaml",
+    "key": "cgroupDriver",
+    "equals": "{{.cgroup}}",
+    "points": 2
+  },
+  {
+    "id": "kbl-anon",
+    "desc": "anonymous auth disabled",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap06/config.yaml",
+    "key": "authentication.anonymous.enabled",
+    "equals": "false",
+    "points": 2
+  },
+  {
+    "id": "kbl-mode",
+    "desc": "authorization mode is Webhook",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap06/config.yaml",
+    "key": "authorization.mode",
+    "equals": "Webhook",
+    "points": 2
+  }
+]

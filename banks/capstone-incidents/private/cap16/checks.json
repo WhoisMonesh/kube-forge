@@ -1,0 +1,39 @@
+[
+  {
+    "id": "cj-sch",
+    "desc": "CronJob schedule updated",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap16/cronjob.yaml",
+    "key": "spec.schedule",
+    "equals": "{{.schedule}}",
+    "minLines": 6,
+    "points": 3
+  },
+  {
+    "id": "cj-pol",
+    "desc": "concurrencyPolicy is Forbid",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap16/cronjob.yaml",
+    "key": "spec.concurrencyPolicy",
+    "equals": "Forbid",
+    "points": 3
+  },
+  {
+    "id": "cj-fail",
+    "desc": "failedJobsHistoryLimit is 3",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap16/cronjob.yaml",
+    "key": "spec.failedJobsHistoryLimit",
+    "equals": "3",
+    "points": 2
+  },
+  {
+    "id": "cj-ok",
+    "desc": "successfulJobsHistoryLimit is 3",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap16/cronjob.yaml",
+    "key": "spec.successfulJobsHistoryLimit",
+    "equals": "3",
+    "points": 2
+  }
+]

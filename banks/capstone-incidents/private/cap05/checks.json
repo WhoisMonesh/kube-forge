@@ -1,0 +1,36 @@
+[
+  {
+    "id": "api-etcd",
+    "desc": "etcd-servers targets seeded port",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap05/kube-apiserver.yaml",
+    "regex": "--etcd-servers=https://127\\.0\\.0\\.1:{{.etcd_port}}",
+    "minLines": 10,
+    "points": 3
+  },
+  {
+    "id": "api-anon",
+    "desc": "anonymous-auth disabled",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap05/kube-apiserver.yaml",
+    "regex": "--anonymous-auth=false",
+    "points": 2
+  },
+  {
+    "id": "api-authz",
+    "desc": "authorization-mode enforces Node,RBAC",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap05/kube-apiserver.yaml",
+    "regex": "--authorization-mode=Node,RBAC",
+    "points": 3
+  },
+  {
+    "id": "pki-mode",
+    "desc": "PKI key mode hardened to 0600",
+    "kind": "json_key",
+    "path": "/opt/course/capstone/cap05/pki-audit.json",
+    "key": "keyMode",
+    "equals": "0600",
+    "points": 2
+  }
+]

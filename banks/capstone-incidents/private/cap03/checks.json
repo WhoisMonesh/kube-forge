@@ -1,0 +1,38 @@
+[
+  {
+    "id": "dns-fwd",
+    "desc": "Corefile forwards to seeded upstream",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap03/Corefile",
+    "regex": "forward \\. {{.upstream}}",
+    "minLines": 10,
+    "points": 4
+  },
+  {
+    "id": "dns-noloop",
+    "desc": "Corefile loopback forwarder removed",
+    "kind": "regex_match",
+    "path": "/opt/course/capstone/cap03/Corefile",
+    "regex": "forward \\. 127\\.0\\.0\\.1",
+    "absent": true,
+    "points": 2
+  },
+  {
+    "id": "dns-rep",
+    "desc": "CoreDNS scaled to 2 replicas",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap03/coredns-deploy.yaml",
+    "key": "spec.replicas",
+    "equals": "2",
+    "points": 2
+  },
+  {
+    "id": "dns-port",
+    "desc": "CoreDNS liveness probe port is 8080",
+    "kind": "yaml_key",
+    "path": "/opt/course/capstone/cap03/coredns-deploy.yaml",
+    "key": "spec.template.spec.containers.0.livenessProbe.httpGet.port",
+    "equals": "8080",
+    "points": 2
+  }
+]
