@@ -16,6 +16,21 @@ import {
   saveVfsFile,
 } from "./wasmRuntime";
 import {
+  WASM_SCHEMAS,
+  WASM_SPRINTS,
+  wasmClusterContexts,
+  wasmDeleteSnapshot,
+  wasmListSnapshots,
+  wasmRestoreSnapshot,
+  wasmSaveSnapshot,
+  wasmSecurityEvents,
+  wasmUseContext,
+  wasmValidatePack,
+  wasmWarRoomCreate,
+  wasmWarRoomGet,
+  wasmWarRoomSubmit,
+} from "./wasmUpgrades";
+import {
   cleanNonSystemNamespaces,
   clearSeededCache,
   ensureGatewayCRD,
@@ -322,6 +337,62 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (path === "/api/chaos/probe") {
     return clientChaosProbe() as T;
   }
+
+  if (path === "/api/clusters/contexts") return wasmClusterContexts() as T;
+  if (path === "/api/clusters/use-context") {
+    const req = JSON.parse(body || "{}") as { context?: string };
+    return wasmUseContext(req.context || "kf-prod-east") as T;
+  }
+  if (path === "/api/security/events") {
+    const sev = new URLSearchParams(url.split("?")[1] || "").get("severity") || "ALL";
+    return wasmSecurityEvents(sev) as T;
+  }
+  if (path === "/api/sprints") return { sprints: WASM_SPRINTS } as T;
+  if (path === "/api/sprints/start") {
+    const req = JSON.parse(body || "{}") as { id?: string };
+    const sp = WASM_SPRINTS.find((x) => x.id === req.id);
+    if (!sp) throw new Error("sprint not found");
+    const snap = rawWasmCall<SessionSnapshot>(w, "POST", "/api/session/start", JSON.stringify({ bankId: sp.bankId, mode: "training", questionIds: sp.questionIds }));
+    restageVfsForSession(w, snap);
+    return { state: snap.state, seed: snap.seed, bankId: snap.bankId } as T;
+  }
+  if (path === "/api/snapshots" && method === "GET") return wasmListSnapshots() as T;
+  if (path === "/api/snapshots/save") {
+    const req = JSON.parse(body || "{}") as { label?: string };
+    const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+    return wasmSaveSnapshot(snap.bankId || "capstone-incidents", snap.seed || "local", req.label || "") as T;
+  }
+  if (path === "/api/snapshots/restore") {
+    const req = JSON.parse(body || "{}") as { id?: string };
+    const found = wasmListSnapshots().snapshots.find((s) => s.id === (req.id || ""));
+    if (!found) throw new Error("snapshot not found");
+    const snap = rawWasmCall<SessionSnapshot>(
+      w,
+      "POST",
+      "/api/session/start",
+      JSON.stringify({ bankId: found.bankId, mode: "training", seed: found.seed })
+    );
+    restageVfsForSession(w, snap);
+    return wasmRestoreSnapshot(found.id) as T;
+  }
+  const delSnap = path.match(/^\/api\/snapshots\/([^/]+)$/);
+  if (delSnap && method === "DELETE") {
+    wasmDeleteSnapshot(delSnap[1]);
+    return undefined as T;
+  }
+  if (path === "/api/explain/list") return { resources: WASM_SCHEMAS } as T;
+  if (path === "/api/banks/import-pack") return wasmValidatePack(JSON.parse(body || "{}")) as T;
+  if (path === "/api/warroom/create") {
+    const req = JSON.parse(body || "{}") as { title?: string; bankId?: string; fault?: string };
+    return wasmWarRoomCreate(req.title || "", req.bankId, req.fault) as T;
+  }
+  const wrSub = path.match(/^\/api\/warroom\/([^/]+)\/submit$/);
+  if (wrSub) {
+    const req = JSON.parse(body || "{}") as { handle?: string; scorePct?: number; mttrSec?: number };
+    return wasmWarRoomSubmit(wrSub[1], req.handle || "sre-guest", req.scorePct || 0, req.mttrSec || 0) as T;
+  }
+  const wrGet = path.match(/^\/api\/warroom\/([^/]+)$/);
+  if (wrGet) return wasmWarRoomGet(wrGet[1]) as T;
 
   if (path === "/api/session/start") {
     clearSeededCache();
