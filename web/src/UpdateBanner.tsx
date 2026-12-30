@@ -5,8 +5,10 @@ import {
   isNewerSemver,
   isSnoozed,
   makeUpdateKey,
+  readLastSeenBuild,
   readSkippedKey,
   snoozeUpdate,
+  writeLastSeenBuild,
   writeSkippedKey,
 } from "./otaUser";
 
@@ -45,6 +47,8 @@ export interface UpdateController {
   checking: boolean;
   applying: boolean;
   copied: boolean;
+  waitingRestart: boolean;
+  justUpdated: boolean;
   autoCheck: boolean;
   setAutoCheck: (v: boolean) => void;
   reloadMsg: string;
@@ -52,10 +56,20 @@ export interface UpdateController {
   checkNow: (force?: boolean) => Promise<void>;
   applyUpdate: () => Promise<void>;
   reloadBanks: () => Promise<void>;
+  closeModal: () => void;
   remindLater: () => void;
   skipVersion: () => Promise<void>;
   copyCommand: () => Promise<void>;
   reloadPage: () => void;
+}
+
+function triggerProtocolHandler(url: string): void {
+  const a = document.createElement("a");
+  a.href = url;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 export function useOtaUpdater(): UpdateController {
@@ -64,6 +78,8 @@ export function useOtaUpdater(): UpdateController {
   const [checking, setChecking] = useState(false);
   const [applying, setApplying] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [waitingRestart, setWaitingRestart] = useState(false);
+  const [justUpdated, setJustUpdated] = useState(false);
   const [reloadMsg, setReloadMsg] = useState("");
   const [autoCheck, setAutoCheckState] = useState<boolean>(readAutoCheck);
   const [skippedKey, setSkippedKey] = useState<string>(readSkippedKey);
@@ -133,6 +149,17 @@ export function useOtaUpdater(): UpdateController {
 
       if (st) {
         setStatus(st);
+        const buildKey = makeUpdateKey(st.currentVersion, st.currentCommit);
+        if (!st.updateAvailable && st.currentCommit) {
+          const seen = readLastSeenBuild();
+          if (!seen) {
+            writeLastSeenBuild(buildKey);
+          } else if (seen !== buildKey && st.state === "idle") {
+            setJustUpdated(true);
+            setWaitingRestart(false);
+            setModalOpen(true);
+          }
+        }
         if (st.state === "updating") {
           setApplying(true);
         } else if (applying && (st.state === "updated" || st.state === "restart-required" || st.state === "error")) {
@@ -171,6 +198,7 @@ export function useOtaUpdater(): UpdateController {
   const startRestartWatcher = useCallback((oldCommit: string) => {
     if (watchingRestartRef.current) return;
     watchingRestartRef.current = true;
+    setWaitingRestart(true);
     const id = window.setInterval(async () => {
       try {
         const res = await fetch("/api/info", { cache: "no-store" });
@@ -179,15 +207,17 @@ export function useOtaUpdater(): UpdateController {
         if (info.commit && oldCommit && info.commit !== oldCommit) {
           window.clearInterval(id);
           watchingRestartRef.current = false;
+          setWaitingRestart(false);
           window.location.reload();
         }
       } catch {
         // restarting
       }
-    }, 3000);
+    }, 2000);
     window.setTimeout(() => {
       window.clearInterval(id);
       watchingRestartRef.current = false;
+      setWaitingRestart(false);
     }, 5 * 60 * 1000);
   }, []);
 
@@ -236,11 +266,22 @@ export function useOtaUpdater(): UpdateController {
       return;
     }
 
+    // Container/CLI installs (Docker, OrbStack, Apple container): launch host default Terminal via kube-forge://update
+    // protocol handler (zero docker.sock exposure), copy fallback command, and auto-reload when new build boots.
+    triggerProtocolHandler("kube-forge://update");
     await navigator.clipboard?.writeText(status.manualCommand).catch(() => {});
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 3000);
+    window.setTimeout(() => setCopied(false), 4000);
     startRestartWatcher(status.currentCommit);
   }, [status, startRestartWatcher]);
+
+  const closeModal = useCallback(() => {
+    if (justUpdated && status?.currentCommit) {
+      writeLastSeenBuild(makeUpdateKey(status.currentVersion, status.currentCommit));
+      setJustUpdated(false);
+    }
+    setModalOpen(false);
+  }, [justUpdated, status?.currentVersion, status?.currentCommit]);
 
   const reloadBanks = useCallback(async () => {
     setReloadMsg("Reloading banks...");
@@ -290,6 +331,8 @@ export function useOtaUpdater(): UpdateController {
     checking,
     applying,
     copied,
+    waitingRestart,
+    justUpdated,
     autoCheck,
     setAutoCheck,
     reloadMsg,
@@ -297,6 +340,7 @@ export function useOtaUpdater(): UpdateController {
     checkNow,
     applyUpdate,
     reloadBanks,
+    closeModal,
     remindLater,
     skipVersion,
     copyCommand,
@@ -354,19 +398,23 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
       )}
 
       {ctrl.modalOpen && (
-        <div className="modal-backdrop" onClick={() => ctrl.setModalOpen(false)}>
+        <div className="modal-backdrop" onClick={ctrl.closeModal}>
           <div className="modal" style={{ width: "min(620px, 94vw)", maxHeight: "86vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <div>
                 <h3 style={{ margin: 0 }}>
-                  {st.updateAvailable ? `New Version Available — v${st.latestVersion}` : "kube-forge is Up to Date"}
+                  {ctrl.justUpdated && !st.updateAvailable
+                    ? `Updated to v${st.currentVersion} (${st.currentCommit}) — What's New`
+                    : st.updateAvailable
+                      ? `New Version Available — v${st.latestVersion}`
+                      : "kube-forge is Up to Date"}
                 </h3>
                 <div style={{ fontSize: 12, opacity: 0.75 }}>
                   Current: v{st.currentVersion} ({st.currentCommit || "local"}) · Latest: v{st.latestVersion} ({st.latestCommit || "—"})
                   {st.updateReason ? ` · ${st.updateReason}` : ""}
                 </div>
               </div>
-              <button className="btn btn-sm" onClick={() => ctrl.setModalOpen(false)}>×</button>
+              <button className="btn btn-sm" onClick={ctrl.closeModal}>×</button>
             </div>
 
             {st.changelog && st.changelog.length > 0 && (
@@ -388,6 +436,11 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
             {st.state === "updating" && (
               <div style={{ marginBottom: 10, fontSize: 13, color: "#38bdf8" }}>{st.step || "Applying update..."}</div>
             )}
+            {ctrl.waitingRestart && st.state !== "updating" && (
+              <div style={{ marginBottom: 10, fontSize: 13, color: "#38bdf8" }}>
+                Opening default Terminal… waiting for updated kube-forge server to restart (this tab will auto-reload once ready).
+              </div>
+            )}
             {st.error && (
               <div style={{ marginBottom: 10, fontSize: 13, color: "#f87171" }}>{st.error}</div>
             )}
@@ -396,8 +449,11 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
             )}
 
             {!st.canDirectApply && st.mode !== "wasm" && st.updateAvailable && (
-              <div style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: 10, marginBottom: 12, fontFamily: "monospace", fontSize: 12 }}>
-                {st.manualCommand}
+              <div style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: 10, marginBottom: 12 }}>
+                <div style={{ fontFamily: "monospace", fontSize: 12 }}>{st.manualCommand}</div>
+                <div style={{ fontSize: 11.5, opacity: 0.68, marginTop: 4 }}>
+                  One-time setup for one-click Terminal launch: <code>kube-forge setup-updater</code>
+                </div>
               </div>
             )}
 
@@ -410,11 +466,20 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
                         ? "Reload Nightly"
                         : st.canDirectApply
                           ? ctrl.applying ? "Updating..." : "Update Now"
-                          : ctrl.copied ? "Command Copied!" : "Show Update Command"}
+                          : ctrl.waitingRestart ? "Waiting for Restart..." : "Update Now (Open Terminal)"}
                     </button>
+                    {!st.canDirectApply && st.mode !== "wasm" && (
+                      <button className="btn btn-sm" onClick={() => void ctrl.copyCommand()}>
+                        {ctrl.copied ? "Copied!" : "Copy Command"}
+                      </button>
+                    )}
                     <button className="btn btn-sm" onClick={ctrl.remindLater}>Remind Me Later (30m)</button>
                     <button className="btn btn-sm" onClick={() => void ctrl.skipVersion()}>Skip This Version</button>
                   </>
+                ) : ctrl.justUpdated ? (
+                  <button className="btn btn-sm btn-primary" onClick={ctrl.closeModal}>
+                    Got it
+                  </button>
                 ) : (
                   <button className="btn btn-sm btn-primary" disabled={ctrl.checking} onClick={() => void ctrl.checkNow(true)}>
                     {ctrl.checking ? "Checking..." : "Check Again"}

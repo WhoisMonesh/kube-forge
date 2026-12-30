@@ -1,6 +1,23 @@
 const SKIPPED_KEY = "kf.ota.skippedKey";
 const SNOOZE_KEY = "kf.ota.snoozeUntil";
+const LAST_SEEN_BUILD_KEY = "kf.ota.lastSeenBuild";
 export const SNOOZE_MS = 30 * 60 * 1000;
+
+export function readLastSeenBuild(): string {
+  try {
+    return localStorage.getItem(LAST_SEEN_BUILD_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function writeLastSeenBuild(key: string): void {
+  try {
+    localStorage.setItem(LAST_SEEN_BUILD_KEY, key);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function makeUpdateKey(version?: string, commit?: string): string {
   const v = (version || "").replace(/^v/, "").trim();

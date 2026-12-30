@@ -305,6 +305,11 @@ case "$cmd" in
     rm -rf .data
     echo "Cleared local .data state directory"
     ;;
+  setup-updater)
+    banner
+    echo "==> Registering one-click kube-forge://update Terminal handler..."
+    bash "$SCRIPT_DIR/scripts/register-protocol.sh"
+    ;;
   uninstall)
     banner
     echo "Removing kube-forge containers, volumes, and images..."
@@ -320,7 +325,7 @@ case "$cmd" in
     ;;
   *)
     banner
-    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|update [--check|--profile lite|apple|full|--branch main|dev]|topology-up|topology-down|topology-status|down|status|logs [service]|reset-state|uninstall}"
+    echo "usage: kube-forge {doctor|validate|test|build|dev|up [--profile lite|apple|full]|update [--check|--profile lite|apple|full|--branch main|dev]|setup-updater|topology-up|topology-down|topology-status|down|status|logs [service]|reset-state|uninstall}"
     exit 1
     ;;
 esac

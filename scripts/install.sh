@@ -283,10 +283,11 @@ ART
     ok "Cloned repository"
   fi
 
-  chmod +x "$INSTALL_DIR/kf" "$INSTALL_DIR/scripts/uninstall.sh" "$INSTALL_DIR/deploy/apple/"*.sh 2>/dev/null || true
+  chmod +x "$INSTALL_DIR/kf" "$INSTALL_DIR/scripts/uninstall.sh" "$INSTALL_DIR/scripts/register-protocol.sh" "$INSTALL_DIR/deploy/apple/"*.sh 2>/dev/null || true
   mkdir -p "$BIN_DIR"
   ln -sf "$INSTALL_DIR/kf" "$BIN_DIR/kube-forge"
   ok "Linked ${BIN_DIR}/kube-forge -> ${INSTALL_DIR}/kf"
+  bash "$INSTALL_DIR/scripts/register-protocol.sh" 2>/dev/null || warn "Skipped one-click updater registration (run 'kube-forge setup-updater' later)"
 
   # Persist PATH in shell profile if ~/.local/bin isn't already configured.
   PROFILE_FILE=""

@@ -312,6 +312,17 @@ func (m *Manager) Check(ctx context.Context, force bool) Status {
 	lat := strings.ToLower(m.status.LatestCommit)
 	verNewer := compareSemver(m.status.LatestVersion, m.status.CurrentVersion) > 0
 	shaChanged := cur != "" && lat != "" && !strings.HasPrefix(lat, cur) && !strings.HasPrefix(cur, lat)
+	// Guard against GitHub API CDN lag right after a push/update where the remote branch
+	// still reports an older ancestor commit than the build that is already running locally.
+	if shaChanged && !verNewer && cur != "0000000" {
+		m.mu.Unlock()
+		behind := m.isRemoteOlderOrSame(ctx, cur, lat)
+		m.mu.Lock()
+		if behind {
+			shaChanged = false
+			m.status.LatestCommit = m.status.CurrentCommit
+		}
+	}
 	m.status.UpdateAvailable = verNewer || shaChanged
 	switch {
 	case cur == "0000000":
@@ -763,6 +774,19 @@ func (m *Manager) fetchRemoteInfo(ctx context.Context) (commit, title, releaseUR
 		}
 	}
 	return commit, title, releaseURL, latestVer, changes, nil
+}
+
+// isRemoteOlderOrSame checks GitHub's compare endpoint to prevent false update popups
+// when GitHub's /commits CDN edge briefly lags behind a newly pushed/built commit.
+func (m *Manager) isRemoteOlderOrSame(ctx context.Context, cur, lat string) bool {
+	var cmp struct {
+		Status string `json:"status"`
+	}
+	u := fmt.Sprintf("%s/repos/%s/compare/%s...%s", m.opts.APIBaseURL, m.opts.Repo, cur, lat)
+	if err := m.getJSON(ctx, u, &cmp); err != nil {
+		return false
+	}
+	return cmp.Status == "behind" || cmp.Status == "identical"
 }
 
 func (m *Manager) getJSON(ctx context.Context, rawURL string, dst any) error {

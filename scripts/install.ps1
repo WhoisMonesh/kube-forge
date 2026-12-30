@@ -249,6 +249,24 @@ exit /b 1
 Set-Content -Path $shimPath -Value $shimContent -Encoding ASCII
 Ok "Created CLI shim: $shimPath"
 
+# Register kube-forge://update URL protocol so browser "Update Now" opens Windows Terminal/CMD
+try {
+  $protoRoot = "HKCU:\Software\Classes\kube-forge"
+  New-Item -Path "$protoRoot\shell\open\command" -Force | Out-Null
+  Set-ItemProperty -Path $protoRoot -Name "(Default)" -Value "URL:kube-forge Updater"
+  Set-ItemProperty -Path $protoRoot -Name "URL Protocol" -Value ""
+  $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
+  $protoCmd = if ($wt) {
+    "`"$($wt.Source)`" cmd /k `"`"$shimPath`" update`""
+  } else {
+    "cmd.exe /k `"`"$shimPath`" update`""
+  }
+  Set-ItemProperty -Path "$protoRoot\shell\open\command" -Name "(Default)" -Value $protoCmd
+  Ok "Registered kube-forge://update one-click Terminal handler"
+} catch {
+  Warn "Skipped kube-forge:// protocol registration: $_"
+}
+
 # Add $BinDir to User PATH if missing
 $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
 if (-not $userPath) { $userPath = "" }
