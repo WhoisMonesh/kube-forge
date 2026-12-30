@@ -262,27 +262,36 @@ func lookupDotPath(doc any, path string) (string, bool) {
 	if path == "" {
 		return "", false
 	}
-	parts := strings.Split(path, ".")
-	cur := doc
-	for _, p := range parts {
-		switch node := cur.(type) {
-		case map[string]any:
-			v, ok := node[p]
-			if !ok {
-				return "", false
+	return lookupDotParts(doc, strings.Split(path, "."))
+}
+
+// lookupDotParts resolves dot-separated paths including map keys that contain literal dots
+// (e.g., "spec.hard.limits.memory" or "matchLabels.kubernetes.io/metadata.name").
+func lookupDotParts(cur any, parts []string) (string, bool) {
+	if len(parts) == 0 {
+		return formatAny(cur), true
+	}
+	switch node := cur.(type) {
+	case map[string]any:
+		// Try longest literal dotted key first (e.g., "kubernetes.io/metadata.name", "limits.memory").
+		for end := len(parts); end >= 1; end-- {
+			k := strings.Join(parts[:end], ".")
+			if v, ok := node[k]; ok {
+				if val, found := lookupDotParts(v, parts[end:]); found {
+					return val, true
+				}
 			}
-			cur = v
-		case []any:
-			idx, err := strconv.Atoi(p)
-			if err != nil || idx < 0 || idx >= len(node) {
-				return "", false
-			}
-			cur = node[idx]
-		default:
+		}
+		return "", false
+	case []any:
+		idx, err := strconv.Atoi(parts[0])
+		if err != nil || idx < 0 || idx >= len(node) {
 			return "", false
 		}
+		return lookupDotParts(node[idx], parts[1:])
+	default:
+		return "", false
 	}
-	return formatAny(cur), true
 }
 
 func formatAny(v any) string {
