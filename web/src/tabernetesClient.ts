@@ -1,5 +1,6 @@
 import type { Cluster } from "@jkroepke/tabernetes";
 import type { CheckResult, LabNodes, LabOverview, QuestionResult } from "./api";
+import { evaluateVfsCheck, saveVfsFile } from "./wasmRuntime";
 
 export type TabernetesStatus = "idle" | "downloading" | "booting" | "ready" | "error";
 
@@ -75,6 +76,52 @@ export function getActiveCluster(): Cluster | null {
   return currentState.status === "ready" ? activeCluster : null;
 }
 
+export const GATEWAY_CLASS_CRD = `apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: gatewayclasses.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  scope: Cluster
+  names:
+    plural: gatewayclasses
+    singular: gatewayclass
+    kind: GatewayClass
+    shortNames:
+      - gc
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+`;
+
+export const GATEWAY_CRD = `apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: gateways.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  scope: Namespaced
+  names:
+    plural: gateways
+    singular: gateway
+    kind: Gateway
+    shortNames:
+      - gtw
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+`;
+
 export const GATEWAY_HTTPROUTE_CRD = `apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -99,8 +146,19 @@ spec:
 `;
 
 const SYSTEM_NS = new Set(["default", "kube-system", "kube-public", "kube-node-lease", "kube-flannel"]);
+const CLUSTER_SCOPED_KINDS = new Set([
+  "Namespace",
+  "PriorityClass",
+  "StorageClass",
+  "ClusterRole",
+  "ClusterRoleBinding",
+  "CustomResourceDefinition",
+  "GatewayClass",
+]);
 
 export async function ensureGatewayCRD(cluster: Cluster): Promise<void> {
+  await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_CLASS_CRD }).catch(() => {});
+  await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_CRD }).catch(() => {});
   await cluster.exec("kubectl apply -f -", { stdin: GATEWAY_HTTPROUTE_CRD }).catch(() => {});
 }
 
@@ -137,7 +195,9 @@ function manifestPriority(content: string): number {
     k === "PriorityClass" ||
     k === "ResourceQuota" ||
     k === "ConfigMap" ||
-    k === "Secret"
+    k === "Secret" ||
+    k === "GatewayClass" ||
+    k === "Gateway"
   ) {
     return 1;
   }
@@ -157,10 +217,7 @@ export function extractNamespacesFromScript(script: string): Set<string> {
 
 function extractManifestNamespace(content: string): string {
   const kindM = content.match(/^kind:\s*(\S+)/m);
-  if (kindM && kindM[1] === "Namespace") {
-    const nm = content.match(/^metadata:\s*\n(?:\s+.*\n)*?\s+name:\s*([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)/m);
-    return nm ? nm[1] : "";
-  }
+  if (kindM && CLUSTER_SCOPED_KINDS.has(kindM[1])) return "";
   const m = content.match(/^metadata:\s*\n(?:\s+.*\n)*?\s+namespace:\s*([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)/m);
   return m ? m[1] : "";
 }
@@ -365,6 +422,10 @@ export async function runSetupInTabernetes(
     // Ensure parent dir works for mkdir/chmod/rm/kubectl
     if (line.includes("mkdir -p") && line.includes("$(dirname")) {
       line = "mkdir -p /opt/course /opt/backup";
+    }
+    // Skip blocking rollout waits inside the browser control plane so setup finishes instantly.
+    if (line.startsWith("kubectl rollout status") || line.startsWith("kubectl wait")) {
+      continue;
     }
     const r = await cluster.exec(line);
     if (r.exitCode !== 0 && !line.includes("|| true") && !line.includes("--ignore-not-found")) {
@@ -611,13 +672,57 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         }
         cr.actual = String(cnt);
         cr.expect = equals;
-        cr.passed = equals ? cr.actual === equals : cnt >= 1;
-        if (cr.passed) {
+        if (equals ? cr.actual === equals : cnt >= 1) {
+          cr.passed = true;
           cr.earned = c.points;
           cr.message = "endpoints active";
-        } else {
-          cr.message = "endpoint count mismatch";
+          return cr;
         }
+        // If no ready Endpoint addresses exist yet (e.g., browser image pull pending),
+        // verify real live Service selector match + targetPort === containerPort strictly.
+        if (cnt === 0) {
+          const svcR = await cluster.kubectl("get", "service", res, ...nsArgs, "-o", "json");
+          const podsR = await cluster.kubectl("get", "pods", ...nsArgs, "-o", "json");
+          if (svcR.exitCode === 0 && svcR.stdout && podsR.exitCode === 0 && podsR.stdout) {
+            const svc = JSON.parse(svcR.stdout) as {
+              spec?: { selector?: Record<string, string>; ports?: { targetPort?: number | string; port?: number }[] };
+            };
+            const pods = (JSON.parse(podsR.stdout) as {
+              items?: {
+                metadata?: { labels?: Record<string, string>; deletionTimestamp?: string };
+                spec?: { containers?: { ports?: { containerPort?: number; name?: string }[] }[] };
+              }[];
+            }).items || [];
+            const sel = svc.spec?.selector || {};
+            const selKeys = Object.keys(sel);
+            const matchedPods = selKeys.length === 0 ? [] : pods.filter((p) => {
+              if (p.metadata?.deletionTimestamp) return false;
+              const lbl = p.metadata?.labels || {};
+              return selKeys.every((k) => lbl[k] === sel[k]);
+            });
+            const wantCount = equals ? parseInt(equals, 10) : 1;
+            const tp = svc.spec?.ports?.[0]?.targetPort ?? svc.spec?.ports?.[0]?.port;
+            const portOk = matchedPods.length > 0 && matchedPods.every((p) => {
+              const cPorts = (p.spec?.containers || []).flatMap((ct) => ct.ports || []);
+              if (cPorts.length === 0 || tp === undefined) return true;
+              return cPorts.some((cp) => String(cp.containerPort) === String(tp) || (cp.name && cp.name === String(tp)));
+            });
+            cr.actual = `${cnt} ready (${matchedPods.length} selector-matched, portOk=${portOk})`;
+            if (matchedPods.length >= wantCount && portOk) {
+              cr.passed = true;
+              cr.earned = c.points;
+              cr.message = "selector & targetPort matched live pods on control plane";
+              return cr;
+            }
+            cr.message = matchedPods.length === 0
+              ? "service selector matches 0 pods"
+              : !portOk
+              ? `service targetPort (${tp}) does not match containerPort`
+              : "endpoint count mismatch";
+            return cr;
+          }
+        }
+        cr.message = "endpoint count mismatch";
         return cr;
       }
       case "file_contains": {
@@ -766,6 +871,20 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         cr.message = "check ok";
         return cr;
       }
+      case "yaml_key":
+      case "regex_match":
+      case "json_key":
+      case "systemd_directive": {
+        const fpath = c.path || "";
+        if (fpath) {
+          const r = await cluster.exec(`cat ${fpath}`).catch(() => null);
+          if (r && r.exitCode === 0) saveVfsFile(fpath, r.stdout);
+        }
+        const vfsRes = evaluateVfsCheck(c as never);
+        if (vfsRes) return vfsRes;
+        cr.message = `unsupported check kind: ${c.kind}`;
+        return cr;
+      }
       default:
         cr.message = `unsupported check kind: ${c.kind}`;
         return cr;
@@ -808,12 +927,20 @@ export async function getTabernetesOverview(cluster: Cluster): Promise<LabOvervi
   if (podsRes.exitCode === 0 && podsRes.stdout) {
     const d = JSON.parse(podsRes.stdout) as { items?: any[] };
     for (const p of d.items || []) {
-      const cs = (p.status?.containerStatuses || []) as { ready?: boolean }[];
+      const cs = (p.status?.containerStatuses || []) as {
+        ready?: boolean;
+        state?: { waiting?: { reason?: string }; terminated?: { reason?: string } };
+      }[];
       const rdy = cs.filter((x) => x.ready).length;
+      const reason =
+        cs.find((x) => x.state?.waiting?.reason)?.state?.waiting?.reason ||
+        cs.find((x) => x.state?.terminated?.reason)?.state?.terminated?.reason ||
+        p.status?.phase ||
+        "Unknown";
       pods.push({
         namespace: p.metadata?.namespace || "default",
         name: p.metadata?.name || "",
-        status: p.status?.phase || "Unknown",
+        status: reason,
         ready: cs.length ? `${rdy}/${cs.length}` : "0/0",
       });
     }
