@@ -23,6 +23,7 @@ import { CustomLabModal } from "./components/CustomLabModal";
 import { CommandPaletteModal, SettingsModal, loadUISettings, type UISettings } from "./components/GlobalModals";
 import { UpgradesPanel } from "./components/UpgradesPanel";
 import { OperationsHub } from "./components/OperationsHub";
+import { LabTopologyStudio } from "./components/LabTopologyStudio";
 import { TerminalPane } from "./TerminalPane";
 import { UpdateBanner, UpdateVersionPill, useOtaUpdater } from "./UpdateBanner";
 
@@ -68,7 +69,7 @@ export function App() {
   const [tipsMd, setTipsMd] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
-  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster">("terminal");
+  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster" | "topology">("terminal");
   const [overview, setOverview] = useState<LabOverview | null>(null);
   const [nodesInfo, setNodesInfo] = useState<LabNodes | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
@@ -569,7 +570,7 @@ export function App() {
   }, [session.state, rightTab]);
 
   useEffect(() => {
-    if (session.state !== "running" || rightTab !== "cluster") return;
+    if (session.state !== "running" || (rightTab !== "cluster" && rightTab !== "topology")) return;
     loadOverview();
     if (!overviewAuto) return;
     const t = setInterval(loadOverview, 5000);
@@ -1108,6 +1109,13 @@ export function App() {
                   >
                     Cluster
                   </button>
+                  <button
+                    className={`btn btn-sm ${rightTab === "topology" ? "btn-primary" : "btn-ghost"}`}
+                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                    onClick={() => setRightTab("topology")}
+                  >
+                    Topology &amp; Chaos
+                  </button>
                 </div>
                 <div className="row" style={{ gap: "0.4rem" }}>
                   {appInfo?.clusterReady && (
@@ -1258,6 +1266,21 @@ export now="--force --grace-period=0"`}
                     </div>
                   )}
                 </div>
+              )}
+              {rightTab === "topology" && qDetail && (
+                <LabTopologyStudio
+                  qDetail={qDetail}
+                  liveCheck={liveCheck}
+                  overview={overview}
+                  stagedFiles={Array.from(new Set((qDetail.markdown || "").match(/\/opt\/course\/[A-Za-z0-9_.\-/]+/g) || []))}
+                  onOpenFile={(fp) => { setEditorPath(fp); setEditorOpen(true); }}
+                  onRefreshCluster={loadOverview}
+                  onCheckTask={() => {
+                    api.checkOne(qDetail.id)
+                      .then((r) => { setLiveCheck(r); setCheckAllMap((m) => ({ ...m, [qDetail.id]: r.verdict })); refreshDiff(); })
+                      .catch(() => {});
+                  }}
+                />
               )}
               {rightTab === "cluster" && (() => {
                 const nsList = overview
