@@ -331,7 +331,7 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
             </div>
 
             {st.changelog && st.changelog.length > 0 && (
-              <div style={{ background: "#0b1220", border: "1px solid #1e293b", borderRadius: 8, padding: 10, marginBottom: 12, maxHeight: 220, overflow: "auto" }}>
+              <div style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: 10, marginBottom: 12, maxHeight: 220, overflow: "auto" }}>
                 <div style={{ fontSize: 11.5, opacity: 0.7, marginBottom: 6 }}>What&apos;s New</div>
                 {st.changelog.map((c, i) => {
                   const kl = kindLabel(c.kind);
@@ -351,7 +351,7 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
             {ctrl.reloadMsg && <div style={{ marginBottom: 10, fontSize: 13, color: "#34d399" }}>{ctrl.reloadMsg}</div>}
 
             {!st.canDirectApply && st.mode !== "wasm" && st.updateAvailable && (
-              <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 8, padding: 10, marginBottom: 12, fontFamily: "monospace", fontSize: 12 }}>
+              <div style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: 10, marginBottom: 12, fontFamily: "monospace", fontSize: 12 }}>
                 {st.manualCommand}
               </div>
             )}
