@@ -10,15 +10,14 @@
     "equals": "None"
   },
   {
-    "id": "no-vip",
-    "desc": "Static ClusterIP removed live",
+    "id": "port-intact",
+    "desc": "Headless Service preserves port 5432",
     "kind": "k8s_jsonpath",
     "points": 1,
     "namespace": "{{.namespace}}",
     "resource": "service/{{.svc}}",
-    "jsonpath": "{.spec.clusterIP}",
-    "equals": "10.43.100.10",
-    "absent": true
+    "jsonpath": "{.spec.ports[0].port}",
+    "equals": "5432"
   },
   {
     "id": "struct",

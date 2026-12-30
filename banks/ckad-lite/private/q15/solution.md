@@ -9,4 +9,4 @@ kubectl get service {{.svc}} -n {{.namespace}} -o json | python3 -c 'import json
 kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.clusterIP}{"\n"}'
 ```
 
-**Root cause & fix:** `Service/{{.svc}}` allocated static ClusterIP `10.43.100.10`. Recreating it with `clusterIP: None` turns it into a headless Service for stateful DNS discovery.
+**Root cause & fix:** `Service/{{.svc}}` allocated a virtual ClusterIP. Because `clusterIP` is immutable, recreating it with `clusterIP: None` turns it into a headless Service for stateful DNS discovery.

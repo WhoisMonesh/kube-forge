@@ -10,7 +10,6 @@ metadata:
   labels:
     app.kubernetes.io/component: database
 spec:
-  clusterIP: 10.43.100.10
   selector:
     app: db
   ports:
