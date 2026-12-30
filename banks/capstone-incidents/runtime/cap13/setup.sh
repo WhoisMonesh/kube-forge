@@ -16,15 +16,34 @@ kind: StatefulSet
 metadata:
   name: postgres
   namespace: {{.namespace}}
+  labels:
+    app: postgres
 spec:
   serviceName: wrong-headless
   replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
   volumeClaimTemplates:
     - metadata:
         name: pgdata
       spec:
         accessModes: ["ReadOnlyMany"]
         storageClassName: old-hdd
+        resources:
+          requests:
+            storage: 10Gi
 KF_EOF_CAP13
 cat <<'KF_RUNBOOK_CAP13' > /opt/course/capstone/cap13/INCIDENT_RUNBOOK.md
 # Alert: DatabaseStatefulSetPVCPending (SEV-1) | PagerDuty #PD-9471

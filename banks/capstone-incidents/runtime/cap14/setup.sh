@@ -7,13 +7,23 @@ kind: Deployment
 metadata:
   name: {{.app}}
   namespace: {{.namespace}}
+  labels:
+    app: {{.app}}
 spec:
   replicas: 2
+  selector:
+    matchLabels:
+      app: {{.app}}
   template:
+    metadata:
+      labels:
+        app: {{.app}}
     spec:
       containers:
         - name: nginx
           image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
           readinessProbe:
             httpGet:
               path: /bad-health
