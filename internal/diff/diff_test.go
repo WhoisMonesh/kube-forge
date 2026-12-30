@@ -42,9 +42,18 @@ func TestDiffBaselineAndUnified(t *testing.T) {
 		t.Fatalf("unexpected unified diff:\n%s", d.Unified)
 	}
 
+	// /opt/course/* must transparently map inside rootDir when rootDir != /opt/course.
+	mapped, err := m.ResolveSafe("/opt/course/cap01/deployment.yaml")
+	if err != nil || mapped != p {
+		t.Fatalf("expected /opt/course mapping to %q, got %q (err=%v)", p, mapped, err)
+	}
+
 	// Path traversal must be rejected.
 	if _, err := m.ResolveSafe("../../etc/passwd"); err == nil {
 		t.Fatalf("expected traversal rejection")
+	}
+	if _, err := m.ResolveSafe("/opt/course/../../etc/passwd"); err == nil {
+		t.Fatalf("expected /opt/course traversal rejection")
 	}
 
 	// Refresh baseline clears diffs.

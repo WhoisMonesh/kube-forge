@@ -646,7 +646,7 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 		}
 
 	case "file_contains":
-		raw, err := os.ReadFile(c.Path)
+		raw, err := os.ReadFile(resolveCheckPath(c.Path))
 		if err != nil {
 			cr.Message = err.Error()
 			return cr
