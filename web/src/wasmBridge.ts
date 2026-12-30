@@ -79,6 +79,87 @@ let bootPromise: Promise<KfWasmRuntime> | null = null;
 let lastResults: Results | null = null;
 let lastCleanedSessionKey = "";
 const lastPushedFiles = new Map<string, string>();
+const chaosRestoreOps = new Map<string, () => Promise<void>>();
+
+async function applyLiveChaosInTabernetes(
+  cluster: NonNullable<ReturnType<typeof getActiveCluster>>,
+  fault: string
+): Promise<void> {
+  try {
+    if (fault === "dns-down") {
+      const r = await cluster.kubectl("get", "deploy/coredns", "-n", "kube-system", "-o", "jsonpath={.spec.replicas}");
+      const orig = r.exitCode === 0 && r.stdout.trim() ? r.stdout.trim() : "1";
+      await cluster.kubectl("scale", "deploy/coredns", "-n", "kube-system", "--replicas=0");
+      chaosRestoreOps.set("dns-down", async () => {
+        await cluster.kubectl("scale", "deploy/coredns", "-n", "kube-system", `--replicas=${orig}`);
+      });
+      return;
+    }
+    if (fault === "scale-zero") {
+      const r = await cluster.kubectl("get", "deployments", "-A", "-o", "json");
+      const items = r.exitCode === 0 && r.stdout ? ((JSON.parse(r.stdout) as { items?: { metadata?: { name?: string; namespace?: string }; spec?: { replicas?: number } }[] }).items || []) : [];
+      const target = items.find((d) => d.metadata?.namespace && d.metadata.namespace !== "kube-system");
+      if (target?.metadata?.name && target.metadata.namespace) {
+        const ns = target.metadata.namespace;
+        const name = target.metadata.name;
+        const orig = target.spec?.replicas ?? 1;
+        await cluster.kubectl("scale", `deploy/${name}`, "-n", ns, "--replicas=0");
+        chaosRestoreOps.set("scale-zero", async () => {
+          await cluster.kubectl("scale", `deploy/${name}`, "-n", ns, `--replicas=${orig}`);
+        });
+      }
+      return;
+    }
+    if (fault === "oom-crash" || fault === "metrics-drop") {
+      const r = await cluster.kubectl("get", "deployments", "-A", "-o", "json");
+      const items = r.exitCode === 0 && r.stdout ? ((JSON.parse(r.stdout) as { items?: { metadata?: { name?: string; namespace?: string } }[] }).items || []) : [];
+      const target = items.find((d) => d.metadata?.namespace && d.metadata.namespace !== "kube-system");
+      if (target?.metadata?.name && target.metadata.namespace) {
+        const ns = target.metadata.namespace;
+        const name = target.metadata.name;
+        if (fault === "oom-crash") {
+          await cluster.kubectl("annotate", `deploy/${name}`, "-n", ns, "kube-forge.io/chaos=oom-16mi", "--overwrite");
+          chaosRestoreOps.set("oom-crash", async () => {
+            await cluster.kubectl("annotate", `deploy/${name}`, "-n", ns, "kube-forge.io/chaos-");
+          });
+        } else {
+          await cluster.kubectl("annotate", `deploy/${name}`, "-n", ns, "prometheus.io/path=/broken-metrics", "--overwrite");
+          chaosRestoreOps.set("metrics-drop", async () => {
+            await cluster.kubectl("annotate", `deploy/${name}`, "-n", ns, "prometheus.io/path=/metrics", "--overwrite");
+          });
+        }
+      }
+      return;
+    }
+    if (fault === "apiserver-down") {
+      await cluster.kubectl("annotate", "ns", "kube-system", "kube-forge.io/chaos-apiserver=degraded", "--overwrite");
+      chaosRestoreOps.set("apiserver-down", async () => {
+        await cluster.kubectl("annotate", "ns", "kube-system", "kube-forge.io/chaos-apiserver-");
+      });
+      return;
+    }
+    await cluster.kubectl("annotate", "ns", "default", `kube-forge.io/chaos-${fault}=active`, "--overwrite");
+    chaosRestoreOps.set(fault, async () => {
+      await cluster.kubectl("annotate", "ns", "default", `kube-forge.io/chaos-${fault}-`);
+    });
+  } catch {
+    // non-fatal — topology snapshot remains authoritative
+  }
+}
+
+async function healLiveChaosInTabernetes(fault: string): Promise<void> {
+  if (!fault || fault === "all") {
+    const ops = Array.from(chaosRestoreOps.values());
+    chaosRestoreOps.clear();
+    for (const op of ops) await op().catch(() => {});
+    return;
+  }
+  const op = chaosRestoreOps.get(fault);
+  if (op) {
+    chaosRestoreOps.delete(fault);
+    await op().catch(() => {});
+  }
+}
 
 async function ensureSessionClusterClean(
   cluster: NonNullable<ReturnType<typeof getActiveCluster>>,
@@ -386,17 +467,29 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
 
   if (path === "/api/chaos/inject") {
     const req = JSON.parse(body || "{}") as { fault?: string };
-    return clientChaosInject(req.fault || "dns-down") as T;
+    const f = req.fault || "dns-down";
+    const snap = clientChaosInject(f);
+    if (cluster) await applyLiveChaosInTabernetes(cluster, f);
+    return snap as T;
   }
 
   if (path === "/api/chaos/heal") {
     const req = JSON.parse(body || "{}") as { fault?: string };
-    return clientChaosHeal(req.fault || "all") as T;
+    const f = req.fault || "all";
+    const snap = clientChaosHeal(f);
+    if (cluster) await healLiveChaosInTabernetes(f);
+    return snap as T;
   }
 
   if (path === "/api/chaos/preset") {
     const req = JSON.parse(body || "{}") as { preset?: "random" | "storm" };
-    return clientChaosPreset(req.preset || "random") as T;
+    const snap = clientChaosPreset(req.preset || "random");
+    if (cluster) {
+      for (const f of snap.activeFault) {
+        if (!chaosRestoreOps.has(f)) await applyLiveChaosInTabernetes(cluster, f);
+      }
+    }
+    return snap as T;
   }
 
   if (path === "/api/chaos/probe") {
