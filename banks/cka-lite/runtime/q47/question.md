@@ -7,4 +7,4 @@
 
 **Acceptance criteria:**
 - `NetworkPolicy/default-deny-egress` enforces `Egress` default-deny across all pods in `{{.namespace}}`.
-- Stale `- Ingress` line is removed from the live cluster resource.
+- Stale `- Ingress` line is removed from the live resource.

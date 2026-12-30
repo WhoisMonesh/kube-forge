@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` runs `log-shipper` as `containers[1].name`.
-- `legacy-tailer` is removed from the live cluster resource.
+- `legacy-tailer` is removed from the live resource.

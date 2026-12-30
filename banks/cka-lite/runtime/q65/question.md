@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` references `claimName: {{.pvc}}` and mounts it at `/data`.
-- `wrong-pvc` and `/wrong-data` are removed from the live cluster resource.
+- `wrong-pvc` and `/wrong-data` are removed from the live resource.

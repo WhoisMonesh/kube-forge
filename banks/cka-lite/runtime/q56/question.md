@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `StatefulSet/{{.sts}}` exists and references `serviceName: {{.sts}}-svc`.
-- `wrong-headless-svc` is removed from the live cluster resource.
+- `wrong-headless-svc` is removed from the live resource.

@@ -8,4 +8,4 @@ Traffic forecasts show that `Deployment/{{.app}}` in namespace `{{.namespace}}` 
 
 **Acceptance criteria:**
 - `Deployment/{{.app}}` has `{{.replicas}}` desired and ready replicas.
-- the live cluster resource matches the scaled replica count.
+- The live Deployment matches the scaled replica count.

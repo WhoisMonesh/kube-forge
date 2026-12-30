@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Deployment/{{.dep}}` uses `topologyKey: kubernetes.io/hostname`.
-- Invalid `wrong-key` is removed from the live cluster resource.
+- Invalid `wrong-key` is removed from the live resource.

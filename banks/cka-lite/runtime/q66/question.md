@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` caps `volumes[0].emptyDir.sizeLimit` at `64Mi`.
-- Old `sizeLimit: 10Gi` is removed from the live cluster resource.
+- Old `sizeLimit: 10Gi` is removed from the live resource.

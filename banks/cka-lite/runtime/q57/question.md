@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` matches `kubernetes.io/os` in its required `nodeAffinity` rule and reaches `Running` phase.
-- Misspelled key is removed from the live cluster resource.
+- Misspelled key is removed from the live resource.

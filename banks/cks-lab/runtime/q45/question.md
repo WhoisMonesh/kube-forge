@@ -6,4 +6,4 @@
 - **Target image:** `busybox:1.37`
 
 **Acceptance criteria:**
-- `Pod/{{.pod}}` runs `busybox:1.37` and `:latest` is removed from the live cluster resource.
+- `Pod/{{.pod}}` runs `busybox:1.37` and `:latest` is removed from the live resource.

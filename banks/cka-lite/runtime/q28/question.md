@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Deployment/{{.dep}}` has `{{.replicas}}` ready replicas.
-- the live cluster resource reflects `replicas: {{.replicas}}`.
+- The live Deployment reflects `replicas: {{.replicas}}`.

@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Namespace/{{.namespace}}` has label `owner={{.owner}}` and annotation `tier=core`.
-- Placeholder values are removed from the live cluster resource.
+- Placeholder values are removed from the live resource.

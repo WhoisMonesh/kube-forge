@@ -8,4 +8,4 @@ Users are being logged out between requests because `Service/{{.svc}}` in namesp
 
 **Acceptance criteria:**
 - `Service/{{.svc}}` enables `sessionAffinity: ClientIP`.
-- `sessionAffinity: None` is removed from the live cluster resource.
+- `sessionAffinity: None` is removed from the live resource.
