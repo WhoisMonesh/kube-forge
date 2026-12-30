@@ -54,14 +54,14 @@ See [CHANGELOG.md](CHANGELOG.md) for full release notes.
 
 ### One-command install & launch (macOS / Linux / Windows)
 
-**macOS & Linux (interactive: OrbStack / Docker Desktop / Apple `container`):**
+**macOS & Linux (interactive menus: branch/channel · OrbStack / Colima / Docker Desktop / Apple `container` · updater handler · launch mode):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash -s -- --auto-up
+curl -fsSL https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.sh | bash
 ```
 
-**Windows (PowerShell — interactive: Docker Desktop / Rancher Desktop / Podman Desktop):**
+**Windows (PowerShell — interactive menus: branch/channel · Docker Desktop / Rancher Desktop / Podman Desktop · updater handler · launch mode):**
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1))) -AutoUp
+irm https://raw.githubusercontent.com/WhoisMonesh/kube-forge/main/scripts/install.ps1 | iex
 ```
 
 **Package managers (Homebrew on macOS/Linux · Scoop on Windows):**
