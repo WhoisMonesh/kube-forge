@@ -30,8 +30,14 @@ case "$TARGET" in
   metrics-drop)
     kubectl annotate deploy/checkout -n sev1-checkout prometheus.io/path=/metrics --overwrite
     ;;
+  apiserver-down)
+    kubectl annotate ns kube-system kube-forge.io/chaos-apiserver- || true
+    ;;
+  etcd-pvc)
+    kubectl annotate ns sev1-checkout kube-forge.io/chaos-storage- || true
+    ;;
   *)
-    echo "Usage: $0 {all|scale-zero|oom-crash|gateway-down|netpol-block|dns-down|metrics-drop}" >&2
+    echo "Usage: $0 {all|scale-zero|oom-crash|gateway-down|netpol-block|dns-down|metrics-drop|apiserver-down|etcd-pvc}" >&2
     exit 1
     ;;
 esac
