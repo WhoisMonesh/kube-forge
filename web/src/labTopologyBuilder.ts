@@ -526,7 +526,11 @@ export function buildLabTopology(opts: {
   } else if (type === "network") {
     remediationItems.push({ label: "Inspect NetworkPolicies", command: `kubectl get netpol -n ${ns} -o yaml` });
   } else if (type === "rbac") {
-    remediationItems.push({ label: "Verify RBAC permissions", command: `kubectl auth can-i --list -n ${ns}` });
+    if (params.pod && /securitycontext|runasnonroot|runasuser|privileged|seccomp|readonlyroot|capabilities/i.test(`${qDetail.title} ${qDetail.markdown}`)) {
+      remediationItems.push({ label: `Inspect ${params.pod} securityContext`, command: `kubectl get pod ${params.pod} -n ${ns} -o jsonpath='{.spec.securityContext}'` });
+    } else {
+      remediationItems.push({ label: "Verify RBAC permissions", command: `kubectl auth can-i --list -n ${ns}` });
+    }
   }
 
   const sortedForBoot = [...nodes]
