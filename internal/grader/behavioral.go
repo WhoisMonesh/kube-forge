@@ -437,6 +437,8 @@ func parseYAMLBlock(recs []lineRecAlias, idx, baseIndent int) (any, int) {
 								} else {
 									m[sk], idx = parseYAMLBlock(recs, idx, recs[idx].indent)
 								}
+							} else if idx < len(recs) && recs[idx].indent == subIndent && (strings.HasPrefix(recs[idx].text, "- ") || recs[idx].text == "-") {
+								m[sk], idx = parseYAMLBlock(recs, idx, recs[idx].indent)
 							} else {
 								m[sk] = ""
 							}
