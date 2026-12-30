@@ -258,7 +258,7 @@ func (s *Server) handleSprintStart(w http.ResponseWriter, r *http.Request) {
 			params[qid] = bank.ResolveParams(seed, q)
 		}
 	}
-	st, err := s.sessions.Start(b.ID, session.ModeTraining, seed, b.PoolDigest(), nil, found.QuestionIDs, params, time.Duration(found.Minutes)*time.Minute)
+	st, err := s.sessions.Start(b.ID, session.ModeSprint, seed, b.PoolDigest(), nil, found.QuestionIDs, params, time.Duration(found.Minutes)*time.Minute)
 	if err != nil {
 		writeErr(w, http.StatusConflict, err.Error())
 		return

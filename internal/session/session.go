@@ -18,20 +18,21 @@ const (
 	ModeTraining = "training"
 	ModeMastery  = "mastery"
 	ModeExam     = "exam"
+	ModeSprint   = "sprint"
 
 	FocusGapCap = 90 * time.Second
 )
 
 func ValidMode(mode string) bool {
-	return mode == ModeTraining || mode == ModeMastery || mode == ModeExam
+	return mode == ModeTraining || mode == ModeMastery || mode == ModeExam || mode == ModeSprint
 }
 
 func HelpAllowed(mode string) bool {
-	return mode == ModeTraining
+	return mode == ModeTraining || mode == ModeSprint
 }
 
 func GradesPerTask(mode string) bool {
-	return mode == ModeTraining
+	return mode == ModeTraining || mode == ModeSprint
 }
 
 // Recorded reports whether completed attempts in the given mode are saved to Progress history.

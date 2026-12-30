@@ -18,6 +18,7 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
   const [diff, setDiff] = useState<FileDiff | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showAllFiles, setShowAllFiles] = useState(false);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
@@ -95,25 +96,58 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
           ))}
         </div>
 
-        {allFiles.length > 1 && onSelectPath && (
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-            {allFiles.map((fp) => {
-              const name = fp.split("/").pop() || fp;
-              const active = fp === path;
-              return (
+        {allFiles.length > 1 && onSelectPath && (() => {
+          const parentDir = (fp: string) => {
+            const idx = fp.lastIndexOf("/");
+            return idx > 0 ? fp.slice(0, idx) : "";
+          };
+          const activeDir = parentDir(path);
+          const siblingFiles = activeDir
+            ? allFiles.filter((fp) => parentDir(fp) === activeDir)
+            : allFiles;
+          const canToggle = siblingFiles.length > 0 && siblingFiles.length < allFiles.length;
+          const shownFiles = showAllFiles || !canToggle ? allFiles : siblingFiles;
+          const baseCounts = new Map<string, number>();
+          for (const fp of shownFiles) {
+            const b = fp.split("/").pop() || fp;
+            baseCounts.set(b, (baseCounts.get(b) || 0) + 1);
+          }
+          const formatLabel = (fp: string) => {
+            const parts = fp.split("/");
+            const base = parts.pop() || fp;
+            if ((baseCounts.get(base) || 0) > 1 && parts.length > 0) {
+              return `${parts[parts.length - 1]}/${base}`;
+            }
+            return base;
+          };
+          return (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+              {shownFiles.map((fp) => {
+                const active = fp === path;
+                return (
+                  <button
+                    key={fp}
+                    className={`btn btn-sm ${active ? "btn-primary" : ""}`}
+                    style={{ fontFamily: "monospace", fontSize: 11.5 }}
+                    title={fp}
+                    onClick={() => onSelectPath(fp)}
+                  >
+                    {formatLabel(fp)}
+                  </button>
+                );
+              })}
+              {canToggle && (
                 <button
-                  key={fp}
-                  className={`btn btn-sm ${active ? "btn-primary" : ""}`}
-                  style={{ fontFamily: "monospace", fontSize: 11.5 }}
-                  title={fp}
-                  onClick={() => onSelectPath(fp)}
+                  className="btn btn-ghost btn-sm"
+                  style={{ fontSize: 11.5 }}
+                  onClick={() => setShowAllFiles((v) => !v)}
                 >
-                  {name}
+                  {showAllFiles ? `This lab (${siblingFiles.length})` : `All files (${allFiles.length})`}
                 </button>
-              );
-            })}
-          </div>
-        )}
+              )}
+            </div>
+          );
+        })()}
 
         {err && <div style={{ color: "#f87171", marginBottom: 8, fontSize: 13 }}>{err}</div>}
         {msg && <div style={{ color: "#34d399", marginBottom: 8, fontSize: 13 }}>{msg}</div>}

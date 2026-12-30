@@ -188,22 +188,28 @@ type Analytics struct {
 	RecommendBank string          `json:"recommendBank,omitempty"`
 }
 
-// ComputeAnalytics calculates readiness scores, pass streaks, and score trends from attempt history.
+// ComputeAnalytics calculates readiness scores, pass streaks, and score trends from full exam/training/mastery attempts.
+// Micro-drill sprint attempts ("sprint") are excluded so partial 3-lab sprints do not unlock full-bank readiness or certificates.
 func (s *Store) ComputeAnalytics(passingByBank map[string]int) Analytics {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	an := Analytics{
-		TotalAttempts: len(s.attempts),
-		Trend:         []TrendPoint{},
-		ByBank:        []BankReadiness{},
+		Trend:  []TrendPoint{},
+		ByBank: []BankReadiness{},
 	}
-	if len(s.attempts) == 0 {
+	sorted := make([]Attempt, 0, len(s.attempts))
+	for _, a := range s.attempts {
+		if a.Mode == "sprint" {
+			continue
+		}
+		sorted = append(sorted, a)
+	}
+	an.TotalAttempts = len(sorted)
+	if len(sorted) == 0 {
 		return an
 	}
 
-	sorted := make([]Attempt, len(s.attempts))
-	copy(sorted, s.attempts)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Date.Before(sorted[j].Date) })
 
 	passedTotal := 0
