@@ -56,14 +56,52 @@ export function OperationsHub({ open, onClose, onSessionChanged, activeSessionRu
     URL.revokeObjectURL(u);
   };
 
+  const exportSRS = async (format: "anki" | "csv") => {
+    try {
+      const { items } = await api.srsDue();
+      const rows = items || [];
+      if (format === "csv") {
+        const esc = (v: string | number) => {
+          const s = String(v);
+          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const lines = [
+          ["Front", "Back", "Bank", "QuestionID", "Streak", "IntervalDays", "DueAt"].join(","),
+          ...rows.map((it) =>
+            [
+              `[${it.bankId}] Review ${it.questionId}`,
+              `Streak ${it.streak} · Next interval ${it.intervalDays}d · Due ${String(it.dueAt).slice(0, 10)}`,
+              it.bankId,
+              it.questionId,
+              it.streak,
+              it.intervalDays,
+              it.dueAt,
+            ].map(esc).join(",")
+          ),
+        ];
+        downloadBlob(lines.join("\n") + "\n", "kube-forge-srs.csv", "text/csv;charset=utf-8");
+        setMsg(`Exported ${rows.length} SRS item(s) to CSV.`);
+      } else {
+        const lines = rows.map(
+          (it) =>
+            `[${it.bankId}] Review ${it.questionId}\tStreak ${it.streak} · Next interval ${it.intervalDays}d · Due ${String(it.dueAt).slice(0, 10)}\t${it.bankId}`
+        );
+        downloadBlob(lines.join("\n") + (lines.length ? "\n" : ""), "kube-forge-anki.tsv", "text/tab-separated-values;charset=utf-8");
+        setMsg(`Exported ${rows.length} Anki card(s) to TSV.`);
+      }
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to export SRS deck.");
+    }
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ width: "min(960px, 95vw)", maxHeight: "90vh", display: "flex", flexDirection: "column" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <h3 style={{ margin: 0 }}>SRE Operations Hub</h3>
           <div style={{ display: "flex", gap: 6 }}>
-            <a className="btn btn-sm" href="/api/srs/export?format=anki" download="kube-forge-anki.tsv">Export Anki (.tsv)</a>
-            <a className="btn btn-sm" href="/api/srs/export?format=csv" download="kube-forge-srs.csv">Export CSV</a>
+            <button className="btn btn-sm" onClick={() => void exportSRS("anki")}>Export Anki (.tsv)</button>
+            <button className="btn btn-sm" onClick={() => void exportSRS("csv")}>Export CSV</button>
             <button className="btn btn-sm" onClick={onClose}>Close</button>
           </div>
         </div>
