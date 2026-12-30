@@ -46,3 +46,24 @@ func TestComputeAnalyticsAndMergeImport(t *testing.T) {
 		t.Fatalf("expected weak boost for Networking, got %+v", wb)
 	}
 }
+
+func TestSprintExcludedFromAnalyticsButIncludedInSRS(t *testing.T) {
+	s, err := Open("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
+	_, _ = s.Record(Attempt{
+		ID: "sp1", BankID: "capstone-incidents", Certification: "CAPSTONE", Mode: "sprint", Seed: "abcdef",
+		Date: t0, Percent: 100, PassingScore: 70, Passed: true, FailedIDs: []string{"cap01"},
+		Domains: []DomainScore{{Domain: "Traffic", Earned: 10, Total: 10}},
+	})
+	an := s.ComputeAnalytics(map[string]int{"capstone-incidents": 70})
+	if an.TotalAttempts != 0 || len(an.ByBank) != 0 {
+		t.Fatalf("sprint attempt should not unlock bank readiness: %+v", an)
+	}
+	srs := s.ComputeDueSRS(t0.Add(48 * time.Hour))
+	if len(srs) != 1 || srs[0].QuestionID != "cap01" || !srs[0].DueNow {
+		t.Fatalf("sprint failedIds should still populate SRS: %+v", srs)
+	}
+}

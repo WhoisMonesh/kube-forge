@@ -37,7 +37,7 @@ export interface SessionSnapshot {
   bankTitle?: string;
   certification?: string;
   examType?: "hands-on" | "mcq";
-  mode?: "training" | "mastery" | "exam";
+  mode?: "training" | "mastery" | "exam" | "sprint";
   seed?: string;
   retryOfSeed?: string;
   startedAt?: string;

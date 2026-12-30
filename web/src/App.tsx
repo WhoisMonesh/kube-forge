@@ -495,6 +495,7 @@ export function App() {
   const bestByBank = useMemo(() => {
     const map: Record<string, { count: number; best: number; passed: boolean }> = {};
     for (const a of history) {
+      if (a.mode === "sprint") continue;
       const cur = map[a.bankId] || { count: 0, best: 0, passed: false };
       cur.count++;
       if (a.percent > cur.best) cur.best = a.percent;
