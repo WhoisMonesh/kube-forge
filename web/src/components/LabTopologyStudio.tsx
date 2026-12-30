@@ -183,8 +183,9 @@ export function LabTopologyStudio({
       }
       setGlobalTopo(res);
       setTraceSummary(null);
-    } catch {
-      // ignore transient error
+      if (onRefreshCluster) window.setTimeout(onRefreshCluster, 350);
+    } catch (err) {
+      pushEvent("error", `Chaos action failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusyChaos(false);
     }
@@ -328,7 +329,9 @@ export function LabTopologyStudio({
         <button className="btn btn-sm" disabled={busyChaos} onClick={() => void runChaos("random")}>🎲 Chaos</button>
         <button className="btn btn-sm btn-danger" disabled={busyChaos} onClick={() => void runChaos("storm")}>⚡ SEV-1 Storm</button>
         {(globalTopo?.activeFault?.length || 0) > 0 && (
-          <button className="btn btn-sm" disabled={busyChaos} onClick={() => void runChaos("heal")}>✓ Heal Chaos</button>
+          <button className="btn btn-sm" disabled={busyChaos} onClick={() => void runChaos("heal")}>
+            ✓ Heal Chaos ({globalTopo?.activeFault?.length})
+          </button>
         )}
         <button className="btn btn-sm" onClick={() => setAnimPaused((p) => !p)}>
           {animPaused ? "Resume" : "Pause"}
@@ -541,28 +544,40 @@ export function LabTopologyStudio({
                   Inspect File
                 </button>
               )}
-              {selected.chaosTargetId && (
-                <button
-                  className="btn btn-sm"
-                  disabled={busyChaos}
-                  onClick={() => {
-                    const faultMap: Record<string, string> = {
-                      dns: "dns-down",
-                      gateway: "gateway-502",
-                      netpol: "netpol-block",
-                      workload: "oom-crash",
-                      storage: "db-latency",
-                      control: "apiserver-down",
-                      quota: "scale-zero",
-                      metrics: "metrics-drop",
-                    };
-                    const fid = faultMap[selected.chaosTargetId!];
-                    if (fid) void runChaos(fid);
-                  }}
-                >
-                  Break Node
-                </button>
-              )}
+              {selected.chaosTargetId && (() => {
+                const faultMap: Record<string, string> = {
+                  dns: "dns-down",
+                  gateway: "gateway-down",
+                  netpol: "netpol-block",
+                  workload: "oom-crash",
+                  storage: "etcd-pvc",
+                  control: "apiserver-down",
+                  quota: "scale-zero",
+                  metrics: "metrics-drop",
+                };
+                const fid = faultMap[selected.chaosTargetId];
+                if (!fid) return null;
+                const isActive = Boolean(globalTopo?.activeFault?.includes(fid));
+                return (
+                  <button
+                    className={`btn btn-sm ${isActive ? "btn-primary" : ""}`}
+                    disabled={busyChaos}
+                    onClick={() => {
+                      if (isActive) {
+                        setBusyChaos(true);
+                        api.chaosHeal(fid)
+                          .then((res) => { setGlobalTopo(res); pushEvent("ok", `Healed fault: ${fid}`); onRefreshCluster?.(); })
+                          .catch((err) => pushEvent("error", `Heal failed: ${err instanceof Error ? err.message : String(err)}`))
+                          .finally(() => setBusyChaos(false));
+                      } else {
+                        void runChaos(fid);
+                      }
+                    }}
+                  >
+                    {isActive ? `Heal (${fid})` : "Break Node"}
+                  </button>
+                );
+              })()}
             </div>
           </div>
 

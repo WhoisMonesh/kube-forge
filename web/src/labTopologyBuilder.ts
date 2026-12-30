@@ -102,25 +102,25 @@ function matchChecksToNode(checks: CheckResult[], nodeId: string, kind: string):
       case "gateway":
         return /gateway|httproute|route|tls|listener|parentref|cert|ingress/.test(h);
       case "netpol":
-        return /networkpolicy|netpol|policy|ingress|egress|isolation|allow|deny|untrusted|admin/.test(h);
+        return /networkpolicy|netpol|policy|ingress|egress|isolation|allow|deny|untrusted|admin|reach/.test(h);
       case "dns":
         return /dns|coredns|corefile|upstream|forward|loop/.test(h);
       case "rbac":
         return /rbac|role|binding|can-i|\bsa\b|serviceaccount|psa|namespace|audit|falco|policy|verify|cve/.test(h) && !/container\b/.test(h);
       case "service":
-        return /service|svc|selector|nodeport|clusterip|endpoint|targetport|port|headless/.test(h);
+        return /service|svc|selector|nodeport|clusterip|endpoint|targetport|port|headless|reach/.test(h);
       case "storage":
         return /storage|pvc|pv\b|storageclass|reclaim|binding|accessmode|subpath|volume|stateful|mount/.test(h);
       case "config":
-        return /config|secret|env|cm\b|file|manifest|yaml|json|values|kustomize|probe|health|subpath|mount/.test(h);
+        return /config|secret|env|cm\b|file|manifest|yaml|json|values|kustomize|probe|health|subpath|mount|aescbc|identity/.test(h);
       case "control":
-        return /apiserver|etcd|kubelet|encryption|pdb|disruption|priority|drain|static|scheduler|taint|toleration|affinity|nodeselector/.test(h);
+        return /apiserver|etcd|kubelet|encryption|pdb|disruption|priority|drain|static|scheduler|taint|toleration|affinity|nodeselector|crd|anonymous-auth|aescbc/.test(h);
       case "quota":
         return /quota|limit|hpa|scale|replica|schedule|concurrency|history|oom|memory|cpu/.test(h);
       case "metrics":
-        return /metric|prometheus|alert|scrape|monitor|log|audit|falco|event/.test(h);
+        return /metric|prometheus|alert|scrape|monitor|log|audit|falco|event|fluent|parser/.test(h);
       case "workload":
-        return /deploy|pod|container|image|command|entry|replica|ready|restart|cronjob|job|stateful|app|crash|oom|security|privileged|nonroot|escalation|seccomp|memory|probe/.test(h);
+        return /deploy|pod|container|image|command|entry|replica|ready|restart|cronjob|job|stateful|daemonset|app|crash|oom|security|privileged|nonroot|escalation|seccomp|memory|probe/.test(h);
       default:
         return h.includes(k);
     }
@@ -162,10 +162,10 @@ function extractFaultNodesFromGlobalChaos(topo: TopologySnapshot | null): Set<st
   if (!topo?.activeFault?.length) return set;
   for (const f of topo.activeFault) {
     if (f === "dns-down") { set.add("dns"); set.add("service"); }
-    if (f === "gateway-502") { set.add("gateway"); set.add("service"); }
+    if (f === "gateway-down") { set.add("gateway"); set.add("service"); }
     if (f === "netpol-block") { set.add("netpol"); set.add("service"); }
     if (f === "oom-crash") { set.add("workload"); }
-    if (f === "db-latency") { set.add("storage"); }
+    if (f === "etcd-pvc") { set.add("storage"); }
     if (f === "apiserver-down") { set.add("control"); set.add("workload"); }
     if (f === "scale-zero") { set.add("workload"); set.add("quota"); }
     if (f === "metrics-drop") { set.add("metrics"); }
