@@ -268,12 +268,18 @@ ART
   # Clone or update kube-forge
   step "Installing kube-forge (${REF}) into ${INSTALL_DIR}"
   if [ -d "$INSTALL_DIR/.git" ]; then
+    if ! git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null | grep -q 'refs/heads/\*'; then
+      git -C "$INSTALL_DIR" config --add remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" 2>/dev/null || true
+    fi
     git -C "$INSTALL_DIR" fetch --tags origin </dev/null
     git -C "$INSTALL_DIR" checkout -q "$REF" 2>/dev/null || git -C "$INSTALL_DIR" checkout -q main
     ok "Updated existing installation"
   else
     git clone --depth 1 --branch "$REF" "$REPO_URL" "$INSTALL_DIR" </dev/null 2>/dev/null \
       || git clone --depth 1 "$REPO_URL" "$INSTALL_DIR" </dev/null
+    if ! git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null | grep -q 'refs/heads/\*'; then
+      git -C "$INSTALL_DIR" config --add remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" 2>/dev/null || true
+    fi
     ok "Cloned repository"
   fi
 

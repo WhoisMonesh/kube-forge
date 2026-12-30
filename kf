@@ -114,15 +114,21 @@ case "$cmd" in
     fi
     PREV_SHA="$(git rev-parse --short=7 HEAD)"
     echo "==> Checking updates for branch '${upd_branch}' (current: ${PREV_SHA})..."
-    git fetch --tags origin "$upd_branch"
-    REMOTE_SHA="$(git rev-parse --short=7 "origin/${upd_branch}")"
+    # Tag-cloned installs (install.sh --branch vX.Y.Z) pin remote.origin.fetch to one tag,
+    # so fetching a branch only updates FETCH_HEAD unless we pass an explicit refspec.
+    if ! git config --get-all remote.origin.fetch 2>/dev/null | grep -q 'refs/heads/\*'; then
+      git config --add remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" 2>/dev/null || true
+    fi
+    git fetch --tags origin "+refs/heads/${upd_branch}:refs/remotes/origin/${upd_branch}"
+    REMOTE_REF="refs/remotes/origin/${upd_branch}"
+    REMOTE_SHA="$(git rev-parse --short=7 "$REMOTE_REF")"
     if [ "$PREV_SHA" = "$REMOTE_SHA" ]; then
       echo "  ✓ Already up to date (${PREV_SHA})."
       exit 0
     fi
     echo "==> Update available: ${PREV_SHA} -> ${REMOTE_SHA}"
     echo "    Latest fixes & improvements:"
-    git log --no-merges --pretty='      • %h %s' "HEAD..origin/${upd_branch}" | head -n 15
+    git log --no-merges --pretty='      • %h %s' "HEAD..${REMOTE_REF}" | head -n 15
     if [ "$check_only" -eq 1 ]; then
       exit 10
     fi
@@ -131,7 +137,20 @@ case "$cmd" in
       exit 1
     fi
     echo "==> Pulling fast-forward update..."
-    git pull --ff-only origin "$upd_branch"
+    CUR_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
+    if [ "$CUR_BRANCH" = "HEAD" ]; then
+      if git merge-base --is-ancestor HEAD "$REMOTE_REF" 2>/dev/null; then
+        git checkout -B "$upd_branch" "$REMOTE_REF"
+      else
+        git branch -f "$upd_branch" "$REMOTE_REF"
+        git checkout "$upd_branch"
+      fi
+    elif [ "$CUR_BRANCH" != "$upd_branch" ]; then
+      git checkout "$upd_branch" 2>/dev/null || git checkout -B "$upd_branch" "$REMOTE_REF"
+      git merge --ff-only "$REMOTE_REF"
+    else
+      git merge --ff-only "$REMOTE_REF"
+    fi
     echo "==> Validating question banks (with automatic rollback on failure)..."
     if ! python3 scripts/validate_banks.py; then
       echo "ERROR: Validation failed! Rolling back to ${PREV_SHA}..." >&2
