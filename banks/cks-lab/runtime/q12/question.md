@@ -6,4 +6,4 @@ Before flipping `Namespace/{{.namespace}}` to `enforce: restricted`, enable `res
 
 **Acceptance criteria:**
 - Both `pod-security.kubernetes.io/warn` and `pod-security.kubernetes.io/audit` equal `restricted`.
-- Remove `baseline` entries from the live cluster resource.
+- Remove `baseline` entries from the live resource.

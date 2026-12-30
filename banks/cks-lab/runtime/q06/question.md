@@ -7,4 +7,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` sets `spec.automountServiceAccountToken: false`.
-- `automountServiceAccountToken: true` is removed from the live cluster resource.
+- `automountServiceAccountToken: true` is removed from the live resource.

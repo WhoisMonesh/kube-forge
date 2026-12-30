@@ -7,4 +7,4 @@ During the last release, `Deployment/{{.dep}}` in namespace `{{.namespace}}` ter
 
 **Acceptance criteria:**
 - Switch `Deployment/{{.dep}}` to `RollingUpdate` strategy with zero unavailability (`maxUnavailable: 0`, `maxSurge: 1`).
-- Remove the `Recreate` strategy from the live cluster resource.
+- Remove the `Recreate` strategy from the live resource.

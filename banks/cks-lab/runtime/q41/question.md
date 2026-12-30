@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` reads `DB_PASSWORD` via `valueFrom.secretKeyRef.name: {{.secret}}`.
-- Remove `HARDCODED_PLAINTEXT_SECRET` from the live cluster resource.
+- Remove `HARDCODED_PLAINTEXT_SECRET` from the live resource.

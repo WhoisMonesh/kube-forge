@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Deployment/{{.dep}}` has `strategy.rollingUpdate.maxUnavailable=0` and `2` ready replicas.
-- Old `maxUnavailable: 1` is removed from the live cluster resource.
+- Old `maxUnavailable: 1` is removed from the live resource.

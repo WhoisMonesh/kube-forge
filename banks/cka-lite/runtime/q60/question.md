@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - Container `web` in `Deployment/{{.dep}}` uses `imagePullPolicy: IfNotPresent`.
-- `imagePullPolicy: Always` is removed from the live cluster resource.
+- `imagePullPolicy: Always` is removed from the live resource.

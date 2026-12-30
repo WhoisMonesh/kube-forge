@@ -9,4 +9,4 @@
 
 **Acceptance criteria:**
 - `CronJob/{{.cj}}` uses schedule `*/15 * * * *` and `concurrencyPolicy: Forbid`.
-- Stale `Allow` policy is removed from the live cluster resource.
+- Stale `Allow` policy is removed from the live resource.

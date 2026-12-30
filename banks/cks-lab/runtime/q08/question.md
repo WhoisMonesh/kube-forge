@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` pins its container image using `@sha256:`.
-- Mutable `:latest` tag is removed from the live cluster resource.
+- Mutable `:latest` tag is removed from the live resource.

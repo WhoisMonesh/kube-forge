@@ -7,4 +7,4 @@ A security compliance scan flagged `Namespace/{{.namespace}}` because its Pod Se
 
 **Acceptance criteria:**
 - `Namespace/{{.namespace}}` enforces `pod-security.kubernetes.io/enforce=restricted`.
-- `privileged` enforcement is removed from the live cluster resource.
+- `privileged` enforcement is removed from the live resource.

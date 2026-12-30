@@ -9,4 +9,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` runs with `runAsUser: {{.uid}}` and `seccompProfile.type: RuntimeDefault`.
-- `Unconfined` and `runAsUser: 0` are removed from the live cluster resource.
+- `Unconfined` and `runAsUser: 0` are removed from the live resource.

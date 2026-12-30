@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` uses `priorityClassName: system-cluster-critical`.
-- Old `default-low` setting is removed from the live cluster resource.
+- Old `default-low` setting is removed from the live resource.

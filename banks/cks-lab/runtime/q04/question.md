@@ -7,4 +7,4 @@
 
 **Acceptance criteria:**
 - Container `app` sets `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, and drops `ALL` capabilities.
-- Recreate `Pod/{{.pod}}` cleanly from the live cluster resource.
+- Recreate `Pod/{{.pod}}` cleanly from the live resource.

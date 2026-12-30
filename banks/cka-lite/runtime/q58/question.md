@@ -8,4 +8,4 @@
 
 **Acceptance criteria:**
 - `Pod/{{.pod}}` has `initContainers[0].name: prepare` and reaches `Running` phase.
-- Old name `broken-init` is removed from the live cluster resource.
+- Old name `broken-init` is removed from the live resource.
