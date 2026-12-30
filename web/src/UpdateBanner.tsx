@@ -1,32 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type UpdateStatus } from "./api";
+import {
+  fetchLatestGitHubRelease,
+  isNewerSemver,
+  isSnoozed,
+  makeUpdateKey,
+  readSkippedKey,
+  snoozeUpdate,
+  writeSkippedKey,
+} from "./otaUser";
 
-const DISMISS_KEY = "kf.ota.dismissedCommit";
-const AUTOPOP_KEY = "kf.ota.autoPoppedCommit";
 const AUTO_CHECK_KEY = "kf.ota.autoCheck";
-const CHECK_INTERVAL_MS = 2 * 60 * 1000;
+const CHECK_INTERVAL_MS = 60 * 1000;
 
 function readAutoCheck(): boolean {
   try {
     return localStorage.getItem(AUTO_CHECK_KEY) !== "0";
   } catch {
     return true;
-  }
-}
-
-function readDismissed(): string {
-  try {
-    return localStorage.getItem(DISMISS_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function readAutoPopped(): string {
-  try {
-    return sessionStorage.getItem(AUTOPOP_KEY) || "";
-  } catch {
-    return "";
   }
 }
 
@@ -61,7 +52,8 @@ export interface UpdateController {
   checkNow: (force?: boolean) => Promise<void>;
   applyUpdate: () => Promise<void>;
   reloadBanks: () => Promise<void>;
-  dismissUpdate: () => Promise<void>;
+  remindLater: () => void;
+  skipVersion: () => Promise<void>;
   copyCommand: () => Promise<void>;
   reloadPage: () => void;
 }
@@ -74,7 +66,7 @@ export function useOtaUpdater(): UpdateController {
   const [copied, setCopied] = useState(false);
   const [reloadMsg, setReloadMsg] = useState("");
   const [autoCheck, setAutoCheckState] = useState<boolean>(readAutoCheck);
-  const [dismissed, setDismissed] = useState<string>(readDismissed);
+  const [skippedKey, setSkippedKey] = useState<string>(readSkippedKey);
   const watchingRestartRef = useRef(false);
 
   const setAutoCheck = (v: boolean) => {
@@ -82,43 +74,78 @@ export function useOtaUpdater(): UpdateController {
     try {
       localStorage.setItem(AUTO_CHECK_KEY, v ? "1" : "0");
     } catch {
-      // ignore storage errors
+      // ignore
     }
   };
+
+  const maybeAutoOpen = useCallback((st: UpdateStatus, forceOpen = false) => {
+    if (!st.updateAvailable) return;
+    const key = makeUpdateKey(st.latestVersion, st.latestCommit);
+    if (forceOpen) {
+      setModalOpen(true);
+      return;
+    }
+    if (key === readSkippedKey()) return;
+    if (isSnoozed()) return;
+    setModalOpen(true);
+  }, []);
 
   const checkNow = useCallback(async (force = false) => {
     setChecking(true);
     try {
-      const st = await api.updateStatus(force);
-      setStatus(st);
-      if (st.state === "updating") {
-        setApplying(true);
-      } else if (applying && (st.state === "updated" || st.state === "restart-required" || st.state === "error")) {
-        setApplying(false);
-        if (st.state === "updated") {
-          window.setTimeout(() => window.location.reload(), 1200);
+      let st: UpdateStatus | null = null;
+      try {
+        st = await api.updateStatus(force);
+      } catch {
+        st = null;
+      }
+
+      // Direct browser fallback to GitHub Releases API so older/offline backends still alert users.
+      const curVer = st?.currentVersion || (typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.7.1");
+      const curCommit = st?.currentCommit || (typeof __KF_COMMIT__ !== "undefined" ? __KF_COMMIT__ : "");
+      if (!st || !st.updateAvailable) {
+        const gh = await fetchLatestGitHubRelease("WhoisMonesh/kube-forge");
+        if (gh && isNewerSemver(gh.version, curVer)) {
+          st = {
+            repo: "WhoisMonesh/kube-forge",
+            channel: st?.channel || "stable",
+            branch: st?.branch || "main",
+            mode: st?.mode || (__KF_WASM__ ? "wasm" : "standalone"),
+            currentVersion: curVer,
+            currentCommit: curCommit,
+            latestVersion: gh.version,
+            latestCommit: st?.latestCommit || gh.tag,
+            latestTitle: gh.name || `Release ${gh.tag}`,
+            releaseUrl: gh.url,
+            updateAvailable: true,
+            updateReason: "release",
+            canDirectApply: Boolean(st?.canDirectApply),
+            canSelfUpdate: Boolean(st?.canSelfUpdate || st?.canDirectApply),
+            applyMethod: st?.applyMethod || (__KF_WASM__ ? "wasm-reload" : "cli-update"),
+            manualCommand: st?.manualCommand || "kube-forge update",
+            changelog: st?.changelog || [],
+            lastCheckedAt: new Date().toISOString(),
+            state: st?.state || "idle",
+          };
         }
       }
-      // Automatically pop up the "New Version Available" suggestion modal once per new commit!
-      if (
-        st.updateAvailable &&
-        st.latestCommit &&
-        st.latestCommit !== readDismissed() &&
-        st.latestCommit !== readAutoPopped()
-      ) {
-        try {
-          sessionStorage.setItem(AUTOPOP_KEY, st.latestCommit);
-        } catch {
-          // ignore storage errors
+
+      if (st) {
+        setStatus(st);
+        if (st.state === "updating") {
+          setApplying(true);
+        } else if (applying && (st.state === "updated" || st.state === "restart-required" || st.state === "error")) {
+          setApplying(false);
+          if (st.state === "updated") {
+            window.setTimeout(() => window.location.reload(), 1200);
+          }
         }
-        setModalOpen(true);
+        maybeAutoOpen(st, force);
       }
-    } catch {
-      // Keep UI clean when offline or behind air-gapped networks.
     } finally {
       setChecking(false);
     }
-  }, [applying]);
+  }, [applying, maybeAutoOpen]);
 
   useEffect(() => {
     if (!autoCheck) return;
@@ -127,14 +154,19 @@ export function useOtaUpdater(): UpdateController {
     const onVis = () => {
       if (document.visibilityState === "visible") checkNow(false);
     };
+    const onFocus = () => checkNow(false);
+    const onManual = () => checkNow(true);
     document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("kf-check-updates", onManual);
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("kf-check-updates", onManual);
     };
   }, [autoCheck, checkNow]);
 
-  // After triggering an upgrade (or copying CLI command), auto-detect restart onto the new commit.
   const startRestartWatcher = useCallback((oldCommit: string) => {
     if (watchingRestartRef.current) return;
     watchingRestartRef.current = true;
@@ -149,7 +181,7 @@ export function useOtaUpdater(): UpdateController {
           window.location.reload();
         }
       } catch {
-        // Server is restarting; keep polling quietly.
+        // restarting
       }
     }, 3000);
     window.setTimeout(() => {
@@ -158,7 +190,6 @@ export function useOtaUpdater(): UpdateController {
     }, 5 * 60 * 1000);
   }, []);
 
-  // Poll rapidly while a direct OTA apply is running in local-go mode.
   useEffect(() => {
     if (status?.state !== "updating") return;
     const oldCommit = status.currentCommit;
@@ -167,14 +198,10 @@ export function useOtaUpdater(): UpdateController {
         setStatus(st);
         if (st.state !== "updating") {
           setApplying(false);
-          if (st.state === "restart-required") {
-            startRestartWatcher(oldCommit);
-          } else if (st.state === "updated") {
-            window.setTimeout(() => window.location.reload(), 1200);
-          }
+          if (st.state === "restart-required") startRestartWatcher(oldCommit);
+          else if (st.state === "updated") window.setTimeout(() => window.location.reload(), 1200);
         }
       }).catch(() => {
-        // Server likely re-execing into the upgraded binary — switch to restart watcher.
         startRestartWatcher(oldCommit);
       });
     }, 1000);
@@ -185,6 +212,15 @@ export function useOtaUpdater(): UpdateController {
     if (!status) return;
     setReloadMsg("");
     setModalOpen(true);
+
+    if (status.mode === "wasm") {
+      if ("caches" in window) {
+        const keys = await caches.keys().catch(() => []);
+        await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+      }
+      window.location.reload();
+      return;
+    }
 
     if (status.canDirectApply) {
       setApplying(true);
@@ -199,7 +235,6 @@ export function useOtaUpdater(): UpdateController {
       return;
     }
 
-    // Container / standalone mode: copy command and watch for container restart.
     await navigator.clipboard?.writeText(status.manualCommand).catch(() => {});
     setCopied(true);
     window.setTimeout(() => setCopied(false), 3000);
@@ -216,17 +251,19 @@ export function useOtaUpdater(): UpdateController {
     }
   }, []);
 
-  const dismissUpdate = useCallback(async () => {
-    if (!status?.latestCommit) return;
-    setDismissed(status.latestCommit);
-    try {
-      localStorage.setItem(DISMISS_KEY, status.latestCommit);
-    } catch {
-      // ignore storage errors
-    }
+  const remindLater = useCallback(() => {
+    snoozeUpdate();
+    setModalOpen(false);
+  }, []);
+
+  const skipVersion = useCallback(async () => {
+    if (!status) return;
+    const key = makeUpdateKey(status.latestVersion, status.latestCommit);
+    writeSkippedKey(key);
+    setSkippedKey(key);
     await api.updateDismiss(status.latestCommit).catch(() => {});
     setModalOpen(false);
-  }, [status?.latestCommit]);
+  }, [status]);
 
   const copyCommand = useCallback(async () => {
     if (!status?.manualCommand) return;
@@ -236,14 +273,13 @@ export function useOtaUpdater(): UpdateController {
     startRestartWatcher(status.currentCommit);
   }, [status?.manualCommand, status?.currentCommit, startRestartWatcher]);
 
-  const reloadPage = useCallback(() => {
-    window.location.reload();
-  }, []);
+  const reloadPage = useCallback(() => window.location.reload(), []);
 
+  const currentKey = status ? makeUpdateKey(status.latestVersion, status.latestCommit) : "";
   const showBanner = Boolean(
     status &&
       (status.updateAvailable || status.state === "updating" || status.state === "restart-required") &&
-      (status.state !== "idle" || (status.latestCommit && status.latestCommit !== dismissed))
+      (status.state !== "idle" || currentKey !== skippedKey)
   );
 
   return {
@@ -260,7 +296,8 @@ export function useOtaUpdater(): UpdateController {
     checkNow,
     applyUpdate,
     reloadBanks,
-    dismissUpdate,
+    remindLater,
+    skipVersion,
     copyCommand,
     reloadPage,
   };
@@ -268,224 +305,126 @@ export function useOtaUpdater(): UpdateController {
 
 export function UpdateVersionPill({ ctrl }: { ctrl: UpdateController }) {
   const st = ctrl.status;
-  const label = st
-    ? `v${st.currentVersion}${st.currentCommit ? ` · ${st.currentCommit}` : ""}`
-    : "Updates";
-  const hasUpdate = Boolean(st?.updateAvailable);
-
+  if (!st) return null;
+  const label = st.updateAvailable
+    ? `Update v${st.latestVersion}`
+    : `v${st.currentVersion}${st.currentCommit ? ` · ${st.currentCommit}` : ""}`;
   return (
     <button
-      className={`btn btn-ghost btn-sm ota-pill ${hasUpdate ? "ota-pill-update" : ""}`}
+      className={`btn btn-sm ${st.updateAvailable ? "btn-primary" : ""}`}
+      title="Check for kube-forge updates"
       onClick={() => {
         ctrl.setModalOpen(true);
-        ctrl.checkNow(false);
+        if (!st.updateAvailable) void ctrl.checkNow(true);
       }}
-      title={hasUpdate ? `Update available: ${st?.latestCommit}` : "Check for kube-forge updates"}
     >
-      {hasUpdate && <span className="ota-dot" aria-hidden="true" />}
-      <span>{hasUpdate ? `Update ${st?.latestCommit || ""}` : label}</span>
+      {st.updateAvailable ? `↑ ${label}` : label}
     </button>
   );
 }
 
 export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
   const st = ctrl.status;
-  if (!st || (!ctrl.showBanner && !ctrl.modalOpen)) return null;
-
-  const isBusy = st.state === "updating" || ctrl.applying;
-  const isRestart = st.state === "restart-required";
-  const isUpdated = st.state === "updated";
-  const changes = st.changelog || [];
+  if (!st) return null;
 
   return (
     <>
       {ctrl.showBanner && !ctrl.modalOpen && (
-        <div className="ota-banner" role="status">
-          <div className="ota-banner-left">
-            <span className="pill pill-blue">
-              {isBusy
-                ? "UPDATING..."
-                : isRestart
-                ? "RESTART READY"
-                : st.channel === "nightly"
-                ? "NIGHTLY UPDATE"
-                : "UPDATE AVAILABLE"}
-            </span>
-            <span className="ota-banner-text">
-              {isBusy
-                ? st.step || "Applying update..."
-                : isRestart
-                ? `Updated to ${st.currentCommit}. Restart kf-server to activate changes.`
-                : (
-                  <>
-                    <strong>v{st.latestVersion}</strong>
-                    {st.latestCommit ? ` (${st.latestCommit})` : ""}
-                    {st.latestTitle ? ` — ${st.latestTitle}` : " with fixes & improvements"}
-                  </>
-                )}
-            </span>
-          </div>
-          <div className="ota-banner-actions">
-            <button className="btn btn-ghost btn-sm" onClick={() => ctrl.setModalOpen(true)}>
-              What&apos;s New
-            </button>
-            {isRestart || isUpdated ? (
-              <button className="btn btn-primary btn-sm" onClick={ctrl.reloadPage}>
-                Reload
-              </button>
-            ) : (
-              <button className="btn btn-primary btn-sm" onClick={ctrl.applyUpdate} disabled={isBusy}>
-                {isBusy ? "Upgrading..." : st.canDirectApply ? "Auto Upgrade" : "Get Update"}
-              </button>
-            )}
-            {!isBusy && !isRestart && (
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={ctrl.dismissUpdate}
-                title="Skip this update until a newer commit is pushed"
-              >
-                Later
-              </button>
-            )}
-          </div>
-        </div>
+        <button
+          onClick={() => ctrl.setModalOpen(true)}
+          style={{
+            position: "fixed",
+            right: 18,
+            bottom: 18,
+            zIndex: 900,
+            background: "linear-gradient(135deg, #2563eb, #0ea5e9)",
+            color: "#ffffff",
+            border: "1px solid rgba(186,230,253,0.45)",
+            borderRadius: 999,
+            padding: "9px 16px",
+            fontSize: 12.5,
+            fontWeight: 700,
+            boxShadow: "0 10px 28px rgba(0,0,0,0.4)",
+            cursor: "pointer",
+          }}
+        >
+          ↑ Update v{st.latestVersion}
+        </button>
       )}
 
       {ctrl.modalOpen && (
-        <div className="dialog-backdrop" onClick={() => ctrl.setModalOpen(false)}>
-          <div className="dialog ota-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <h2>{st.updateAvailable ? "New Version Available" : "kube-forge OTA Updates"}</h2>
-              <span className={`pill ${st.updateAvailable ? "pill-blue" : "pill-green"}`}>
-                {st.updateAvailable ? "Auto Upgrade Ready" : "Up to Date"}
-              </span>
+        <div className="modal-backdrop" onClick={() => ctrl.setModalOpen(false)}>
+          <div className="modal" style={{ width: "min(620px, 94vw)", maxHeight: "86vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <div>
+                <h3 style={{ margin: 0 }}>
+                  {st.updateAvailable ? `New Version Available — v${st.latestVersion}` : "kube-forge is Up to Date"}
+                </h3>
+                <div style={{ fontSize: 12, opacity: 0.75 }}>
+                  Current: v{st.currentVersion} ({st.currentCommit || "local"}) · Latest: v{st.latestVersion} ({st.latestCommit || "—"})
+                  {st.updateReason ? ` · ${st.updateReason}` : ""}
+                </div>
+              </div>
+              <button className="btn btn-sm" onClick={() => ctrl.setModalOpen(false)}>×</button>
             </div>
 
-            <div className="ota-meta-grid">
-              <div>
-                <div className="ota-meta-label">Installed</div>
-                <div className="ota-meta-val">
-                  v{st.currentVersion} {st.currentCommit && <code>{st.currentCommit}</code>}
-                </div>
-              </div>
-              <div>
-                <div className="ota-meta-label">Latest ({st.branch})</div>
-                <div className="ota-meta-val">
-                  v{st.latestVersion} {st.latestCommit && <code>{st.latestCommit}</code>}
-                </div>
-              </div>
-              <div>
-                <div className="ota-meta-label">Mode / Channel</div>
-                <div className="ota-meta-val">
-                  {st.mode} · {st.channel}
-                </div>
-              </div>
-            </div>
-
-            {st.checkError && (
-              <div className="callout callout-warn" style={{ fontSize: "0.82rem" }}>
-                Could not reach GitHub ({st.checkError}). Offline labs continue normally.
+            {st.changelog && st.changelog.length > 0 && (
+              <div style={{ background: "#0b1220", border: "1px solid #1e293b", borderRadius: 8, padding: 10, marginBottom: 12, maxHeight: 220, overflow: "auto" }}>
+                <div style={{ fontSize: 11.5, opacity: 0.7, marginBottom: 6 }}>What&apos;s New</div>
+                {st.changelog.map((c, i) => {
+                  const kl = kindLabel(c.kind);
+                  return (
+                    <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0", fontSize: 12.5 }}>
+                      <span className={`pill ${kl.cls}`}>{kl.text}</span>
+                      <span style={{ flex: 1 }}>{c.title}</span>
+                      <span style={{ fontFamily: "monospace", opacity: 0.6, fontSize: 11 }}>{c.sha}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
-            {st.state === "error" && st.error && (
-              <div className="callout callout-danger" style={{ fontSize: "0.82rem" }}>
-                {st.error}
+            {st.state === "updating" && (
+              <div style={{ marginBottom: 10, fontSize: 13, color: "#38bdf8" }}>{st.step || "Applying update..."}</div>
+            )}
+            {st.error && (
+              <div style={{ marginBottom: 10, fontSize: 13, color: "#f87171" }}>{st.error}</div>
+            )}
+            {ctrl.reloadMsg && (
+              <div style={{ marginBottom: 10, fontSize: 13, color: "#34d399" }}>{ctrl.reloadMsg}</div>
+            )}
+
+            {!st.canDirectApply && st.mode !== "wasm" && st.updateAvailable && (
+              <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 8, padding: 10, marginBottom: 12, fontFamily: "monospace", fontSize: 12 }}>
+                {st.manualCommand}
               </div>
             )}
 
-            {(isBusy || isRestart || isUpdated) && st.step && (
-              <div className={`callout ${isUpdated || isRestart ? "callout-ok" : "callout-info"}`} style={{ fontSize: "0.84rem" }}>
-                <strong>{st.step}</strong>
-              </div>
-            )}
-
-            {st.log && st.log.length > 0 && (
-              <pre className="ota-log">{st.log.join("\n")}</pre>
-            )}
-
-            {changes.length > 0 && (
-              <div className="ota-changelog">
-                <div className="row" style={{ justifyContent: "space-between", marginBottom: "0.35rem" }}>
-                  <strong style={{ fontSize: "0.84rem" }}>Latest fixes &amp; improvements</strong>
-                  {st.compareUrl && (
-                    <a href={st.compareUrl} target="_blank" rel="noreferrer" className="muted" style={{ fontSize: "0.78rem" }}>
-                      View diff on GitHub ↗
-                    </a>
-                  )}
-                </div>
-                <ul className="ota-change-list">
-                  {changes.slice(0, 8).map((c) => {
-                    const k = kindLabel(c.kind);
-                    return (
-                      <li key={c.sha} className="ota-change-item">
-                        <span className={`pill ${k.cls}`} style={{ fontSize: "0.66rem", padding: "0.1rem 0.4rem" }}>
-                          {k.text}
-                        </span>
-                        <span className="ota-change-title">{c.title}</span>
-                        <a href={c.url || st.compareUrl} target="_blank" rel="noreferrer" className="muted">
-                          <code>{c.sha}</code>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-
-            {!st.canDirectApply && (
-              <div className="ota-cli-box">
-                <div className="ota-meta-label">One-command atomic update (auto-rollback + restarts &amp; refreshes browser)</div>
-                <div className="row" style={{ gap: "0.5rem", marginTop: "0.3rem" }}>
-                  <code className="ota-cli-cmd">{st.manualCommand}</code>
-                  <button className="btn btn-primary btn-sm" onClick={ctrl.copyCommand}>
-                    {ctrl.copied ? "Copied! Watching..." : "Copy"}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {st.updateAvailable ? (
+                  <>
+                    <button className="btn btn-sm btn-primary" disabled={ctrl.applying} onClick={() => void ctrl.applyUpdate()}>
+                      {st.mode === "wasm"
+                        ? "Reload Nightly"
+                        : st.canDirectApply
+                          ? ctrl.applying ? "Updating..." : "Update Now"
+                          : ctrl.copied ? "Command Copied!" : "Show Update Command"}
+                    </button>
+                    <button className="btn btn-sm" onClick={ctrl.remindLater}>Remind Me Later (30m)</button>
+                    <button className="btn btn-sm" onClick={() => void ctrl.skipVersion()}>Skip This Version</button>
+                  </>
+                ) : (
+                  <button className="btn btn-sm btn-primary" disabled={ctrl.checking} onClick={() => void ctrl.checkNow(true)}>
+                    {ctrl.checking ? "Checking..." : "Check Again"}
                   </button>
-                </div>
-                <div className="row" style={{ gap: "0.5rem", marginTop: "0.5rem" }}>
-                  <button className="btn btn-ghost btn-sm" onClick={ctrl.reloadBanks}>
-                    Hot-Reload Banks
-                  </button>
-                  {ctrl.reloadMsg && <span className="muted" style={{ fontSize: "0.78rem" }}>{ctrl.reloadMsg}</span>}
-                </div>
+                )}
               </div>
-            )}
-
-            <div className="row" style={{ justifyContent: "space-between", fontSize: "0.8rem" }}>
-              <label className="row" style={{ gap: "0.35rem", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={ctrl.autoCheck}
-                  onChange={(e) => ctrl.setAutoCheck(e.target.checked)}
-                />
-                <span className="muted">Auto-check for updates</span>
-              </label>
-              <span className="muted">
-                {st.lastCheckedAt ? `Checked ${new Date(st.lastCheckedAt).toLocaleTimeString()}` : ""}
-              </span>
-            </div>
-
-            <div className="dialog-actions">
-              <button className="btn btn-ghost btn-sm" onClick={() => ctrl.checkNow(true)} disabled={ctrl.checking || isBusy}>
-                {ctrl.checking ? "Checking..." : "Check Now"}
-              </button>
-              {st.updateAvailable && !isBusy && (
-                <button className="btn btn-ghost btn-sm" onClick={ctrl.dismissUpdate}>
-                  Skip This Update
-                </button>
+              {st.releaseUrl && (
+                <a href={st.releaseUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "#38bdf8" }}>
+                  Release notes ↗
+                </a>
               )}
-              {isRestart || isUpdated ? (
-                <button className="btn btn-primary btn-sm" onClick={ctrl.reloadPage}>
-                  Reload Page
-                </button>
-              ) : st.updateAvailable && st.canDirectApply ? (
-                <button className="btn btn-primary btn-sm" onClick={ctrl.applyUpdate} disabled={isBusy}>
-                  {isBusy ? "Upgrading..." : "Auto Upgrade Now"}
-                </button>
-              ) : null}
-              <button className="btn btn-ghost btn-sm" onClick={() => ctrl.setModalOpen(false)}>
-                Close
-              </button>
             </div>
           </div>
         </div>

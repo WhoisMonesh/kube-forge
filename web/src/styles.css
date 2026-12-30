@@ -432,3 +432,24 @@ th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; colo
 .callout-ok { background: color-mix(in srgb, var(--success) 12%, var(--surface)); border: 1px solid var(--success); color: var(--text); }
 .callout-info { background: color-mix(in srgb, var(--accent, #2563eb) 10%, var(--surface)); border: 1px solid var(--accent, #2563eb); color: var(--text); }
 @media (max-width: 640px) { .ota-meta-grid { grid-template-columns: 1fr; } .ota-banner-text { white-space: normal; } }
+
+/* Unified Modal Backdrop & Panel */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay, rgba(2, 6, 23, 0.72));
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 950;
+}
+.modal {
+  background: var(--surface, #0f172a);
+  color: var(--text, #f1f5f9);
+  border: 1px solid var(--border, #1e293b);
+  border-radius: var(--radius-xl, 14px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  padding: 1.25rem;
+}

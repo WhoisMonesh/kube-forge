@@ -180,7 +180,9 @@ export interface UpdateStatus {
   releaseUrl?: string;
   compareUrl?: string;
   updateAvailable: boolean;
+  updateReason?: "release" | "commit" | "preview" | string;
   canDirectApply: boolean;
+  canSelfUpdate?: boolean;
   applyMethod: "git-hot-reload" | "cli-update" | "reload-banks" | "wasm-reload" | string;
   manualCommand: string;
   changelog?: UpdateChangeEntry[];
@@ -249,6 +251,87 @@ export interface Analytics {
   weakestDomain?: string;
   weakestPct: number;
   recommendBank?: string;
+}
+
+export interface FileDiff {
+  path: string;
+  status: "unchanged" | "modified" | "added" | "deleted" | string;
+  initial: string;
+  current: string;
+  unified: string;
+  added: number;
+  removed: number;
+  hasChange: boolean;
+}
+
+export interface ChangedFileItem {
+  path: string;
+  status: string;
+  added: number;
+  removed: number;
+}
+
+export interface DiffSummary {
+  rootDir: string;
+  count: number;
+  files: ChangedFileItem[];
+  all: string[];
+}
+
+export interface SRSItem {
+  bankId: string;
+  questionId: string;
+  streak: number;
+  intervalDays: number;
+  lastSeenAt: string;
+  dueAt: string;
+  dueNow: boolean;
+}
+
+export interface RoadmapTrack {
+  id: string;
+  title: string;
+  description: string;
+  level: string;
+  estimatedHours: number;
+  labCount: number;
+  progressPct: number;
+  bestScore: number;
+  ready: boolean;
+  banks: string[];
+  prerequisites: string[];
+}
+
+export interface TopologyNode {
+  id: string;
+  label: string;
+  role: string;
+  status: "up" | "down" | string;
+  x: number;
+  y: number;
+  detail: string;
+}
+
+export interface TopologyEdge {
+  from: string;
+  to: string;
+  label: string;
+  status: "up" | "down" | string;
+}
+
+export interface ChaosDrill {
+  id: string;
+  title: string;
+  target: string;
+  active: boolean;
+  hint: string;
+}
+
+export interface TopologySnapshot {
+  nodes: TopologyNode[];
+  edges: TopologyEdge[];
+  drills: ChaosDrill[];
+  activeFault: string[];
 }
 
 export interface BankDetail {
@@ -343,5 +426,32 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ commit }),
+    }),
+  systemFile: (path: string) =>
+    req<{ path: string; content: string }>(`/api/system/file?path=${encodeURIComponent(path)}`, { cache: "no-store" }),
+  systemFileDiff: (path: string) =>
+    req<FileDiff>(`/api/system/file/diff?path=${encodeURIComponent(path)}`, { cache: "no-store" }),
+  systemDiffSummary: () =>
+    req<DiffSummary>("/api/system/diff-summary", { cache: "no-store" }),
+  systemFileSave: (path: string, content: string) =>
+    req<{ ok: boolean; path: string; diff: FileDiff; count: number; changed: ChangedFileItem[] }>("/api/system/file", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, content }),
+    }),
+  srsDue: () => req<{ dueCount: number; items: SRSItem[] }>("/api/srs/due", { cache: "no-store" }),
+  roadmaps: () => req<{ tracks: RoadmapTrack[] }>("/api/roadmaps", { cache: "no-store" }),
+  topology: () => req<TopologySnapshot>("/api/topology", { cache: "no-store" }),
+  chaosInject: (fault: string) =>
+    req<TopologySnapshot>("/api/chaos/inject", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fault }),
+    }),
+  chaosHeal: (fault = "all") =>
+    req<TopologySnapshot>("/api/chaos/heal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fault }),
     }),
 };
