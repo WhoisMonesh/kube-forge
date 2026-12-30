@@ -7,7 +7,7 @@ main() {
   REPO_URL="https://github.com/WhoisMonesh/kube-forge.git"
   INSTALL_DIR="${KUBE_FORGE_HOME:-$HOME/.kube-forge}"
   BIN_DIR="${KUBE_FORGE_BIN:-$HOME/.local/bin}"
-  REF="${KUBE_FORGE_REF:-v0.7.1}"
+  REF="${KUBE_FORGE_REF:-main}"
   AUTO_UP="${KUBE_FORGE_AUTO_UP:-0}"
   RUNTIME="${KUBE_FORGE_RUNTIME:-}"
   UNINSTALL=0
@@ -25,7 +25,7 @@ main() {
 usage: install.sh [options]
   --runtime=orbstack|docker|apple-container|skip   Container runtime to install if missing
   --auto-up                                         Start kube-forge immediately after install
-  --ref=<tag>                                       Git ref/tag to install (default: v0.7.1)
+  --ref=<branch|tag>                                Git branch or tag to install (default: main)
   --uninstall                                       Remove kube-forge cleanly
   --remove-runtime                                  With --uninstall, also remove OrbStack/Docker/Apple container
 USAGE
@@ -271,8 +271,12 @@ ART
     if ! git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null | grep -q 'refs/heads/\*'; then
       git -C "$INSTALL_DIR" config --add remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" 2>/dev/null || true
     fi
-    git -C "$INSTALL_DIR" fetch --tags origin </dev/null
-    git -C "$INSTALL_DIR" checkout -q "$REF" 2>/dev/null || git -C "$INSTALL_DIR" checkout -q main
+    git -C "$INSTALL_DIR" fetch --tags origin "+refs/heads/*:refs/remotes/origin/*" </dev/null
+    if git -C "$INSTALL_DIR" show-ref --verify --quiet "refs/remotes/origin/${REF}"; then
+      git -C "$INSTALL_DIR" checkout -q -B "$REF" "refs/remotes/origin/${REF}"
+    else
+      git -C "$INSTALL_DIR" checkout -q "$REF" 2>/dev/null || git -C "$INSTALL_DIR" checkout -q -B main "refs/remotes/origin/main"
+    fi
     ok "Updated existing installation"
   else
     git clone --depth 1 --branch "$REF" "$REPO_URL" "$INSTALL_DIR" </dev/null 2>/dev/null \
@@ -287,7 +291,11 @@ ART
   mkdir -p "$BIN_DIR"
   ln -sf "$INSTALL_DIR/kf" "$BIN_DIR/kube-forge"
   ok "Linked ${BIN_DIR}/kube-forge -> ${INSTALL_DIR}/kf"
-  bash "$INSTALL_DIR/scripts/register-protocol.sh" 2>/dev/null || warn "Skipped one-click updater registration (run 'kube-forge setup-updater' later)"
+  if [ -f "$INSTALL_DIR/scripts/register-protocol.sh" ]; then
+    bash "$INSTALL_DIR/scripts/register-protocol.sh" || warn "Skipped one-click updater registration (run 'kube-forge setup-updater' later)"
+  else
+    warn "Selected ref '${REF}' predates one-click updater (re-run without --ref or run 'kube-forge update')"
+  fi
 
   # Persist PATH in shell profile if ~/.local/bin isn't already configured.
   PROFILE_FILE=""

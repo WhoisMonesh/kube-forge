@@ -1,5 +1,5 @@
 ﻿param(
-  [string]$Ref = "v0.7.1",
+  [string]$Ref = "main",
   [ValidateSet("", "docker", "rancher", "podman", "skip")]
   [string]$Runtime = "",
   [switch]$AutoUp,
@@ -157,9 +157,14 @@ function Ensure-GitFetchRefspec([string]$Dir) {
 Step "Installing kube-forge ($Ref) into $InstallDir"
 if (Test-Path (Join-Path $InstallDir ".git")) {
   Ensure-GitFetchRefspec $InstallDir
-  git -C $InstallDir fetch --tags origin "+refs/heads/main:refs/remotes/origin/main"
-  git -C $InstallDir checkout -q $Ref 2>$null
-  if ($LASTEXITCODE -ne 0) { git -C $InstallDir checkout -B main refs/remotes/origin/main }
+  git -C $InstallDir fetch --tags origin "+refs/heads/*:refs/remotes/origin/*"
+  git -C $InstallDir show-ref --verify --quiet "refs/remotes/origin/$Ref"
+  if ($LASTEXITCODE -eq 0) {
+    git -C $InstallDir checkout -q -B $Ref "refs/remotes/origin/$Ref"
+  } else {
+    git -C $InstallDir checkout -q $Ref 2>$null
+    if ($LASTEXITCODE -ne 0) { git -C $InstallDir checkout -q -B main refs/remotes/origin/main }
+  }
   Ok "Updated existing installation"
 } else {
   git clone --depth 1 --branch $Ref $RepoUrl $InstallDir 2>$null
