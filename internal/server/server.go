@@ -55,6 +55,8 @@ type Server struct {
 	diff        *diff.Manager
 	chaosMu     sync.RWMutex
 	activeChaos map[string]bool
+	chaosSince  string
+	chaosEvents []chaosEvent
 	mux         *http.ServeMux
 }
 
@@ -212,6 +214,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/topology", s.handleTopology)
 	s.mux.HandleFunc("POST /api/chaos/inject", s.handleChaosInject)
 	s.mux.HandleFunc("POST /api/chaos/heal", s.handleChaosHeal)
+	s.mux.HandleFunc("POST /api/chaos/preset", s.handleChaosPreset)
+	s.mux.HandleFunc("POST /api/chaos/probe", s.handleChaosProbe)
 	s.mux.HandleFunc("/", s.handleStatic)
 }
 
