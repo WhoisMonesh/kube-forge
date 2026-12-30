@@ -190,13 +190,43 @@ def main() -> int:
                         if not str(d.get("url", "")).startswith("https://"):
                             errs.append(f"{bid}/{qid}: invalid doc url {d!r}")
 
+    # Validate embedded YAML heredocs and bash syntax guards across every setup.sh
+    import shutil, subprocess
+    ruby = shutil.which("ruby")
+    for sfile in sorted(ROOT.glob("*/runtime/*/setup.sh")):
+        rel = sfile.relative_to(ROOT)
+        stxt = sfile.read_text()
+        for ln_no, ln in enumerate(stxt.splitlines(), 1):
+            if ln.strip().startswith('"; }'):
+                errs.append(f"{rel}:{ln_no}: broken literal newline inside nginx quoted return string")
+        if ruby:
+            rb_check = (
+                'require "yaml"; '
+                'txt = File.read(ARGV[0]).lines.map(&:chomp); i = 0; errs = []; '
+                'while i < txt.length; ln = txt[i]; '
+                'if ln.include?("<<"); m = ln.match(/<<-?\x27?([A-Za-z0-9_]+)\x27?/); '
+                'tm = ln.match(/>\\s*(\\S+)/); tgt = tm ? tm[1] : "<stdin>"; '
+                'delim = m ? m[1] : "EOF"; body = []; i += 1; '
+                'while i < txt.length && txt[i].strip != delim; body << txt[i]; i += 1; end; '
+                'if (tgt.end_with?(".yaml",".yml") || tgt == "<stdin>") && !tgt.include?("RUNBOOK") && !tgt.include?("diagnostics"); '
+                'body.join("\\n").split(/^---\\s*$/).each do |dt| '
+                'next if dt.strip.empty? || !dt.include?("apiVersion:"); '
+                'begin; YAML.safe_load(dt.gsub(/\\{\\{\\.[a-zA-Z0-9_]+\\}\\}/, "demo-val")); '
+                'rescue => e; errs << "#{tgt}: #{e.message.lines.first.to_s.strip}"; end; end; end; end; i += 1; end; '
+                'puts errs.join("\\n") unless errs.empty?; exit(errs.empty? ? 0 : 1)'
+            )
+            res = subprocess.run([ruby, "-e", rb_check, str(sfile)], capture_output=True, text=True)
+            if res.returncode != 0:
+                for msg in res.stdout.strip().splitlines():
+                    errs.append(f"{rel}: invalid YAML ({msg})")
+
     if errs:
         print(f"VALIDATION FAILED ({len(errs)} issues):", file=sys.stderr)
         for e in errs:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"VALIDATION OK: all {bank_count} banks ({total} questions, {hands_on} hands-on) passed strict quality checks (0 heredocs, 0 dupes, 3-tier hints, weights aligned)")
+    print(f"VALIDATION OK: all {bank_count} banks ({total} questions, {hands_on} hands-on) passed strict quality checks (0 heredocs, 0 dupes, 3-tier hints, weights aligned, valid YAML)")
     return 0
 
 

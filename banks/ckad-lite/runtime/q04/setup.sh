@@ -11,10 +11,8 @@ data:
   default.conf: |
     server {
       listen 8080;
-      location {{.path}} { return 200 "live
-"; }
-      location / { return 200 "ok
-"; }
+      location {{.path}} { return 200 "live\n"; }
+      location / { return 200 "ok\n"; }
     }
 ---
 apiVersion: v1

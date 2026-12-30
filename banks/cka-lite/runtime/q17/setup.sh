@@ -11,8 +11,7 @@ data:
   default.conf: |
     server {
       listen 8080;
-      location / { return 200 "api-ok
-"; }
+      location / { return 200 "api-ok\n"; }
     }
 ---
 apiVersion: apps/v1

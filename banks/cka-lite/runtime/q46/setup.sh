@@ -11,13 +11,11 @@ data:
   default.conf: |
     server {
       listen 8080;
-      location / { return 200 "public-api-ok
-"; }
+      location / { return 200 "public-api-ok\n"; }
     }
     server {
       listen 9090;
-      location / { return 200 "admin-restricted
-"; }
+      location / { return 200 "admin-restricted\n"; }
     }
 ---
 apiVersion: apps/v1
