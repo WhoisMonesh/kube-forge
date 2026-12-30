@@ -1,6 +1,6 @@
 # Log Shipper Blocking Main Application Startup
 
-In namespace **`{{.namespace}}`**, Pod **`{{.pod}}`** (manifest: **the live cluster resource**) hangs during initialization because the `log-shipper` initContainer is running forever instead of starting as a **native Kubernetes sidecar container**.
+In namespace **`{{.namespace}}`**, Pod **`{{.pod}}`** hangs during initialization because the `log-shipper` initContainer is running forever instead of starting as a **native Kubernetes sidecar container**.
 
 ## Acceptance Criteria
 - Convert `log-shipper` inside `spec.initContainers` of Pod **`{{.pod}}`** to a native sidecar container (`restartPolicy: Always`).

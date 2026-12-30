@@ -120,7 +120,7 @@ function matchChecksToNode(checks: CheckResult[], nodeId: string, kind: string):
       case "metrics":
         return /metric|prometheus|alert|scrape|monitor|log|audit|falco|event|fluent|parser/.test(h);
       case "workload":
-        return /deploy|pod|container|image|command|entry|replica|ready|restart|cronjob|job|stateful|daemonset|app|crash|oom|security|privileged|nonroot|escalation|seccomp|memory|probe/.test(h);
+        return /deploy|pod|container|image|command|entry|replica|ready|restart|cronjob|job|stateful|daemonset|app|crash|oom|security|securitycontext|privileged|nonroot|runasnonroot|runasuser|\buid\b|escalation|seccomp|memory|probe/.test(h);
       default:
         return h.includes(k);
     }
@@ -401,9 +401,24 @@ export function buildLabTopology(opts: {
 
     const diagCommands: string[] = [];
     if (bp.id === "workload") {
-      diagCommands.push(`kubectl get pods -n ${ns} -o wide`);
-      diagCommands.push(`kubectl describe deploy ${app} -n ${ns}`);
-      diagCommands.push(`kubectl logs -n ${ns} -l app=${app} --tail=40`);
+      if (params.pod) {
+        diagCommands.push(`kubectl get pod ${params.pod} -n ${ns} -o wide`);
+        diagCommands.push(`kubectl describe pod ${params.pod} -n ${ns}`);
+        diagCommands.push(`kubectl logs ${params.pod} -n ${ns} --tail=40`);
+      } else if (params.job) {
+        diagCommands.push(`kubectl get job,pods -n ${ns}`);
+        diagCommands.push(`kubectl describe job ${params.job} -n ${ns}`);
+      } else if (params.cron) {
+        diagCommands.push(`kubectl get cronjob,jobs -n ${ns}`);
+        diagCommands.push(`kubectl describe cronjob ${params.cron} -n ${ns}`);
+      } else if (bp.kind === "StatefulSet") {
+        diagCommands.push(`kubectl get statefulset,pods -n ${ns}`);
+        diagCommands.push(`kubectl describe statefulset ${app} -n ${ns}`);
+      } else {
+        diagCommands.push(`kubectl get pods -n ${ns} -o wide`);
+        diagCommands.push(`kubectl describe deploy ${app} -n ${ns}`);
+        diagCommands.push(`kubectl logs -n ${ns} -l app=${app} --tail=40`);
+      }
     } else if (bp.id === "service") {
       diagCommands.push(`kubectl get svc,endpoints -n ${ns}`);
       diagCommands.push(`kubectl describe svc ${svc} -n ${ns}`);
