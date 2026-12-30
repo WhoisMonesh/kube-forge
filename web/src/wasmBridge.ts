@@ -509,7 +509,12 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     const req = JSON.parse(body || "{}") as { id?: string };
     const sp = WASM_SPRINTS.find((x) => x.id === req.id);
     if (!sp) throw new Error("sprint not found");
-    const snap = rawWasmCall<SessionSnapshot>(w, "POST", "/api/session/start", JSON.stringify({ bankId: sp.bankId, mode: "training", questionIds: sp.questionIds }));
+    clearSeededCache();
+    lastCleanedSessionKey = "";
+    lastPushedFiles.clear();
+    lastResults = null;
+    cluster?.terminal?.clear();
+    const snap = rawWasmCall<SessionSnapshot>(w, "POST", "/api/session/start", JSON.stringify({ bankId: sp.bankId, mode: "sprint", questionIds: sp.questionIds }));
     restageVfsForSession(w, snap);
     return { state: snap.state, seed: snap.seed, bankId: snap.bankId } as T;
   }
@@ -556,6 +561,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     lastCleanedSessionKey = "";
     lastPushedFiles.clear();
     lastResults = null;
+    cluster?.terminal?.clear();
     const snap = rawWasmCall<SessionSnapshot>(w, method, url, body);
     if (snap.examType === "hands-on" && snap.questions?.length) {
       const stagedFiles: Record<string, string> = {};

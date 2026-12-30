@@ -1229,7 +1229,7 @@ export function App() {
                       {isWasmMode() ? (
                         <>
                           <p>
-                            You are running the <strong>NIGHTLY pure-browser WASM</strong> build — all <strong>220 questions</strong> (140 hands-on labs + 80 MCQs) execute locally in your browser with zero server or Docker required.
+                            You are running the <strong>NIGHTLY pure-browser WASM</strong> build — all <strong>243 questions</strong> (163 hands-on labs + 80 MCQs) execute locally in your browser with zero server or Docker required.
                           </p>
                           <p style={{ fontSize: "0.88rem", color: "#9aa7ba" }}>
                             Want a real upstream Kubernetes control plane or Linux kernel in WASM? Explore these experimental demos alongside kube-forge:

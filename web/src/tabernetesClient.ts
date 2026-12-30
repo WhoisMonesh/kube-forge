@@ -385,13 +385,21 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       const { createCluster } = await import("@jkroepke/tabernetes");
       const base = import.meta.env.BASE_URL || "/";
       const backend = getConfiguredBackend().trim();
-      const registry = getConfiguredRegistry().trim();
+      const registry = getConfiguredRegistry().trim().replace(/\/+$/, "");
+      const registryConfig = registry
+        ? {
+            "docker.io": registry,
+            "ghcr.io": `${registry}/ghcr.io`,
+            "registry.k8s.io": `${registry}/registry.k8s.io`,
+            "quay.io": `${registry}/quay.io`,
+          }
+        : undefined;
       const cluster = createCluster({
         terminal: terminalEl,
         assets: `${base}tabernetes/`,
         sharedWorker: false,
         ...(backend ? { backend } : {}),
-        ...(registry ? { registry } : {}),
+        ...(registryConfig ? { registry: registryConfig } : {}),
         onProgress: (p) => {
           emit({
             loaded: p.loaded,

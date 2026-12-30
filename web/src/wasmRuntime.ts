@@ -179,6 +179,7 @@ export function computeClientRoadmaps(banks: BankSummary[], attempts: Attempt[])
   const countMap = new Map(banks.map((b) => [b.id, b.poolSize]));
   const bestMap = new Map<string, number>();
   for (const a of attempts) {
+    if (a.mode === "sprint") continue;
     bestMap.set(a.bankId, Math.max(bestMap.get(a.bankId) || 0, a.percent));
   }
   const defs = [
@@ -427,15 +428,12 @@ export function evaluateVfsCheck(c: {
   }
   if (c.kind === "json_key" && c.key) {
     try {
-      let cur: unknown = JSON.parse(content);
-      for (const p of c.key.split(".")) {
-        if (cur && typeof cur === "object") cur = (cur as Record<string, unknown>)[p];
-        else { cur = undefined; break; }
-      }
-      const val = cur === undefined ? "" : String(cur);
-      const hit = c.equals ? val === c.equals : c.contains ? val.includes(c.contains) : cur !== undefined;
+      const doc: unknown = JSON.parse(content);
+      const res = lookupDotPath(doc, c.key);
+      const val = res.found ? res.value : "";
+      const hit = res.found && (c.equals ? val === c.equals : c.contains ? val.includes(c.contains) : true);
       const passed = c.absent ? !hit : hit;
-      return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: passed ? c.points : 0, passed, actual: val, expect: c.equals || c.contains, message: passed ? "matched" : `got ${val}`, why: c.why };
+      return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: passed ? c.points : 0, passed, actual: val, expect: c.equals || c.contains, message: passed ? "matched" : `got ${res.found ? val : "missing"}`, why: c.why };
     } catch {
       return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: 0, passed: false, message: "invalid JSON", why: c.why };
     }
@@ -454,21 +452,232 @@ export function evaluateVfsCheck(c: {
     const passed = c.absent ? !hit : hit;
     return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: passed ? c.points : 0, passed, actual: val, expect: c.equals || c.contains, message: passed ? "matched" : `got ${val ?? "missing"}`, why: c.why };
   }
-  // yaml_key lookup supporting literal dotted Kubernetes keys (e.g. kubernetes.io/metadata.name, limits.memory)
-  const parts = (c.key || "").split(".").filter(Boolean);
-  let m: RegExpMatchArray | null = null;
-  for (let start = 0; start < parts.length; start++) {
-    const candidate = parts.slice(start).join(".");
-    const esc = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const rx = new RegExp(`(?:^|\\n)\\s*(?:-\\s*)?["']?${esc}["']?:\\s*["']?([^"'\\n#]+)["']?`, "m");
-    const hitMatch = content.match(rx);
-    if (hitMatch) {
-      m = hitMatch;
-      break;
+  // Indentation-aware multi-document YAML dot-path lookup mirroring internal/grader/behavioral.go.
+  const res = lookupYAMLKey(content, c.key || "");
+  const val = res.found ? res.value : "";
+  const hit = res.found && (c.equals ? val === c.equals : c.contains ? val.includes(c.contains) : true);
+  const passed = c.absent ? !hit : hit;
+  return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: passed ? c.points : 0, passed, actual: val, expect: c.equals || c.contains, message: passed ? "matched" : `got ${res.found ? val : "missing"}`, why: c.why };
+}
+
+type YamlLineRec = { indent: number; text: string };
+
+function formatYamlVal(v: unknown): string {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "string") return v;
+  if (typeof v === "boolean" || typeof v === "number") return String(v);
+  return JSON.stringify(v);
+}
+
+function lookupDotPath(doc: unknown, keyPath: string): { found: boolean; value: string } {
+  if (!keyPath) return { found: false, value: "" };
+  return lookupDotParts(doc, keyPath.split("."));
+}
+
+function lookupDotParts(cur: unknown, parts: string[]): { found: boolean; value: string } {
+  if (parts.length === 0) return { found: true, value: formatYamlVal(cur) };
+  if (Array.isArray(cur)) {
+    if (!/^\d+$/.test(parts[0])) return { found: false, value: "" };
+    const idx = Number(parts[0]);
+    if (idx < 0 || idx >= cur.length) return { found: false, value: "" };
+    return lookupDotParts(cur[idx], parts.slice(1));
+  }
+  if (cur && typeof cur === "object") {
+    const node = cur as Record<string, unknown>;
+    // Try longest literal dotted key first (e.g. "kubernetes.io/metadata.name", "limits.memory").
+    for (let end = parts.length; end >= 1; end--) {
+      const k = parts.slice(0, end).join(".");
+      if (Object.prototype.hasOwnProperty.call(node, k)) {
+        const hit = lookupDotParts(node[k], parts.slice(end));
+        if (hit.found) return hit;
+      }
     }
   }
-  const val = m ? m[1].trim() : "";
-  const hit = m !== null && (c.equals ? val === c.equals : c.contains ? val.includes(c.contains) : true);
-  const passed = c.absent ? !hit : hit;
-  return { id: c.id, desc: c.desc, kind: c.kind, points: c.points, earned: passed ? c.points : 0, passed, actual: val, expect: c.equals || c.contains, message: passed ? "matched" : `got ${val || "missing"}`, why: c.why };
+  return { found: false, value: "" };
+}
+
+export function lookupYAMLKey(text: string, keyPath: string): { found: boolean; value: string } {
+  if (!keyPath.trim()) return { found: false, value: "" };
+  const docs = text.replace(/\r\n/g, "\n").split("\n---");
+  for (const docText of docs) {
+    const root = parseSimpleYAMLDoc(docText);
+    if (root === null || root === undefined) continue;
+    const hit = lookupDotPath(root, keyPath);
+    if (hit.found) return hit;
+  }
+  return { found: false, value: "" };
+}
+
+function isBlockScalarMarker(s: string): boolean {
+  return s === "|" || s === ">" || s === "|-" || s === ">-";
+}
+
+function stripYAMLComment(s: string): string {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle && (i === 0 || s[i - 1] !== "\\")) inDouble = !inDouble;
+    else if (ch === "#" && !inSingle && !inDouble) {
+      if (i === 0 || s[i - 1] === " " || s[i - 1] === "\t") return s.slice(0, i);
+    }
+  }
+  return s;
+}
+
+function splitYAMLKV(line: string): [string, string] | null {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle && (i === 0 || line[i - 1] !== "\\")) inDouble = !inDouble;
+    else if (ch === ":" && !inSingle && !inDouble) {
+      if (i === line.length - 1 || line[i + 1] === " " || line[i + 1] === "\t") {
+        let k = line.slice(0, i).trim();
+        if ((k.startsWith('"') && k.endsWith('"')) || (k.startsWith("'") && k.endsWith("'"))) {
+          if (k.length >= 2) k = k.slice(1, -1);
+        }
+        return [k, line.slice(i + 1).trim()];
+      }
+    }
+  }
+  return null;
+}
+
+function parseYAMLScalar(raw: string): unknown {
+  const s = raw.trim();
+  if (s === "" || s === "null" || s === "~") return null;
+  if (s === "true") return true;
+  if (s === "false") return false;
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    if (s.length >= 2) return s.slice(1, -1);
+  }
+  if (s.startsWith("[") && s.endsWith("]")) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return [];
+    return inner.split(",").map((p) => parseYAMLScalar(p));
+  }
+  if (/^-?\d+$/.test(s)) return Number.parseInt(s, 10);
+  if (/^-?\d+\.\d+$/.test(s)) return Number.parseFloat(s);
+  return s;
+}
+
+function collectYAMLBlockScalar(recs: YamlLineRec[], idx: number, minIndent: number): [string, number] {
+  const parts: string[] = [];
+  while (idx < recs.length && recs[idx].indent >= minIndent) {
+    parts.push(recs[idx].text);
+    idx++;
+  }
+  return [parts.join("\n"), idx];
+}
+
+function parseYAMLBlock(recs: YamlLineRec[], idx: number, baseIndent: number): [unknown, number] {
+  if (idx >= recs.length) return [null, idx];
+  const isSeqItem = (t: string) => t.startsWith("- ") || t === "-";
+  if (isSeqItem(recs[idx].text)) {
+    const arr: unknown[] = [];
+    while (idx < recs.length && recs[idx].indent === baseIndent && isSeqItem(recs[idx].text)) {
+      const after = recs[idx].text.slice(1).trim();
+      const itemIndent = recs[idx].indent;
+      idx++;
+      if (!after) {
+        if (idx < recs.length && recs[idx].indent > itemIndent) {
+          const [v, next] = parseYAMLBlock(recs, idx, recs[idx].indent);
+          arr.push(v);
+          idx = next;
+        } else {
+          arr.push(null);
+        }
+        continue;
+      }
+      const kv = splitYAMLKV(after);
+      if (kv) {
+        const [k, vStr] = kv;
+        const m: Record<string, unknown> = {};
+        if (vStr === "" || isBlockScalarMarker(vStr)) {
+          if (idx < recs.length && recs[idx].indent > itemIndent) {
+            if (isBlockScalarMarker(vStr)) {
+              [m[k], idx] = collectYAMLBlockScalar(recs, idx, recs[idx].indent);
+            } else {
+              [m[k], idx] = parseYAMLBlock(recs, idx, recs[idx].indent);
+            }
+          } else {
+            m[k] = "";
+          }
+        } else {
+          m[k] = parseYAMLScalar(vStr);
+        }
+        if (idx < recs.length && recs[idx].indent > itemIndent && !recs[idx].text.startsWith("- ")) {
+          const subIndent = recs[idx].indent;
+          while (idx < recs.length && recs[idx].indent === subIndent && !recs[idx].text.startsWith("- ")) {
+            const skv = splitYAMLKV(recs[idx].text);
+            if (!skv) { idx++; continue; }
+            const [sk, sv] = skv;
+            idx++;
+            if (sv === "" || isBlockScalarMarker(sv)) {
+              if (idx < recs.length && recs[idx].indent > subIndent) {
+                if (isBlockScalarMarker(sv)) {
+                  [m[sk], idx] = collectYAMLBlockScalar(recs, idx, recs[idx].indent);
+                } else {
+                  [m[sk], idx] = parseYAMLBlock(recs, idx, recs[idx].indent);
+                }
+              } else if (idx < recs.length && recs[idx].indent === subIndent && isSeqItem(recs[idx].text)) {
+                [m[sk], idx] = parseYAMLBlock(recs, idx, recs[idx].indent);
+              } else {
+                m[sk] = "";
+              }
+            } else {
+              m[sk] = parseYAMLScalar(sv);
+            }
+          }
+        }
+        arr.push(m);
+      } else {
+        arr.push(parseYAMLScalar(after));
+      }
+    }
+    return [arr, idx];
+  }
+
+  const m: Record<string, unknown> = {};
+  while (idx < recs.length && recs[idx].indent === baseIndent) {
+    if (recs[idx].text.startsWith("- ")) break;
+    const kv = splitYAMLKV(recs[idx].text);
+    if (!kv) { idx++; continue; }
+    const [k, vStr] = kv;
+    idx++;
+    if (vStr === "" || isBlockScalarMarker(vStr)) {
+      if (idx < recs.length && recs[idx].indent > baseIndent) {
+        if (isBlockScalarMarker(vStr)) {
+          [m[k], idx] = collectYAMLBlockScalar(recs, idx, recs[idx].indent);
+        } else {
+          [m[k], idx] = parseYAMLBlock(recs, idx, recs[idx].indent);
+        }
+      } else if (idx < recs.length && recs[idx].indent === baseIndent && isSeqItem(recs[idx].text)) {
+        [m[k], idx] = parseYAMLBlock(recs, idx, recs[idx].indent);
+      } else {
+        m[k] = "";
+      }
+    } else {
+      m[k] = parseYAMLScalar(vStr);
+    }
+  }
+  return [m, idx];
+}
+
+function parseSimpleYAMLDoc(doc: string): unknown {
+  const recs: YamlLineRec[] = [];
+  for (const raw of doc.split("\n")) {
+    if (!raw.trim()) continue;
+    const leadStripped = raw.replace(/^ +/, "");
+    if (leadStripped.startsWith("#") || leadStripped.trim() === "---" || leadStripped.trim() === "...") continue;
+    const noComment = stripYAMLComment(leadStripped).replace(/[ \t]+$/, "");
+    if (!noComment.trim()) continue;
+    recs.push({ indent: raw.length - leadStripped.length, text: noComment });
+  }
+  if (!recs.length) return null;
+  const [val] = parseYAMLBlock(recs, 0, recs[0].indent);
+  return val;
 }
