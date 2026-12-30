@@ -49,7 +49,7 @@ export function UpgradesPanel() {
   const nodeById = new Map((topo?.nodes || []).map((n) => [n.id, n]));
 
   return (
-    <section style={{ marginTop: 22, background: "#0b1220", border: "1px solid #1e293b", borderRadius: 12, padding: 16 }}>
+    <section style={{ marginTop: 22, background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 12, padding: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={{ display: "flex", gap: 6 }}>
           <button className={`btn btn-sm ${tab === "roadmaps" ? "btn-primary" : ""}`} onClick={() => setTab("roadmaps")}>
@@ -68,7 +68,7 @@ export function UpgradesPanel() {
       {tab === "roadmaps" && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 12 }}>
           {tracks.map((tr) => (
-            <div key={tr.id} style={{ background: "#111827", border: "1px solid #1f2937", borderRadius: 10, padding: 12 }}>
+            <div key={tr.id} style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 10, padding: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <strong style={{ fontSize: 14 }}>{tr.title}</strong>
                 <span className="pill">{tr.level}</span>
@@ -101,7 +101,7 @@ export function UpgradesPanel() {
           ) : (
             <div style={{ display: "grid", gap: 8 }}>
               {srs.map((it) => (
-                <div key={`${it.bankId}:${it.questionId}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#111827", border: "1px solid #1f2937", borderRadius: 8, padding: "8px 12px" }}>
+                <div key={`${it.bankId}:${it.questionId}`} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px" }}>
                   <div>
                     <strong>{it.bankId} / {it.questionId}</strong>
                     <span style={{ fontSize: 12, opacity: 0.7, marginLeft: 8 }}>streak {it.streak} · interval {it.intervalDays}d</span>
@@ -148,7 +148,7 @@ export function UpgradesPanel() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 8 }}>
             {topo.drills.map((d) => (
-              <div key={d.id} style={{ background: "#111827", border: `1px solid ${d.active ? "#ef4444" : "#1f2937"}`, borderRadius: 8, padding: 10 }}>
+              <div key={d.id} style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: `1px solid ${d.active ? "#ef4444" : "var(--border)"}`, borderRadius: 8, padding: 10 }}>
                 <div style={{ fontWeight: 600, fontSize: 12.5 }}>{d.title}</div>
                 <div style={{ fontSize: 11.5, opacity: 0.72, margin: "4px 0 8px" }}>{d.hint}</div>
                 {d.active ? (

@@ -142,7 +142,7 @@ export function CustomLabModal({ open, onClose }: Props) {
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {labs.map((l) => (
-              <div key={l.id} style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 8, padding: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
+              <div key={l.id} style={{ background: "var(--surface-raised, var(--bg))", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8, padding: 10, display: "flex", justifyContent: "space-between", gap: 10 }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>{l.title}</div>
                   <div style={{ fontSize: 12, opacity: 0.7 }}>{l.domain} · ns: {l.namespace}</div>

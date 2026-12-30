@@ -225,11 +225,11 @@ export function App() {
             ) : (
               <div style={{ display: "grid", gap: 6 }}>
                 {diffFiles.map((f) => (
-                  <div key={f.path} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#0f172a", border: "1px solid #1e293b", borderRadius: 8, padding: "8px 10px", gap: 10 }}>
+                  <div key={f.path} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-raised, #f8fafc)", border: "1px solid var(--border, #e2e8f0)", borderRadius: 8, padding: "8px 10px", gap: 10 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontFamily: "monospace", fontSize: 12, wordBreak: "break-all" }}>{f.path}</div>
-                      <div style={{ fontSize: 11, opacity: 0.7 }}>
-                        {f.status} · <span style={{ color: "#4ade80" }}>+{f.added}</span> / <span style={{ color: "#f87171" }}>-{f.removed}</span>
+                      <div style={{ fontFamily: "monospace", fontSize: 12, color: "var(--text)", wordBreak: "break-all" }}>{f.path}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted, #64748b)" }}>
+                        {f.status} · <span style={{ color: "#16a34a", fontWeight: 600 }}>+{f.added}</span> / <span style={{ color: "#dc2626", fontWeight: 600 }}>-{f.removed}</span>
                       </div>
                     </div>
                     <button
