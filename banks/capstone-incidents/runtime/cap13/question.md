@@ -6,6 +6,9 @@ Primary database StatefulSet in `{{.namespace}}` is stuck `Pending` because its 
 - `/opt/course/capstone/cap13/storageclass.yaml`
 - `/opt/course/capstone/cap13/statefulset.yaml`
 
+- `/opt/course/capstone/cap13/INCIDENT_RUNBOOK.md` *(incident timeline & triage runbook)*
+- `/opt/course/capstone/cap13/diagnostics.log` *(live failure logs & audit events)*
+
 ## Acceptance Criteria
 - `storageclass.yaml`: set `reclaimPolicy: Retain` and `volumeBindingMode: WaitForFirstConsumer`.
 - `statefulset.yaml`: set `serviceName: postgres-hl`, `accessModes: ["ReadWriteOnce"]`, and `storageClassName: {{.sc}}`.

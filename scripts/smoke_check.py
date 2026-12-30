@@ -86,6 +86,13 @@ def main() -> int:
             st, start = req(base, "POST", "/api/session/start", {"bankId": "capstone-incidents", "mode": "training", "seed": "a1b2c3"})
             assert st == 200 and start.get("state") == "running", f"/api/session/start bad: {start}"
 
+            first_q = start["questionIds"][0]
+            st, ds = req(base, "GET", "/api/system/diff-summary")
+            assert st == 200 and any(first_q in p for p in ds.get("all", [])), f"capstone local staging missing {first_q}: {ds}"
+
+            st, mapped = req(base, "GET", f"/api/system/file?path={urllib.parse.quote('/opt/course/capstone/' + first_q + '/' + os.path.basename(next(p for p in ds['all'] if first_q in p)))}")
+            assert st == 200 and len(mapped.get("content", "")) > 20, f"/opt/course local mapping bad: {mapped}"
+
             target_file = str(lab_root / "cap01" / "smoke.yaml")
             st, saved = req(base, "PUT", "/api/system/file", {"path": target_file, "content": "apiVersion: v1\nkind: ConfigMap\n"})
             assert st == 200 and saved.get("ok") is True, f"PUT /api/system/file bad: {saved}"

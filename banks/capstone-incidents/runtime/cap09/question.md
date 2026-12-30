@@ -7,6 +7,9 @@ Security scanning flagged ServiceAccount `{{.sa}}` in `{{.namespace}}` with wild
 - `/opt/course/capstone/cap09/sa.yaml`
 - `/opt/course/capstone/cap09/binding.yaml`
 
+- `/opt/course/capstone/cap09/INCIDENT_RUNBOOK.md` *(incident timeline & triage runbook)*
+- `/opt/course/capstone/cap09/diagnostics.log` *(live failure logs & audit events)*
+
 ## Acceptance Criteria
 - `role.yaml`: restrict `apiGroups` to `["apps"]`, `resources` to `["deployments"]`, and `verbs` to `["get", "list", "watch"]`.
 - `sa.yaml`: set `automountServiceAccountToken: false`.

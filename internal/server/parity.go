@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -561,6 +562,13 @@ func (s *Server) handleChaosInject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := strings.TrimSpace(req.Fault)
+	if s.clusterReady() {
+		if fi, err := os.Stat("deploy/topology/scripts/inject-chaos.sh"); err == nil && !fi.IsDir() {
+			go func(fault string) {
+				_ = exec.Command("bash", "deploy/topology/scripts/inject-chaos.sh", fault).Run()
+			}(f)
+		}
+	}
 	s.chaosMu.Lock()
 	if s.activeChaos == nil {
 		s.activeChaos = map[string]bool{}
@@ -580,6 +588,17 @@ func (s *Server) handleChaosHeal(w http.ResponseWriter, r *http.Request) {
 		Fault string `json:"fault"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
+	if s.clusterReady() {
+		if fi, err := os.Stat("deploy/topology/scripts/heal-chaos.sh"); err == nil && !fi.IsDir() {
+			target := req.Fault
+			if target == "" {
+				target = "all"
+			}
+			go func(t string) {
+				_ = exec.Command("bash", "deploy/topology/scripts/heal-chaos.sh", t).Run()
+			}(target)
+		}
+	}
 	s.chaosMu.Lock()
 	if req.Fault == "" || req.Fault == "all" {
 		if s.chaosSince != "" {
@@ -709,6 +728,51 @@ func strconvItoa(n int) string {
 		buf[i] = '-'
 	}
 	return string(buf[i:])
+}
+
+// stageLocalCapstoneFiles runs setup.sh with /opt/course remapped into s.diff.RootDir()
+// so file-based Capstone SEV-1 labs work seamlessly locally without Docker or root.
+func (s *Server) stageLocalCapstoneFiles(b *bank.Bank, qids []string, params map[string]map[string]string) {
+	if b.ID != "capstone-incidents" {
+		return
+	}
+	root := s.diff.RootDir()
+	for _, qid := range qids {
+		raw, err := os.ReadFile(b.RuntimePath(qid, "setup.sh"))
+		if err != nil {
+			continue
+		}
+		rendered, err := bank.RenderText(string(raw), params[qid])
+		if err != nil {
+			continue
+		}
+		lines := strings.Split(strings.ReplaceAll(rendered, "\r\n", "\n"), "\n")
+		for i := 0; i < len(lines); i++ {
+			ln := strings.TrimSpace(lines[i])
+			if !strings.HasPrefix(ln, "cat <<") || !strings.Contains(ln, ">") {
+				continue
+			}
+			// Parse `cat <<'TAG' > /opt/course/...`
+			left, right, ok := strings.Cut(ln, ">")
+			if !ok {
+				continue
+			}
+			tagPart := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(left), "cat <<"))
+			tagPart = strings.TrimLeft(tagPart, "-")
+			tag := strings.Trim(strings.TrimSpace(tagPart), "'\"")
+			target := strings.Trim(strings.TrimSpace(right), "'\"")
+			var buf []string
+			for i++; i < len(lines) && lines[i] != tag; i++ {
+				buf = append(buf, lines[i])
+			}
+			if strings.HasPrefix(target, "/opt/course/") && root != "/opt/course" {
+				target = filepath.Join(root, strings.TrimPrefix(target, "/opt/course/"))
+			}
+			if err := s.diff.WriteFile(target, strings.Join(buf, "\n")+"\n"); err != nil {
+				continue
+			}
+		}
+	}
 }
 
 // Suppress unused import lint when bank package evolves.

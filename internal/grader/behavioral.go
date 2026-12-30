@@ -153,8 +153,22 @@ func runBehavioralCheck(ctx context.Context, c bank.CheckSpec, r Runner) (CheckR
 	return cr, false
 }
 
+func resolveCheckPath(path string) string {
+	if strings.HasPrefix(path, "/opt/course/") {
+		if root := strings.TrimSpace(os.Getenv("KF_LAB_ROOT")); root != "" && root != "/opt/course" {
+			return root + strings.TrimPrefix(path, "/opt/course")
+		}
+		if _, err := os.Stat(path); err != nil {
+			if _, dErr := os.Stat(".data/course"); dErr == nil {
+				return ".data/course" + strings.TrimPrefix(path, "/opt/course")
+			}
+		}
+	}
+	return path
+}
+
 func readFileWithMinLines(path string, minLines int, cr *CheckResult) (string, error) {
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(resolveCheckPath(path))
 	if err != nil {
 		cr.Message = err.Error()
 		return "", err

@@ -36,3 +36,25 @@ metadata:
 data:
   app.conf: "server { listen 80; }"
 KF_EOF_CAP14
+cat <<'KF_RUNBOOK_CAP14' > /opt/course/capstone/cap14/INCIDENT_RUNBOOK.md
+# Alert: ConfigMapSubPathProbeFail (SEV-1) | PagerDuty #PD-9477
+
+- **Scenario ID:** `cap14`
+- **Workspace:** `/opt/course/capstone/cap14`
+- **Bridge Channel:** `#inc-cap14-war-room`
+
+## Incident Timeline
+1) {{.app}} in {{.namespace}} fails readiness probe against /bad-health.
+2) Mounted ConfigMap key wrong.conf does not exist (ConfigMap defines app.conf).
+
+## Triage Checklist
+1. Inspect every staged configuration file in `/opt/course/capstone/cap14` and review `diagnostics.log`.
+2. Apply minimal, surgical in-place edits (never truncate manifests to stubs).
+3. Verify zero broken tokens remain and click **Check Task** (`Save & Re-check`).
+4. Export your Post-Incident Review (`Export PIR (.md)`) after achieving `10/10`.
+KF_RUNBOOK_CAP14
+cat <<'KF_LOGS_CAP14' > /opt/course/capstone/cap14/diagnostics.log
+=== kube-forge live incident capture (cap14) ===
+Warning  Unhealthy  kubelet  Readiness probe failed: HTTP probe failed with statuscode: 404 (/bad-health)
+Warning  FailedMount  subPath "wrong.conf" not found in ConfigMap/{{.app}}-cm (available: app.conf)
+KF_LOGS_CAP14

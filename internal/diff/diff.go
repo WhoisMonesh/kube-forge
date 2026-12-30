@@ -22,6 +22,9 @@ func New(rootDir string) *Manager {
 	if rootDir == "" {
 		rootDir = "/opt/course"
 	}
+	if abs, err := filepath.Abs(rootDir); err == nil {
+		rootDir = abs
+	}
 	return &Manager{
 		rootDir:  filepath.Clean(rootDir),
 		baseline: map[string]string{},
@@ -44,8 +47,11 @@ func (m *Manager) ResolveSafe(p string) (string, error) {
 	if clean == "" {
 		return "", fmt.Errorf("empty path")
 	}
-	// Accept paths relative to rootDir or absolute paths within rootDir.
-	if !filepath.IsAbs(clean) {
+	// Accept paths relative to rootDir, absolute paths within rootDir, or /opt/course/* mapped
+	// transparently into rootDir when running locally without root access to /opt/course.
+	if strings.HasPrefix(clean, "/opt/course/") && filepath.Clean(m.rootDir) != "/opt/course" {
+		clean = filepath.Join(m.rootDir, strings.TrimPrefix(clean, "/opt/course/"))
+	} else if !filepath.IsAbs(clean) {
 		clean = strings.TrimPrefix(clean, "rootfs/")
 		clean = filepath.Join(m.rootDir, clean)
 	}

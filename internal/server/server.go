@@ -82,13 +82,17 @@ func New(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	labRoot := resolveLabRoot(cfg.StateDir)
+	if labRoot != "/opt/course" && os.Getenv("KF_LAB_ROOT") == "" {
+		_ = os.Setenv("KF_LAB_ROOT", labRoot)
+	}
 	s := &Server{
 		cfg:         cfg,
 		startedAt:   time.Now(),
 		banks:       map[string]*bank.Bank{},
 		sessions:    sm,
 		history:     hs,
-		diff:        diff.New(resolveLabRoot(cfg.StateDir)),
+		diff:        diff.New(labRoot),
 		activeChaos: map[string]bool{},
 		mux:         http.NewServeMux(),
 	}
@@ -496,6 +500,9 @@ func (s *Server) handleResetLab(w http.ResponseWriter, r *http.Request) {
 	s.wipeLabNamespaces(r.Context())
 	_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
 	seeded := s.runSeedAll(r.Context(), b, snap.QuestionIDs, snap.Params)
+	if b.ID == "capstone-incidents" {
+		s.stageLocalCapstoneFiles(b, snap.QuestionIDs, snap.Params)
+	}
 	_ = s.diff.RefreshBaselineAfterReset()
 	writeJSON(w, http.StatusOK, map[string]any{"reset": true, "seeded": seeded})
 }
@@ -514,6 +521,9 @@ func (s *Server) handleResetOne(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res := s.runSeedAll(r.Context(), b, []string{qid}, snap.Params)
+	if b.ID == "capstone-incidents" {
+		s.stageLocalCapstoneFiles(b, []string{qid}, snap.Params)
+	}
 	_ = s.diff.RefreshBaselineAfterReset()
 	writeJSON(w, http.StatusOK, map[string]any{"id": qid, "seeded": res})
 }
@@ -1125,6 +1135,8 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		s.wipeLabNamespaces(r.Context())
 		_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
 		seeded = s.runSeedAll(r.Context(), b, dr.QuestionIDs, dr.Params)
+	} else if b.ID == "capstone-incidents" {
+		s.stageLocalCapstoneFiles(b, dr.QuestionIDs, dr.Params)
 	}
 	_ = s.diff.SnapshotBaseline()
 	writeJSON(w, http.StatusOK, map[string]any{

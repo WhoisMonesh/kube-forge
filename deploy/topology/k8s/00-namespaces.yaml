@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: edge-ingress
+  labels:
+    env: prod
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sev1-checkout
+  labels:
+    env: prod
+    tier: app
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: api-tier
+  labels:
+    env: prod
+    tier: backend
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    env: prod
+    tier: platform
+    pod-security.kubernetes.io/enforce: baseline
