@@ -12,6 +12,18 @@ spec:
   concurrencyPolicy: Allow
   failedJobsHistoryLimit: 100
   successfulJobsHistoryLimit: 50
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: db-backup
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: busybox:1.37
+              command: ["sh", "-c", "echo backup-run && sleep 2"]
 KF_EOF_CAP16
 cat <<'KF_RUNBOOK_CAP16' > /opt/course/capstone/cap16/INCIDENT_RUNBOOK.md
 # Alert: CronJobStormPileup (SEV-2) | PagerDuty #PD-9486

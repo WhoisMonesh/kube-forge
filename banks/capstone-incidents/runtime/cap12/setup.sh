@@ -7,9 +7,17 @@ kind: Deployment
 metadata:
   name: {{.app}}
   namespace: {{.namespace}}
+  labels:
+    app: {{.app}}
 spec:
   replicas: 2
+  selector:
+    matchLabels:
+      app: {{.app}}
   template:
+    metadata:
+      labels:
+        app: {{.app}}
     spec:
       securityContext:
         seccompProfile:
@@ -17,6 +25,8 @@ spec:
       containers:
         - name: app
           image: ghcr.io/acme/{{.app}}:latest
+          ports:
+            - containerPort: 8080
 KF_EOF_CAP12
 cat <<'KF_EOF_CAP12' > /opt/course/capstone/cap12/verify-policy.json
 {
