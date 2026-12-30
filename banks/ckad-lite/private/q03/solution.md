@@ -2,8 +2,8 @@
 # 1. Diagnose live cluster state
 kubectl get secret {{.secret}} -n {{.namespace}} -o yaml
 
-# 2. Fix live resource directly
-kubectl create secret generic {{.secret}} -n {{.namespace}} --from-literal={{.key}}={{.val}} --dry-run=client -o yaml | kubectl apply -f -
+# 2. Fix live resource directly (preserve APP_ENV, add required key, remove LEGACY_TOKEN)
+kubectl patch secret {{.secret}} -n {{.namespace}} --type=merge -p '{"stringData":{"{{.key}}":"s3cr3t-lab-value"},"data":{"LEGACY_TOKEN":null}}'
 
 # 3. Verify live outcome
 kubectl get secret {{.secret}} -n {{.namespace}} -o jsonpath='{.data.{{.key}}}{"\n"}'

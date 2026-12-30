@@ -190,6 +190,30 @@ def main() -> int:
                         if not str(d.get("url", "")).startswith("https://"):
                             errs.append(f"{bid}/{qid}: invalid doc url {d!r}")
 
+    # Validate every {{.param}} used in runtime/private files is declared in exam.json params
+    for bdir in sorted(ROOT.iterdir()):
+        if not bdir.is_dir() or not (bdir / "exam.json").is_file():
+            continue
+        exam = json.loads((bdir / "exam.json").read_text())
+        if exam.get("type") != "hands-on":
+            continue
+        for q in exam.get("questions", []):
+            qid = q["id"]
+            defined = set((q.get("params") or {}).keys())
+            for rel in (
+                f"runtime/{qid}/question.md",
+                f"runtime/{qid}/setup.sh",
+                f"private/{qid}/hints.md",
+                f"private/{qid}/solution.md",
+                f"private/{qid}/checks.json",
+            ):
+                fp = bdir / rel
+                if fp.is_file():
+                    used = set(re.findall(r"\{\{\.([a-zA-Z0-9_]+)\}\}", fp.read_text()))
+                    missing = sorted(used - defined)
+                    if missing:
+                        errs.append(f"{bdir.name}/{rel}: undefined template param(s) {missing}")
+
     # Validate embedded YAML heredocs and bash syntax guards across every setup.sh
     import shutil, subprocess
     ruby = shutil.which("ruby")
