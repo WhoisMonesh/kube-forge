@@ -569,3 +569,10 @@ th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; colo
   background: var(--surface);
   animation: kf-fade-in 0.18s ease-out;
 }
+.exam-grid.compact-cards .exam-card {
+  padding: 0.8rem 0.95rem;
+  gap: 0.45rem;
+}
+.exam-grid.compact-cards .exam-card p {
+  display: none;
+}

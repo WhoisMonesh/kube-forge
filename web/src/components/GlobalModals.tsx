@@ -48,6 +48,7 @@ export function saveUISettings(s: UISettings) {
   }
   document.documentElement.dataset.theme = s.theme;
   document.documentElement.style.setProperty("--kf-term-font", `${s.terminalFontSize}px`);
+  window.dispatchEvent(new Event("kf-settings-changed"));
 }
 
 interface PaletteProps {

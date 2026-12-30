@@ -42,7 +42,13 @@ function statusPalette(status: string): { fill: string; stroke: string; text: st
   return { fill: "#0b2a22", stroke: "#10b981", text: "#a7f3d0", badge: "#10b981", label: "HEALTHY" };
 }
 
-export function UpgradesPanel() {
+interface UpgradesPanelProps {
+  onStartBank?: (bankId: string) => void;
+  onReviewSRS?: (bankId: string, questionIds: string[]) => void;
+  onLaunchLab?: (bankId: string, qid: string) => void;
+}
+
+export function UpgradesPanel({ onStartBank, onReviewSRS, onLaunchLab }: UpgradesPanelProps) {
   const [tracks, setTracks] = useState<RoadmapTrack[]>([]);
   const [srs, setSrs] = useState<SRSItem[]>([]);
   const [dueCount, setDueCount] = useState(0);
@@ -223,11 +229,18 @@ export function UpgradesPanel() {
               {tr.prerequisites.length > 0 && (
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>Prereqs: {tr.prerequisites.join(", ")}</div>
               )}
-              {tr.bestScore >= 66 && (
-                <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => downloadCertificate(tr)}>
-                  Download Certificate (.svg)
-                </button>
-              )}
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                {onStartBank && tr.banks[0] && (
+                  <button className="btn btn-sm btn-primary" onClick={() => onStartBank(tr.banks[0])}>
+                    Start Track →
+                  </button>
+                )}
+                {tr.bestScore >= 66 && (
+                  <button className="btn btn-sm" onClick={() => downloadCertificate(tr)}>
+                    Certificate (.svg)
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -241,6 +254,23 @@ export function UpgradesPanel() {
             </div>
           ) : (
             <div style={{ display: "grid", gap: 8 }}>
+              {onReviewSRS && dueCount > 0 && (() => {
+                const byBank = new Map<string, string[]>();
+                srs.filter((i) => i.dueNow).forEach((i) => {
+                  const arr = byBank.get(i.bankId) || [];
+                  arr.push(i.questionId);
+                  byBank.set(i.bankId, arr);
+                });
+                return (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+                    {Array.from(byBank.entries()).map(([bid, qids]) => (
+                      <button key={bid} className="btn btn-sm btn-primary" onClick={() => onReviewSRS(bid, qids)}>
+                        Review Due in {bid} ({qids.length})
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
               {srs.map((it) => (
                 <div
                   key={`${it.bankId}:${it.questionId}`}
@@ -261,9 +291,16 @@ export function UpgradesPanel() {
                       streak {it.streak} · interval {it.intervalDays}d
                     </span>
                   </div>
-                  <span className={`pill ${it.dueNow ? "pill-warn" : "pill-green"}`}>
-                    {it.dueNow ? "DUE NOW" : `Due ${it.dueAt.slice(0, 10)}`}
-                  </span>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <span className={`pill ${it.dueNow ? "pill-warn" : "pill-green"}`}>
+                      {it.dueNow ? "DUE NOW" : `Due ${it.dueAt.slice(0, 10)}`}
+                    </span>
+                    {onReviewSRS && (
+                      <button className="btn btn-sm" onClick={() => onReviewSRS(it.bankId, [it.questionId])}>
+                        Review
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -504,6 +541,11 @@ export function UpgradesPanel() {
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
+                  {onLaunchLab && selectedNode.relatedLab && (
+                    <button className="btn btn-sm btn-primary" onClick={() => onLaunchLab("capstone-incidents", selectedNode.relatedLab!)}>
+                      Launch {selectedNode.relatedLab} →
+                    </button>
+                  )}
                   {topo.drills.filter((d) => d.target === selectedNode.id && d.active).map((d) => (
                     <button key={d.id} className="btn btn-sm btn-primary" onClick={() => void heal(d.id)}>
                       Fix {d.title}
