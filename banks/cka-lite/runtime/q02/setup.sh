@@ -11,10 +11,8 @@ data:
   default.conf: |
     server {
       listen 8080;
-      location / { return 200 "orders-ok
-"; }
-      location /healthz { return 200 "ok
-"; }
+      location / { return 200 "orders-ok\n"; }
+      location /healthz { return 200 "ok\n"; }
     }
 ---
 apiVersion: apps/v1

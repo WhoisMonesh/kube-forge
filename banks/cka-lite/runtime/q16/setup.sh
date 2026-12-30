@@ -2,8 +2,7 @@
 set -euo pipefail
 mkdir -p /opt/course "$(dirname "{{.snapshot}}")"
 if [ ! -f "{{.snapshot}}" ]; then
-  printf 'kube-forge-etcd-snapshot-fixture
-' > "{{.snapshot}}"
+  printf 'kube-forge-etcd-snapshot-fixture\n' > "{{.snapshot}}"
 fi
 cat <<'EOF' > {{.outFile}}
 #!/usr/bin/env bash

@@ -11,10 +11,8 @@ data:
   default.conf: |
     server {
       listen 8080;
-      location /healthz { return 200 "healthy
-"; }
-      location / { return 200 "web-ok
-"; }
+      location /healthz { return 200 "healthy\n"; }
+      location / { return 200 "web-ok\n"; }
     }
 ---
 apiVersion: v1
