@@ -99,8 +99,17 @@ def main() -> int:
             st, inj = req(base, "POST", "/api/chaos/inject", {"fault": "dns-down"})
             assert st == 200 and "dns-down" in inj.get("activeFault", []), f"/api/chaos/inject bad: {inj}"
 
+            st, pr = req(base, "POST", "/api/chaos/probe")
+            assert st == 200 and pr.get("ok") is False and len(pr.get("hops", [])) >= 5, f"/api/chaos/probe bad: {pr}"
+
+            st, storm = req(base, "POST", "/api/chaos/preset", {"preset": "storm"})
+            assert st == 200 and len(storm.get("activeFault", [])) >= 3, f"/api/chaos/preset bad: {storm}"
+
             st, healed = req(base, "POST", "/api/chaos/heal", {"fault": "all"})
             assert st == 200 and len(healed.get("activeFault", [])) == 0, f"/api/chaos/heal bad: {healed}"
+
+            st, pr2 = req(base, "POST", "/api/chaos/probe")
+            assert st == 200 and pr2.get("ok") is True and pr2.get("httpCode") == 200, f"/api/chaos/probe healed bad: {pr2}"
 
             print(f"SMOKE OK: {len(banks['banks'])} banks, roadmaps, srs, topology, file edit/diff, chaos inject/heal verified on {base}")
             return 0

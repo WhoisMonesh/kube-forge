@@ -313,25 +313,78 @@ export interface TopologyNode {
   id: string;
   label: string;
   role: string;
-  status: "up" | "down" | string;
+  status: "up" | "degraded" | "down" | string;
   x: number;
   y: number;
   detail: string;
+  namespace?: string;
+  kind?: string;
+  latencyMs?: number;
+  errorRatePct?: number;
+  rps?: number;
+  diagCommands?: string[];
+  rootCauses?: string[];
+  relatedLab?: string;
 }
 
 export interface TopologyEdge {
   from: string;
   to: string;
   label: string;
-  status: "up" | "down" | string;
+  status: "up" | "degraded" | "down" | string;
+  latencyMs?: number;
+  rps?: number;
+  packetLossPct?: number;
 }
 
 export interface ChaosDrill {
   id: string;
   title: string;
   target: string;
+  category?: string;
+  severity?: "SEV-1" | "SEV-2" | string;
   active: boolean;
   hint: string;
+  blastRadius?: string[];
+  remediationCmd?: string;
+  relatedLab?: string;
+  mttrTargetSec?: number;
+}
+
+export interface ChaosEvent {
+  time: string;
+  kind: string;
+  severity: "info" | "warn" | "error" | "ok" | string;
+  message: string;
+}
+
+export interface TopologySummary {
+  healthyNodes: number;
+  degradedNodes: number;
+  downNodes: number;
+  totalNodes: number;
+  avgLatencyMs: number;
+  errorRatePct: number;
+  activeCount: number;
+  clusterLive: boolean;
+  incidentSince?: string;
+}
+
+export interface ProbeHop {
+  node: string;
+  label: string;
+  status: "ok" | "slow" | "failed" | "skipped" | string;
+  latencyMs: number;
+  detail: string;
+}
+
+export interface ProbeResult {
+  ok: boolean;
+  httpCode: number;
+  totalMs: number;
+  summary: string;
+  checkedAt: string;
+  hops: ProbeHop[];
 }
 
 export interface TopologySnapshot {
@@ -339,6 +392,8 @@ export interface TopologySnapshot {
   edges: TopologyEdge[];
   drills: ChaosDrill[];
   activeFault: string[];
+  summary?: TopologySummary;
+  events?: ChaosEvent[];
 }
 
 export interface BankDetail {
@@ -460,5 +515,15 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fault }),
+    }),
+  chaosPreset: (preset: "random" | "storm") =>
+    req<TopologySnapshot>("/api/chaos/preset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preset }),
+    }),
+  chaosProbe: () =>
+    req<ProbeResult>("/api/chaos/probe", {
+      method: "POST",
     }),
 };
