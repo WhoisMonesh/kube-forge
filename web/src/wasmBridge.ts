@@ -140,11 +140,49 @@ function rawWasmCall<T>(w: KfWasmRuntime, method: string, url: string, body?: st
   return parsed;
 }
 
+function gradeCapstoneQuestion(w: KfWasmRuntime, snap: SessionSnapshot, qid: string) {
+  const assets = rawWasmCall<RenderedAssets & { checks?: Array<Record<string, unknown>> }>(w, "GET", `/api/internal/question-assets/${qid}`);
+  const results = (assets.checks || []).map((c) => evaluateVfsCheck(c as never) || {
+    id: String(c.id || ""), desc: String(c.desc || ""), kind: String(c.kind || ""),
+    points: Number(c.points || 0), earned: 0, passed: false, message: "unsupported check",
+  });
+  const earned = results.reduce((s, r) => s + r.earned, 0);
+  const total = results.reduce((s, r) => s + r.points, 0);
+  return {
+    id: qid,
+    title: snap.questions?.find((x) => x.id === qid)?.title || qid,
+    domain: snap.questions?.find((x) => x.id === qid)?.domain || "",
+    earned, total,
+    verdict: (total > 0 && earned >= total ? "correct" : earned > 0 ? "partial" : "failed") as "correct" | "partial" | "failed",
+    checks: results,
+  };
+}
+
+function restageVfsForSession(w: KfWasmRuntime, snap: SessionSnapshot, onlyQid?: string) {
+  if (snap.examType !== "hands-on" || !snap.questions?.length) return;
+  const targets = onlyQid ? snap.questions.filter((q) => q.id === onlyQid) : snap.questions;
+  const stagedFiles: Record<string, string> = {};
+  for (const qm of targets) {
+    const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
+    Object.assign(stagedFiles, extractFilesFromSetup(assets.setup || ""));
+  }
+  if (onlyQid) {
+    for (const [p, content] of Object.entries(stagedFiles)) {
+      saveVfsFile(p, content);
+    }
+    return;
+  }
+  if (Object.keys(stagedFiles).length > 0) {
+    ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
+  }
+}
+
 async function gradeAllOnTabernetes(w: KfWasmRuntime): Promise<Results> {
   const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
   const baseRes = rawWasmCall<Results>(w, "POST", "/api/questions/check-all");
   const cluster = getActiveCluster();
-  if (!cluster || snap.examType !== "hands-on" || !snap.questions?.length) {
+  const isCapstone = snap.bankId === "capstone-incidents";
+  if ((!cluster && !isCapstone) || snap.examType !== "hands-on" || !snap.questions?.length) {
     return baseRes;
   }
   const t0 = performance.now();
@@ -152,8 +190,9 @@ async function gradeAllOnTabernetes(w: KfWasmRuntime): Promise<Results> {
   let earned = 0;
   let total = 0;
   for (const qm of snap.questions) {
-    const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
-    const qr = await gradeQuestionOnTabernetes(cluster, assets);
+    const qr = isCapstone
+      ? gradeCapstoneQuestion(w, snap, qm.id)
+      : await gradeQuestionOnTabernetes(cluster!, rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`));
     questions.push(qr);
     earned += qr.earned;
     total += qr.total;
@@ -204,9 +243,10 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   // Route live cluster metadata straight from Tabernetes when booted
   if (path === "/api/info") {
     const base = rawWasmCall<Record<string, unknown>>(w, method, url, body);
+    const ver = typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.7.1";
     return {
       ...base,
-      version: cluster ? "v0.5.0-nightly (Tabernetes)" : "v0.5.0-nightly (WASM)",
+      version: cluster ? `v${ver}-nightly (Tabernetes)` : `v${ver}-nightly (WASM)`,
       profile: cluster ? "tabernetes-wasm" : "wasm-browser",
       clusterReady: true,
     } as T;
@@ -341,10 +381,11 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (path === "/api/lab/reset") {
     clearSeededCache();
     const simRes = rawWasmCall<{ reset: boolean; seeded: { id: string; ok: boolean }[] }>(w, method, url, body);
+    const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+    restageVfsForSession(w, snap);
     if (cluster) {
       await cleanNonSystemNamespaces(cluster);
       await ensureGatewayCRD(cluster);
-      const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
       if (snap.examType === "hands-on" && snap.questions?.length) {
         const seeded: { id: string; ok: boolean; output?: string }[] = [];
         for (const qm of snap.questions) {
@@ -363,6 +404,8 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (resetMatch) {
     const qid = resetMatch[1];
     const simRes = rawWasmCall<{ id: string; seeded: { id: string; ok: boolean; output?: string }[] }>(w, method, url, body);
+    const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
+    restageVfsForSession(w, snap, qid);
     if (cluster) {
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
       const r = await runSetupInTabernetes(cluster, qid, assets.setup, true);
@@ -376,21 +419,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     const qid = checkMatch[1];
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
     if (snap.bankId === "capstone-incidents") {
-      const assets = rawWasmCall<RenderedAssets & { checks?: Array<Record<string, unknown>> }>(w, "GET", `/api/internal/question-assets/${qid}`);
-      const results = (assets.checks || []).map((c) => evaluateVfsCheck(c as never) || {
-        id: String(c.id || ""), desc: String(c.desc || ""), kind: String(c.kind || ""),
-        points: Number(c.points || 0), earned: 0, passed: false, message: "unsupported check",
-      });
-      const earned = results.reduce((s, r) => s + r.earned, 0);
-      const total = results.reduce((s, r) => s + r.points, 0);
-      return {
-        id: qid,
-        title: snap.questions?.find((x) => x.id === qid)?.title || qid,
-        domain: snap.questions?.find((x) => x.id === qid)?.domain || "",
-        earned, total,
-        verdict: total > 0 && earned >= total ? "correct" : earned > 0 ? "partial" : "failed",
-        checks: results,
-      } as T;
+      return gradeCapstoneQuestion(w, snap, qid) as T;
     }
     if (cluster && snap.examType === "hands-on") {
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
@@ -404,7 +433,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
 
   if (path === "/api/session/end") {
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
-    if (cluster && snap.examType === "hands-on") {
+    if ((cluster || snap.bankId === "capstone-incidents") && snap.examType === "hands-on") {
       const graded = await gradeAllOnTabernetes(w);
       // Mark session ended in WASM engine without duplicating the Tabernetes-graded attempt
       rawWasmCall(w, "POST", "/api/session/end");

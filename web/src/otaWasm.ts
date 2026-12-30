@@ -49,7 +49,7 @@ function currentCommit(): string {
 
 function currentVersion(): string {
   if (typeof __KF_VERSION__ === "string" && __KF_VERSION__) return __KF_VERSION__;
-  return "0.5.0";
+  return "0.7.1";
 }
 
 function sameCommit(a: string, b: string): boolean {
@@ -104,12 +104,16 @@ export async function checkWasmUpdate(): Promise<UpdateStatus> {
     errors.push(e instanceof Error ? e.message : "manifest unreachable");
   }
 
-  // 2. Also query GitHub API for latest dev commits / fixes & improvements.
-  try {
+  // 2. Query GitHub API only if version.json didn't load or backoff window expired (avoids 403 noise).
+  const backoffKey = "kf.ota.ghCommitsBackoff";
+  const backoffUntil = Number(localStorage.getItem(backoffKey) || "0") || 0;
+  if (!remoteManifest && Date.now() >= backoffUntil) try {
     const ghRes = await fetch(`${API_BASE}/repos/${REPO}/commits?sha=${BRANCH}&per_page=8`, {
       headers: { Accept: "application/vnd.github+json" },
     });
-    if (ghRes.ok) {
+    if (ghRes.status === 403 || ghRes.status === 429) {
+      localStorage.setItem(backoffKey, String(Date.now() + 60 * 60 * 1000));
+    } else if (ghRes.ok) {
       const items = (await ghRes.json()) as Array<{
         sha: string;
         html_url: string;
@@ -140,10 +144,7 @@ export async function checkWasmUpdate(): Promise<UpdateStatus> {
         }
         if (curSha && !sameCommit(headSha, curSha)) {
           status.updateAvailable = true;
-          // Prefer manifest commit if Pages already deployed newer build; otherwise show latest git commit.
-          if (!remoteManifest || sameCommit(remoteManifest.commit, curSha)) {
-            status.latestCommit = headSha;
-          }
+          status.latestCommit = headSha;
         }
       }
     }
