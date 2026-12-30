@@ -106,7 +106,7 @@ function matchChecksToNode(checks: CheckResult[], nodeId: string, kind: string):
       case "dns":
         return /dns|coredns|corefile|upstream|forward|loop/.test(h);
       case "rbac":
-        return /rbac|role|binding|can-i|sa|serviceaccount|psa|security|privileged|nonroot|escalation|seccomp|apparmor|audit|falco|policy|verify|cve/.test(h);
+        return /rbac|role|binding|can-i|\bsa\b|serviceaccount|psa|namespace|audit|falco|policy|verify|cve/.test(h) && !/container\b/.test(h);
       case "service":
         return /service|svc|selector|nodeport|clusterip|endpoint|targetport|port|headless/.test(h);
       case "storage":
