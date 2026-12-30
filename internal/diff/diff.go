@@ -22,6 +22,9 @@ func New(rootDir string) *Manager {
 	if rootDir == "" {
 		rootDir = "/opt/course"
 	}
+	if abs, err := filepath.Abs(rootDir); err == nil {
+		rootDir = abs
+	}
 	return &Manager{
 		rootDir:  filepath.Clean(rootDir),
 		baseline: map[string]string{},
