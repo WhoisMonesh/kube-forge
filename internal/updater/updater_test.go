@@ -173,3 +173,44 @@ func TestCheckDetectsNewerReleaseVersion(t *testing.T) {
 		t.Fatalf("expected release update v0.8.0, got %+v", st)
 	}
 }
+
+func TestCheckSuppressesFalsePopupWhenRemoteIsBehind(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/repos/WhoisMonesh/kube-forge/commits":
+			_ = json.NewEncoder(w).Encode([]map[string]any{
+				{
+					"sha": "0c7fbd7000000000",
+					"commit": map[string]any{
+						"message": "fix: older cached commit",
+						"author":  map[string]any{"name": "Monesh", "date": "2026-12-30T10:50:00Z"},
+					},
+				},
+			})
+		case "/repos/WhoisMonesh/kube-forge/compare/1b6c100...0c7fbd7":
+			_ = json.NewEncoder(w).Encode(map[string]any{"status": "behind"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	m := updater.New(updater.Options{
+		Repo:       "WhoisMonesh/kube-forge",
+		Channel:    "stable",
+		Branch:     "main",
+		Version:    "0.7.1",
+		Commit:     "1b6c100",
+		Profile:    "lite+desktop",
+		RepoDir:    t.TempDir(),
+		APIBaseURL: srv.URL,
+	})
+	st := m.Check(context.Background(), true)
+	if st.UpdateAvailable {
+		t.Fatalf("expected UpdateAvailable=false when remote is behind current commit, got %+v", st)
+	}
+	if st.LatestCommit != "1b6c100" {
+		t.Fatalf("expected LatestCommit synced to 1b6c100, got %s", st.LatestCommit)
+	}
+}
