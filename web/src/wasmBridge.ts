@@ -88,7 +88,8 @@ async function applyLiveChaosInTabernetes(
   try {
     if (fault === "dns-down") {
       const r = await cluster.kubectl("get", "deploy/coredns", "-n", "kube-system", "-o", "jsonpath={.spec.replicas}");
-      const orig = r.exitCode === 0 && r.stdout.trim() ? r.stdout.trim() : "1";
+      const parsed = parseInt((r.stdout || "").trim(), 10);
+      const orig = !Number.isNaN(parsed) && parsed >= 1 ? String(parsed) : "1";
       await cluster.kubectl("scale", "deploy/coredns", "-n", "kube-system", "--replicas=0");
       chaosRestoreOps.set("dns-down", async () => {
         await cluster.kubectl("scale", "deploy/coredns", "-n", "kube-system", `--replicas=${orig}`);
@@ -102,7 +103,7 @@ async function applyLiveChaosInTabernetes(
       if (target?.metadata?.name && target.metadata.namespace) {
         const ns = target.metadata.namespace;
         const name = target.metadata.name;
-        const orig = target.spec?.replicas ?? 1;
+        const orig = Math.max(1, target.spec?.replicas ?? 1);
         await cluster.kubectl("scale", `deploy/${name}`, "-n", ns, "--replicas=0");
         chaosRestoreOps.set("scale-zero", async () => {
           await cluster.kubectl("scale", `deploy/${name}`, "-n", ns, `--replicas=${orig}`);
