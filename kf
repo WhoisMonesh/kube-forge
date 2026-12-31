@@ -158,11 +158,24 @@ case "$cmd" in
     git fetch --tags origin "+refs/heads/${upd_branch}:refs/remotes/origin/${upd_branch}"
     REMOTE_REF="refs/remotes/origin/${upd_branch}"
     REMOTE_SHA="$(git rev-parse --short=7 "$REMOTE_REF")"
-    if [ "$PREV_SHA" = "$REMOTE_SHA" ]; then
-      echo "  ✓ Already up to date (${PREV_SHA})."
-      exit 0
+    SERVER_SHA=""
+    if command -v curl >/dev/null 2>&1; then
+      SERVER_SHA="$(curl -sf --max-time 2 http://127.0.0.1:8090/api/info 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("commit", ""))' 2>/dev/null || true)"
     fi
-    echo "==> Update available: ${PREV_SHA} -> ${REMOTE_SHA}"
+    if [ "$PREV_SHA" = "$REMOTE_SHA" ]; then
+      if [ "$check_only" -eq 1 ]; then
+        echo "  ✓ Already up to date (${PREV_SHA})."
+        exit 0
+      fi
+      if [ -n "$SERVER_SHA" ] && [ "$SERVER_SHA" != "$PREV_SHA" ]; then
+        echo "  ! Repository is current, but the running server is ${SERVER_SHA}; rebuilding it now."
+      else
+        echo "  ✓ Already up to date (${PREV_SHA})."
+        exit 0
+      fi
+    else
+      echo "==> Update available: ${PREV_SHA} -> ${REMOTE_SHA}"
+    fi
     echo "    Latest fixes & improvements:"
     git log --no-merges --pretty='      • %h %s' "HEAD..${REMOTE_REF}" | head -n 15
     if [ "$check_only" -eq 1 ]; then

@@ -22,7 +22,7 @@ case "$OS" in
     trap 'rm -f "$TMP_SCPT"' EXIT
     cat >"$TMP_SCPT" <<EOF
 on open location this_URL
-  set cmd to "clear && '$KF_BIN' update; echo ''; echo 'You can close this terminal window.'; read -r -p 'Press Enter to close...' _"
+  set cmd to "clear; cd '$REPO_ROOT' && '$KF_BIN' update; rc=\$?; echo ''; echo \"Update exit code: \$rc\"; echo 'You can close this terminal window.'; read -r -p 'Press Enter to close...' _"
   tell application "Terminal"
     activate
     do script cmd
@@ -30,7 +30,7 @@ on open location this_URL
 end open location
 
 on run
-  set cmd to "clear && '$KF_BIN' update; echo ''; echo 'You can close this terminal window.'; read -r -p 'Press Enter to close...' _"
+  set cmd to "clear; cd '$REPO_ROOT' && '$KF_BIN' update; rc=\$?; echo ''; echo \"Update exit code: \$rc\"; echo 'You can close this terminal window.'; read -r -p 'Press Enter to close...' _"
   tell application "Terminal"
     activate
     do script cmd
@@ -65,7 +65,7 @@ EOF
     mkdir -p "$APPS_DIR" "$(dirname "$HELPER")"
     cat >"$HELPER" <<EOF
 #!/usr/bin/env bash
-CMD="clear && '$KF_BIN' update; echo ''; read -r -p 'Press Enter to close...' _"
+CMD="clear; cd '$REPO_ROOT' && '$KF_BIN' update; rc=\$?; echo ''; echo \"Update exit code: \$rc\"; read -r -p 'Press Enter to close...' _"
 if command -v x-terminal-emulator >/dev/null 2>&1; then
   exec x-terminal-emulator -e bash -lc "\$CMD"
 elif command -v gnome-terminal >/dev/null 2>&1; then

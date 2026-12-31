@@ -48,6 +48,7 @@ export interface UpdateController {
   applying: boolean;
   copied: boolean;
   waitingRestart: boolean;
+  restartTimedOut: boolean;
   justUpdated: boolean;
   autoCheck: boolean;
   setAutoCheck: (v: boolean) => void;
@@ -60,6 +61,7 @@ export interface UpdateController {
   remindLater: () => void;
   skipVersion: () => Promise<void>;
   copyCommand: () => Promise<void>;
+  retryUpdate: () => void;
   reloadPage: () => void;
 }
 
@@ -79,6 +81,7 @@ export function useOtaUpdater(): UpdateController {
   const [applying, setApplying] = useState(false);
   const [copied, setCopied] = useState(false);
   const [waitingRestart, setWaitingRestart] = useState(false);
+  const [restartTimedOut, setRestartTimedOut] = useState(false);
   const [justUpdated, setJustUpdated] = useState(false);
   const [reloadMsg, setReloadMsg] = useState("");
   const [autoCheck, setAutoCheckState] = useState<boolean>(readAutoCheck);
@@ -199,6 +202,7 @@ export function useOtaUpdater(): UpdateController {
     if (watchingRestartRef.current) return;
     watchingRestartRef.current = true;
     setWaitingRestart(true);
+    setRestartTimedOut(false);
     const id = window.setInterval(async () => {
       try {
         const res = await fetch("/api/info", { cache: "no-store" });
@@ -218,7 +222,8 @@ export function useOtaUpdater(): UpdateController {
       window.clearInterval(id);
       watchingRestartRef.current = false;
       setWaitingRestart(false);
-    }, 5 * 60 * 1000);
+      setRestartTimedOut(true);
+    }, 90 * 1000);
   }, []);
 
   useEffect(() => {
@@ -242,6 +247,7 @@ export function useOtaUpdater(): UpdateController {
   const applyUpdate = useCallback(async () => {
     if (!status) return;
     setReloadMsg("");
+    setRestartTimedOut(false);
     setModalOpen(true);
 
     if (status.mode === "wasm") {
@@ -315,6 +321,13 @@ export function useOtaUpdater(): UpdateController {
     startRestartWatcher(status.currentCommit);
   }, [status?.manualCommand, status?.currentCommit, startRestartWatcher]);
 
+  const retryUpdate = useCallback(() => {
+    if (!status?.manualCommand || !status.currentCommit) return;
+    setRestartTimedOut(false);
+    triggerProtocolHandler("kube-forge://update");
+    startRestartWatcher(status.currentCommit);
+  }, [status?.manualCommand, status?.currentCommit, startRestartWatcher]);
+
   const reloadPage = useCallback(() => window.location.reload(), []);
 
   const currentKey = status ? makeUpdateKey(status.latestVersion, status.latestCommit) : "";
@@ -332,6 +345,7 @@ export function useOtaUpdater(): UpdateController {
     applying,
     copied,
     waitingRestart,
+    restartTimedOut,
     justUpdated,
     autoCheck,
     setAutoCheck,
@@ -344,6 +358,7 @@ export function useOtaUpdater(): UpdateController {
     remindLater,
     skipVersion,
     copyCommand,
+    retryUpdate,
     reloadPage,
   };
 }
@@ -441,6 +456,11 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
                 Opening default Terminal… waiting for updated kube-forge server to restart (this tab will auto-reload once ready).
               </div>
             )}
+            {ctrl.restartTimedOut && (
+              <div style={{ marginBottom: 10, fontSize: 13, color: "#fbbf24" }}>
+                The update terminal did not restart the server yet. Check that window, then retry or reload the status.
+              </div>
+            )}
             {st.error && (
               <div style={{ marginBottom: 10, fontSize: 13, color: "#f87171" }}>{st.error}</div>
             )}
@@ -466,12 +486,15 @@ export function UpdateBanner({ ctrl }: { ctrl: UpdateController }) {
                         ? "Reload Nightly"
                         : st.canDirectApply
                           ? ctrl.applying ? "Updating..." : "Update Now"
-                          : ctrl.waitingRestart ? "Waiting for Restart..." : "Update Now (Open Terminal)"}
+                          : ctrl.waitingRestart ? "Waiting for Restart..." : ctrl.restartTimedOut ? "Retry Update" : "Update Now (Open Terminal)"}
                     </button>
                     {!st.canDirectApply && st.mode !== "wasm" && (
                       <button className="btn btn-sm" onClick={() => void ctrl.copyCommand()}>
                         {ctrl.copied ? "Copied!" : "Copy Command"}
                       </button>
+                    )}
+                    {ctrl.restartTimedOut && (
+                      <button className="btn btn-sm" onClick={ctrl.retryUpdate}>Retry Terminal</button>
                     )}
                     <button className="btn btn-sm" onClick={ctrl.remindLater}>Remind Me Later (30m)</button>
                     <button className="btn btn-sm" onClick={() => void ctrl.skipVersion()}>Skip This Version</button>
