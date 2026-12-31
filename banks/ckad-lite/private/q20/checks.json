@@ -1,0 +1,39 @@
+[
+  {
+    "id": "ready",
+    "desc": "Both replicas are admitted and ready",
+    "kind": "k8s_replicas_ready",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "equals": "2"
+  },
+  {
+    "id": "policy",
+    "desc": "Namespace still enforces restricted",
+    "kind": "k8s_psa_enforced",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "equals": "restricted"
+  },
+  {
+    "id": "escalation",
+    "desc": "Privilege escalation is off",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation}",
+    "equals": "false"
+  },
+  {
+    "id": "caps",
+    "desc": "All capabilities are dropped",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.template.spec.containers[0].securityContext.capabilities.drop[0]}",
+    "equals": "ALL"
+  }
+]

@@ -24,7 +24,7 @@ Write-Host @'
  |_|\_\\__,_|_.__/ \___|      |_|  \___/|_|  \__, |\___|
                                              |___/      
 '@ -ForegroundColor Cyan
-Write-Host "  Interactive Installer (Windows)  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (243 tasks)" -ForegroundColor White
+Write-Host "  Interactive Installer (Windows)  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (248 tasks)" -ForegroundColor White
 Write-Host "  https://github.com/WhoisMonesh/kube-forge`n" -ForegroundColor DarkGray
 
 function Step([string]$Msg) { Write-Host "==> $Msg" -ForegroundColor Cyan }
@@ -171,7 +171,7 @@ Ok "git found: $(git --version)"
 if (-not $Ref) {
   Write-Host ""
   Step "Step 1/4: Select kube-forge channel / branch"
-  Write-Host "    1) main    — Stable (latest fixes & all 243 tasks) [default]" -ForegroundColor Green
+  Write-Host "    1) main    — Stable (latest fixes & all 248 tasks) [default]" -ForegroundColor Green
   Write-Host "    2) dev     — Nightly (WASM + experimental features)"
   Write-Host "    3) Custom  — Enter a specific branch or release tag (e.g. v0.7.1)"
   $pickRef = Read-Host "  Select [1-3] (default 1)"

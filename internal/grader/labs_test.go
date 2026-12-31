@@ -360,6 +360,12 @@ def normalize_obj(obj, default_ns="default", st=None):
         ready, _ = _check_workload_ready(st or {}, ns, pspec)
         rr = rep if ready else 0
         obj["status"] = {"replicas": rep, "readyReplicas": rr, "availableReplicas": rr}
+    if kind == "Job":
+        spec = obj.get("spec") or {}
+        done = int(spec.get("completions", 1))
+        obj["status"] = {"succeeded": done, "conditions": [{"type": "Complete", "status": "True"}]}
+        if spec.get("completionMode") == "Indexed":
+            obj["status"]["completedIndexes"] = f"0-{done - 1}" if done > 1 else "0"
     if kind == "Service":
         spec = obj.get("spec") or {}
         if not spec.get("clusterIP") and spec.get("type", "ClusterIP") != "ExternalName":
@@ -936,6 +942,9 @@ def main():
         print("configmaps   cm           v1           true         ConfigMap")
         print("pods         po           v1           true         Pod")
         print("secrets                   v1           true         Secret")
+        return
+
+    if cmd in ("logs", "wait"):
         return
 
     if cmd == "describe":

@@ -4,4 +4,4 @@
 
 `kubectl describe replicaset -n {{.namespace}}`
 ---
-**Fix strategy:** the namespace quota allowed 2 pods, so the ReplicaSet's create calls were rejected. Raising it to the approved limit lets the rest be created; the restart avoids waiting for the controller's retry delay.
+**Fix strategy:** the namespace quota allowed 2 pods, so the ReplicaSet's create calls were rejected. Raising it to the approved limit lets the rest be created; scaling down and up again makes the controller retry at once instead of after its back-off delay.

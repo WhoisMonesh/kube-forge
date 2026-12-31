@@ -1,0 +1,29 @@
+[
+  {
+    "id": "strategy",
+    "desc": "Old Pod stops before the new one starts",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.strategy.type}",
+    "equals": "Recreate"
+  },
+  {
+    "id": "rolled-out",
+    "desc": "Release v2 finished rolling out",
+    "kind": "script",
+    "points": 4,
+    "script": "check_rollout.sh"
+  },
+  {
+    "id": "claim",
+    "desc": "Volume claim keeps its single-Pod access mode",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "pvc/{{.deploy}}-data",
+    "jsonpath": "{.spec.accessModes[0]}",
+    "equals": "ReadWriteOncePod"
+  }
+]
