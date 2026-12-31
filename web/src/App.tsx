@@ -1364,6 +1364,7 @@ export now="--force --grace-period=0"`}
                   ? Array.from(new Set([
                       ...overview.pods.map((p) => p.namespace),
                       ...overview.services.map((s) => s.namespace),
+                      ...(overview.pvcs || []).map((p) => p.namespace),
                       ...overview.events.map((e) => e.namespace),
                     ])).sort()
                   : [];
@@ -1374,6 +1375,9 @@ export now="--force --grace-period=0"`}
                   : [];
                 const services = overview
                   ? overview.services.filter((s) => (activeNS === "all" || s.namespace === activeNS) && (!qTerm || `${s.namespace}/${s.name}`.toLowerCase().includes(qTerm)))
+                  : [];
+                const pvcs = overview
+                  ? (overview.pvcs || []).filter((p) => (activeNS === "all" || p.namespace === activeNS) && (!qTerm || `${p.namespace}/${p.name} ${p.status}`.toLowerCase().includes(qTerm)))
                   : [];
                 const events = overview ? (activeNS === "all" ? overview.events : overview.events.filter((e) => e.namespace === activeNS)) : [];
                 return (
@@ -1561,6 +1565,23 @@ export now="--force --grace-period=0"`}
                                 </tr>
                               ))}
                             </tbody>
+                          </table>
+                        )}
+                      </div>
+
+                      <div>
+                        <h4 style={{ margin: "0 0 0.5rem", fontSize: "0.84rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#9aa7ba" }}>PersistentVolumeClaims</h4>
+                        {pvcs.length === 0 ? (
+                          <p style={{ color: "#9aa7ba", fontSize: "0.84rem", margin: 0 }}>No persistent volume claims present.</p>
+                        ) : (
+                          <table>
+                            <thead><tr><th>Namespace</th><th>Name</th><th>Status</th><th>Request</th><th>Capacity</th><th>Access</th></tr></thead>
+                            <tbody>{pvcs.map((pvc) => (
+                              <tr key={`${pvc.namespace}/${pvc.name}`}>
+                                <td><code>{pvc.namespace}</code></td><td><code>{pvc.name}</code></td><td>{pvc.status}</td>
+                                <td><code>{pvc.request || "—"}</code></td><td><code>{pvc.capacity || "—"}</code></td><td>{pvc.accessModes || "—"}</td>
+                              </tr>
+                            ))}</tbody>
                           </table>
                         )}
                       </div>

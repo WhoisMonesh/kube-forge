@@ -1008,9 +1008,10 @@ export async function gradeQuestionOnTabernetes(cluster: Cluster, assets: Render
 }
 
 export async function getTabernetesOverview(cluster: Cluster): Promise<LabOverview> {
-  const [podsRes, svcsRes, evRes] = await Promise.all([
+  const [podsRes, svcsRes, pvcRes, evRes] = await Promise.all([
     cluster.kubectl("get", "pods", "-A", "-o", "json"),
     cluster.kubectl("get", "services", "-A", "-o", "json"),
+    cluster.kubectl("get", "persistentvolumeclaims", "-A", "-o", "json"),
     cluster.kubectl("get", "events", "-A", "--field-selector", "type=Warning", "-o", "json"),
   ]);
   const pods: LabOverview["pods"] = [];
@@ -1048,6 +1049,20 @@ export async function getTabernetesOverview(cluster: Cluster): Promise<LabOvervi
       });
     }
   }
+  const pvcs: NonNullable<LabOverview["pvcs"]> = [];
+  if (pvcRes.exitCode === 0 && pvcRes.stdout) {
+    const d = JSON.parse(pvcRes.stdout) as { items?: any[] };
+    for (const p of d.items || []) {
+      pvcs.push({
+        namespace: p.metadata?.namespace || "default",
+        name: p.metadata?.name || "",
+        status: p.status?.phase || "Unknown",
+        capacity: p.status?.capacity?.storage || "",
+        request: p.spec?.resources?.requests?.storage || "",
+        accessModes: (p.spec?.accessModes || []).join(","),
+      });
+    }
+  }
   const events: LabOverview["events"] = [];
   if (evRes.exitCode === 0 && evRes.stdout) {
     const d = JSON.parse(evRes.stdout) as { items?: any[] };
@@ -1060,7 +1075,7 @@ export async function getTabernetesOverview(cluster: Cluster): Promise<LabOvervi
       });
     }
   }
-  return { ready: true, pods, services, events };
+  return { ready: true, pods, services, pvcs, events };
 }
 
 export async function getTabernetesNodes(cluster: Cluster): Promise<LabNodes> {

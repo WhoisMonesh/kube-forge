@@ -214,6 +214,7 @@ export interface LabOverview {
   ready: boolean;
   pods: { namespace: string; name: string; status: string; ready: string }[];
   services: { namespace: string; name: string; type: string; clusterIP: string; ports: string }[];
+  pvcs?: { namespace: string; name: string; status: string; capacity: string; request: string; accessModes: string }[];
   events: { namespace: string; reason: string; object: string; message: string }[];
 }
 
