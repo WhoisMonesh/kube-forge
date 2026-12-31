@@ -424,6 +424,9 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       const cluster = createCluster({
         terminal: terminalEl,
         assets: `${base}tabernetes/`,
+        // Start the in-tab kubelet/containerd node so workload Pods can actually run,
+        // not just exist in the upstream control plane with ImagePullBackOff.
+        node: true,
         sharedWorker: false,
         ...(backend ? { backend } : {}),
         ...(registryConfig ? { registry: registryConfig } : {}),
@@ -438,6 +441,11 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       });
       activeCluster = cluster;
       await cluster.ready;
+      if (cluster.node) {
+        emit({ status: "booting", error: "Starting the in-browser kubelet/containerd node…" });
+        const node = await cluster.node;
+        await node.ready;
+      }
       // Register minimal Gateway API HTTPRoute CRD so Gateway API labs (cka-lite q02/q49/q50, ckad-lite q02, cks-lab q18) seed cleanly in real Tabernetes.
       await ensureGatewayCRD(cluster);
       emit({ status: "ready" });
@@ -454,6 +462,13 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
 
 export function isTabernetesBooted(): boolean {
   return booted;
+}
+
+export async function execLiveTabernetes(command: string): Promise<{ stdout: string; stderr: string; code: number; cwd: string } | null> {
+  const cluster = getActiveCluster();
+  if (!cluster) return null;
+  const result = await cluster.exec(command);
+  return { stdout: result.stdout || "", stderr: result.stderr || "", code: result.exitCode, cwd: "/opt/course" };
 }
 
 // Parse setup.sh into clean steps so heredocs and multi-doc applies execute reliably

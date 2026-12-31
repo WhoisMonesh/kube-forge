@@ -3,6 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { isWasmMode, wasmExec } from "./wasmBridge";
+import { execLiveTabernetes } from "./tabernetesClient";
 import { loadUISettings } from "./components/GlobalModals";
 
 export function TerminalPane() {
@@ -39,7 +40,7 @@ export function TerminalPane() {
         term.write(`\r\n\x1b[38;5;114mroot@kf-wasm\x1b[0m:\x1b[38;5;111m${cwd}\x1b[0m# `);
       };
 
-      term.writeln("\x1b[38;5;111m[kube-forge NIGHTLY]\x1b[0m pure-browser Go/WASM shell (no backend, no Docker)");
+      term.writeln("\x1b[38;5;111m[kube-forge NIGHTLY]\x1b[0m browser shell — commands use live Tabernetes when its node is ready, otherwise the offline WASM simulator");
       term.writeln("\x1b[90mTry: kubectl get pods -A | ls /opt/course | cat /opt/course/... | help\x1b[0m");
       prompt();
 
@@ -52,7 +53,7 @@ export function TerminalPane() {
             history.push(cmd);
             histIdx = history.length;
             try {
-              const res = await wasmExec(cmd);
+              const res = (await execLiveTabernetes(cmd)) || (await wasmExec(cmd));
               cwd = res.cwd || cwd;
               if (res.stdout) term.write(res.stdout.replace(/\n/g, "\r\n"));
               if (res.stderr) term.write(`\x1b[31m${res.stderr.replace(/\n/g, "\r\n")}\x1b[0m`);

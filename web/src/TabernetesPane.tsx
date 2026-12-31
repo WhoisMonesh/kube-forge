@@ -71,7 +71,7 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
   return (
     <div className="terminal-pane" style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <div className="terminal-chrome">
-        <span>real Kubernetes control plane · Tabernetes (WASM, ~14 MB cached)</span>
+        <span>real Kubernetes control plane + in-browser kubelet · Tabernetes (WASM)</span>
         <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           {st.status === "ready" && (
             <>
