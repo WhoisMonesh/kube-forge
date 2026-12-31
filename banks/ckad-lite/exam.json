@@ -2,7 +2,7 @@
   "id": "ckad-lite",
   "title": "CKAD Full Lab (Parameterized)",
   "certification": "CKAD",
-  "description": "16 original parameterized CKAD tasks covering ConfigMaps, Secrets, Probes, Jobs/CronJobs, Init/Sidecar containers, Gateway API, SecurityContext, and NetworkPolicies.",
+  "description": "21-question randomized CKAD hands-on pool (16 domain-weighted tasks drawn per 2-hour exam): ConfigMaps, Secrets, Probes, Jobs/CronJobs, Init/Sidecar containers, Gateway API, SecurityContext, and NetworkPolicies.",
   "examType": "hands-on",
   "duration": "120m",
   "masteryDuration": "60m",
@@ -563,6 +563,156 @@
         {
           "label": "Network Policies",
           "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "title": "Partitioned Import Job Repeats One Slice",
+      "domain": "Application Design and Build",
+      "difficulty": "deep",
+      "weight": 6,
+      "targetSeconds": 480,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "import-lab",
+            "batch-intake"
+          ]
+        },
+        "job": {
+          "type": "slug",
+          "prefix": "import"
+        }
+      },
+      "docs": [
+        {
+          "label": "Indexed Job for Parallel Processing",
+          "url": "https://kubernetes.io/docs/tasks/job/indexed-parallel-processing-static/"
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "title": "Release Deadlocked on a Single-Pod Volume",
+      "domain": "Application Deployment",
+      "difficulty": "deep",
+      "weight": 8,
+      "targetSeconds": 540,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "ledger-lab",
+            "books-dev"
+          ]
+        },
+        "deploy": {
+          "type": "slug",
+          "prefix": "ledger"
+        }
+      },
+      "docs": [
+        {
+          "label": "Deployment Strategy",
+          "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy"
+        },
+        {
+          "label": "Volume Access Modes",
+          "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "title": "Slow Starter Killed Before It Is Up",
+      "domain": "Application Observability and Maintenance",
+      "difficulty": "core",
+      "weight": 8,
+      "targetSeconds": 480,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "catalog-lab",
+            "search-dev"
+          ]
+        },
+        "deploy": {
+          "type": "slug",
+          "prefix": "catalog"
+        },
+        "path": {
+          "type": "choice",
+          "choices": [
+            "/healthz",
+            "/livez"
+          ]
+        }
+      },
+      "docs": [
+        {
+          "label": "Configure Probes",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "title": "Deployment With No Pods in a Restricted Namespace",
+      "domain": "Application Environment, Configuration and Security",
+      "difficulty": "deep",
+      "weight": 6,
+      "targetSeconds": 540,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "locked-lab",
+            "secure-apps"
+          ]
+        },
+        "deploy": {
+          "type": "slug",
+          "prefix": "statements"
+        }
+      },
+      "docs": [
+        {
+          "label": "Pod Security Standards",
+          "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+        },
+        {
+          "label": "Security Context",
+          "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "title": "Every Other Request to the Service Fails",
+      "domain": "Services and Networking",
+      "difficulty": "core",
+      "weight": 7,
+      "targetSeconds": 420,
+      "params": {
+        "namespace": {
+          "type": "choice",
+          "choices": [
+            "orders-lab",
+            "shop-dev"
+          ]
+        },
+        "svc": {
+          "type": "slug",
+          "prefix": "orders"
+        }
+      },
+      "docs": [
+        {
+          "label": "Service Selectors",
+          "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
         }
       ]
     }

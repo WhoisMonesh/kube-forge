@@ -101,7 +101,7 @@ func TestReadyAndSecurityGates(t *testing.T) {
 	}
 	_ = json.NewDecoder(resp.Body).Decode(&ready)
 	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || !ready.Ready || ready.BankCount != 6 || ready.TotalQuestions != 243 {
+	if resp.StatusCode != http.StatusOK || !ready.Ready || ready.BankCount != 6 || ready.TotalQuestions != 248 {
 		t.Fatalf("unexpected /api/ready: %d %+v", resp.StatusCode, ready)
 	}
 

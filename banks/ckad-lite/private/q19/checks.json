@@ -1,0 +1,38 @@
+[
+  {
+    "id": "budget",
+    "desc": "Startup is tolerated for at least 60 seconds",
+    "kind": "script",
+    "points": 3,
+    "script": "check_budget.sh"
+  },
+  {
+    "id": "endpoint",
+    "desc": "Startup probe uses the health endpoint",
+    "kind": "k8s_jsonpath",
+    "points": 1,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.template.spec.containers[0].startupProbe.httpGet.path}:{.spec.template.spec.containers[0].startupProbe.httpGet.port}",
+    "equals": "{{.path}}:8080"
+  },
+  {
+    "id": "liveness",
+    "desc": "Liveness probe is unchanged",
+    "kind": "k8s_jsonpath",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "jsonpath": "{.spec.template.spec.containers[0].livenessProbe.httpGet.path} period={.spec.template.spec.containers[0].livenessProbe.periodSeconds} failures={.spec.template.spec.containers[0].livenessProbe.failureThreshold} delay={.spec.template.spec.containers[0].livenessProbe.initialDelaySeconds}",
+    "equals": "{{.path}} period=5 failures=3 delay="
+  },
+  {
+    "id": "ready",
+    "desc": "Pod is ready",
+    "kind": "k8s_replicas_ready",
+    "points": 2,
+    "namespace": "{{.namespace}}",
+    "resource": "deployment/{{.deploy}}",
+    "equals": "1"
+  }
+]
