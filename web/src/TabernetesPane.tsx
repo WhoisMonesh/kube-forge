@@ -74,15 +74,27 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
         <span>real Kubernetes control plane · Tabernetes (WASM, ~14 MB cached)</span>
         <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           {st.status === "ready" && (
-            <button
-              className="btn btn-sm btn-ghost"
-              onClick={() => {
-                void getActiveCluster()?.type("tour");
-              }}
-              title="Run interactive Tabernetes tour"
-            >
-              tour
-            </button>
+            <>
+              <button
+                className="btn btn-sm btn-ghost"
+                onClick={() => {
+                  void getActiveCluster()?.type("tour");
+                }}
+                title="Run interactive Tabernetes tour"
+              >
+                tour
+              </button>
+              <button
+                className="btn btn-sm btn-ghost"
+                onClick={() => {
+                  if (!window.confirm("Forget the local Tabernetes cluster, files in ~, and cached images? This cannot be undone.")) return;
+                  void getActiveCluster()?.shutdown({ purge: true }).finally(() => window.location.reload());
+                }}
+                title="Delete the persisted browser cluster, files, and images"
+              >
+                Forget local cluster
+              </button>
+            </>
           )}
           <span
             style={{

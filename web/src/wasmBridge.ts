@@ -166,16 +166,18 @@ async function ensureSessionClusterClean(
   cluster: NonNullable<ReturnType<typeof getActiveCluster>>,
   w: KfWasmRuntime,
   snap: SessionSnapshot,
-  forceClean = false
+  forceClean = false,
+  activeQuestionId?: string
 ): Promise<number> {
-  const key = `${snap.bankId}:${snap.seed}`;
+  const key = `${snap.bankId}:${snap.seed}:${activeQuestionId || "all"}`;
   if (!forceClean && lastCleanedSessionKey === key) return 0;
   const keepNs = new Set<string>();
-  if (snap.questions?.length) {
-    for (const qm of snap.questions) {
-      const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
-      for (const ns of extractNamespacesFromScript(assets.setup || "")) keepNs.add(ns);
-    }
+  const questions = activeQuestionId
+    ? snap.questions?.filter((qm) => qm.id === activeQuestionId) || []
+    : snap.questions || [];
+  for (const qm of questions) {
+    const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
+    for (const ns of extractNamespacesFromScript(assets.setup || "")) keepNs.add(ns);
   }
   const deleted = await cleanNonSystemNamespaces(cluster, keepNs);
   await ensureGatewayCRD(cluster);
@@ -577,7 +579,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
       ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
     }
     if (cluster && snap.examType === "hands-on" && snap.questions?.[0]) {
-      await ensureSessionClusterClean(cluster, w, snap, true);
+      await ensureSessionClusterClean(cluster, w, snap, true, snap.questions[0].id);
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${snap.questions[0].id}`);
       const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, snap.bankId === "capstone-incidents");
       for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
@@ -592,7 +594,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
       if (req.question) {
         const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
         if (snap.examType === "hands-on") {
-          await ensureSessionClusterClean(cluster, w, snap, false);
+          await ensureSessionClusterClean(cluster, w, snap, false, req.question);
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${req.question}`);
           const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, false, snap.bankId === "capstone-incidents");
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
