@@ -35,6 +35,7 @@ export default defineConfig({
     __KF_VERSION__: JSON.stringify(process.env.KF_VERSION || readVersion()),
     __KF_COMMIT__: JSON.stringify(readCommit()),
     __KF_WASM__: JSON.stringify(process.env.VITE_WASM_MODE === "1"),
+    __KF_WASM_BRANCH__: JSON.stringify(process.env.KF_UPDATE_BRANCH || process.env.GITHUB_REF_NAME || "dev"),
   },
   server: {
     port: 5173,

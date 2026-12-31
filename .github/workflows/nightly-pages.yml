@@ -39,6 +39,9 @@ jobs:
       - name: Validate question banks
         run: ./kf validate
       - name: Build Go WASM engine & export banks bundle
+        env:
+          KF_UPDATE_BRANCH: ${{ github.ref_name }}
+          KF_UPDATE_CHANNEL: ${{ github.ref_name == 'main' && 'stable' || 'nightly' }}
         run: |
           mkdir -p web/public/wasm
           python3 scripts/export_wasm_bundle.py
@@ -55,6 +58,7 @@ jobs:
         env:
           VITE_WASM_MODE: "1"
           VITE_BASE: "/kube-forge/"
+          KF_UPDATE_BRANCH: ${{ github.ref_name }}
         run: |
           npm ci
           npx tabernetes-assets public/tabernetes

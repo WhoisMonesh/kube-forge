@@ -42,22 +42,22 @@ type wasmBundle struct {
 }
 
 type engine struct {
-	banks    map[string]*wasmBankBundle
-	order    []string
-	cluster  *memCluster
-	history  []history.Attempt
-	results  *grader.Results
-	state    string // idle | running | ended
+	banks       map[string]*wasmBankBundle
+	order       []string
+	cluster     *memCluster
+	history     []history.Attempt
+	results     *grader.Results
+	state       string // idle | running | ended
 	bankID      string
 	mode        string
 	seed        string
 	retryOfSeed string
 	startAt     time.Time
-	durSec   int
-	qIDs     []string
-	params   map[string]map[string]string
-	answers  map[string][]int
-	focusQID string
+	durSec      int
+	qIDs        []string
+	params      map[string]map[string]string
+	answers     map[string][]int
+	focusQID    string
 }
 
 var eng *engine
@@ -329,6 +329,24 @@ func (e *engine) evalCheck(bb *wasmBankBundle, qid string, c bank.CheckSpec) gra
 		} else {
 			cr.Message = "endpoint count mismatch"
 		}
+	case "regex_match", "json_key", "yaml_key", "systemd_directive", "ini_value":
+		body, ok := e.cluster.Files[e.cluster.resolvePath(filePath)]
+		if !ok {
+			cr.Message = "file not found: " + filePath
+			return cr
+		}
+		behavioral := c
+		behavioral.Path = filePath
+		behavioral.Regex = render(c.Regex)
+		behavioral.Key = render(c.Key)
+		behavioral.Section = render(c.Section)
+		behavioral.Equals = equals
+		behavioral.Contains = contains
+		if applyWasmBehavioralCheck(&cr, behavioral, body) {
+			return cr
+		}
+		cr.Message = "unsupported behavioral check in WASM mode: " + c.Kind
+		return cr
 	case "file_contains":
 		body, ok := e.cluster.Files[e.cluster.resolvePath(filePath)]
 		if !ok {
@@ -459,7 +477,7 @@ func (e *engine) evalCheck(bb *wasmBankBundle, qid string, c bank.CheckSpec) gra
 				}
 			}
 			if allowWant && !allowUntrusted {
-				cr.Passed, cr.Earned, cr.Message = true, c.Points, "micro-segmentation verified (allowed role=" + wantRole + ", blocked untrusted)"
+				cr.Passed, cr.Earned, cr.Message = true, c.Points, "micro-segmentation verified (allowed role="+wantRole+", blocked untrusted)"
 			} else if allowUntrusted {
 				cr.Message = "rogue role=untrusted is still allowed"
 			} else {
@@ -718,7 +736,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			if el <= 0 || el > len(bb.Exam.Questions) {
 				el = len(bb.Exam.Questions)
 			}
-		addons := bb.Exam.Environment.Addons
+			addons := bb.Exam.Environment.Addons
 			if addons == nil {
 				addons = []string{}
 			}

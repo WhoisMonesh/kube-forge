@@ -5,7 +5,7 @@ declare const __KF_VERSION__: string;
 declare const __KF_COMMIT__: string;
 
 const REPO = "WhoisMonesh/kube-forge";
-const BRANCH = "dev";
+const BRANCH = typeof __KF_WASM_BRANCH__ === "string" && __KF_WASM_BRANCH__ ? __KF_WASM_BRANCH__ : "dev";
 const API_BASE = "https://api.github.com";
 
 interface VersionManifest {
@@ -64,7 +64,7 @@ export async function checkWasmUpdate(): Promise<UpdateStatus> {
   const curSha = currentCommit();
   const status: UpdateStatus = {
     repo: REPO,
-    channel: "nightly",
+    channel: BRANCH === "main" ? "stable" : "nightly",
     branch: BRANCH,
     mode: "wasm",
     currentVersion: curVer,
