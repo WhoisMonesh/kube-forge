@@ -1,3 +1,5 @@
+import { isWasmMode, wasmCall } from "./wasmBridge";
+
 export interface BankSummary {
   id: string;
   title: string;
@@ -122,6 +124,11 @@ export interface Attempt {
 }
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  if (isWasmMode()) {
+    const method = (init?.method || "GET").toUpperCase();
+    const body = typeof init?.body === "string" ? init.body : undefined;
+    return wasmCall<T>(method, url, body);
+  }
   const res = await fetch(url, init);
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));

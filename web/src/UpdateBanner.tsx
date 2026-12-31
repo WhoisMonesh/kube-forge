@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type UpdateStatus } from "./api";
+import { isWasmMode } from "./wasmBridge";
+import { checkWasmUpdate } from "./otaWasm";
 import {
   fetchLatestGitHubRelease,
   isNewerSemver,
@@ -25,18 +27,12 @@ function readAutoCheck(): boolean {
 
 function kindLabel(kind?: string): { text: string; cls: string } {
   switch (kind) {
-    case "fix":
-      return { text: "FIX", cls: "pill-green" };
-    case "feat":
-      return { text: "NEW", cls: "pill-blue" };
-    case "perf":
-      return { text: "PERF", cls: "pill-warn" };
-    case "docs":
-      return { text: "DOCS", cls: "" };
-    case "test":
-      return { text: "TEST", cls: "" };
-    default:
-      return { text: "UPD", cls: "" };
+    case "fix": return { text: "FIX", cls: "pill-green" };
+    case "feat": return { text: "NEW", cls: "pill-blue" };
+    case "perf": return { text: "PERF", cls: "pill-warn" };
+    case "docs": return { text: "DOCS", cls: "" };
+    case "test": return { text: "TEST", cls: "" };
+    default: return { text: "UPD", cls: "" };
   }
 }
 
@@ -90,20 +86,13 @@ export function useOtaUpdater(): UpdateController {
 
   const setAutoCheck = (v: boolean) => {
     setAutoCheckState(v);
-    try {
-      localStorage.setItem(AUTO_CHECK_KEY, v ? "1" : "0");
-    } catch {
-      // ignore
-    }
+    try { localStorage.setItem(AUTO_CHECK_KEY, v ? "1" : "0"); } catch { /* ignore */ }
   };
 
   const maybeAutoOpen = useCallback((st: UpdateStatus, forceOpen = false) => {
     if (!st.updateAvailable) return;
     const key = makeUpdateKey(st.latestVersion, st.latestCommit);
-    if (forceOpen) {
-      setModalOpen(true);
-      return;
-    }
+    if (forceOpen) { setModalOpen(true); return; }
     if (key === readSkippedKey()) return;
     if (isSnoozed()) return;
     setModalOpen(true);
@@ -113,24 +102,24 @@ export function useOtaUpdater(): UpdateController {
     setChecking(true);
     try {
       let st: UpdateStatus | null = null;
-      try {
-        st = await api.updateStatus(force);
-      } catch {
-        st = null;
+      if (isWasmMode()) {
+        st = await checkWasmUpdate().catch(() => null);
+      } else {
+        st = await api.updateStatus(force).catch(() => null);
       }
 
-      // Direct browser fallback to GitHub Releases API only when the backend check endpoint is unavailable/unreachable
-      // so healthy servers (and KF_UPDATE_DISABLED=1) do not trigger redundant unauthenticated api.github.com 403s.
+      // Direct browser fallback to GitHub Releases API only when running non-WASM and backend check endpoint
+      // is unavailable/unreachable so healthy servers (and KF_UPDATE_DISABLED=1) never trigger redundant 403s.
       const curVer = st?.currentVersion || (typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.7.1");
       const curCommit = st?.currentCommit || (typeof __KF_COMMIT__ !== "undefined" ? __KF_COMMIT__ : "");
-      if (!st) {
+      if (!isWasmMode() && !st) {
         const gh = await fetchLatestGitHubRelease("WhoisMonesh/kube-forge", force);
         if (gh && isNewerSemver(gh.version, curVer)) {
           st = {
             repo: "WhoisMonesh/kube-forge",
             channel: "stable",
             branch: "main",
-            mode: __KF_WASM__ ? "wasm" : "standalone",
+            mode: "standalone",
             currentVersion: curVer,
             currentCommit: curCommit,
             latestVersion: gh.version,
@@ -141,7 +130,7 @@ export function useOtaUpdater(): UpdateController {
             updateReason: "release",
             canDirectApply: false,
             canSelfUpdate: false,
-            applyMethod: __KF_WASM__ ? "wasm-reload" : "cli-update",
+            applyMethod: "cli-update",
             manualCommand: "kube-forge update",
             changelog: [],
             lastCheckedAt: new Date().toISOString(),
@@ -167,9 +156,7 @@ export function useOtaUpdater(): UpdateController {
           setApplying(true);
         } else if (applying && (st.state === "updated" || st.state === "restart-required" || st.state === "error")) {
           setApplying(false);
-          if (st.state === "updated") {
-            window.setTimeout(() => window.location.reload(), 1200);
-          }
+          if (st.state === "updated") window.setTimeout(() => window.location.reload(), 1200);
         }
         maybeAutoOpen(st, force);
       }
@@ -182,9 +169,7 @@ export function useOtaUpdater(): UpdateController {
     if (!autoCheck) return;
     checkNow(false);
     const id = window.setInterval(() => checkNow(false), CHECK_INTERVAL_MS);
-    const onVis = () => {
-      if (document.visibilityState === "visible") checkNow(false);
-    };
+    const onVis = () => { if (document.visibilityState === "visible") checkNow(false); };
     const onFocus = () => checkNow(false);
     const onManual = () => checkNow(true);
     document.addEventListener("visibilitychange", onVis);
@@ -199,7 +184,7 @@ export function useOtaUpdater(): UpdateController {
   }, [autoCheck, checkNow]);
 
   const startRestartWatcher = useCallback((oldCommit: string) => {
-    if (watchingRestartRef.current) return;
+    if (isWasmMode() || watchingRestartRef.current) return;
     watchingRestartRef.current = true;
     setWaitingRestart(true);
     setRestartTimedOut(false);
@@ -227,7 +212,7 @@ export function useOtaUpdater(): UpdateController {
   }, []);
 
   useEffect(() => {
-    if (status?.state !== "updating") return;
+    if (isWasmMode() || status?.state !== "updating") return;
     const oldCommit = status.currentCommit;
     const id = window.setInterval(() => {
       api.updateStatus(false).then((st) => {
@@ -237,9 +222,7 @@ export function useOtaUpdater(): UpdateController {
           if (st.state === "restart-required") startRestartWatcher(oldCommit);
           else if (st.state === "updated") window.setTimeout(() => window.location.reload(), 1200);
         }
-      }).catch(() => {
-        startRestartWatcher(oldCommit);
-      });
+      }).catch(() => startRestartWatcher(oldCommit));
     }, 1000);
     return () => window.clearInterval(id);
   }, [status?.state, status?.currentCommit, startRestartWatcher]);
@@ -250,10 +233,14 @@ export function useOtaUpdater(): UpdateController {
     setRestartTimedOut(false);
     setModalOpen(true);
 
-    if (status.mode === "wasm") {
+    if (status.mode === "wasm" || isWasmMode()) {
       if ("caches" in window) {
         const keys = await caches.keys().catch(() => []);
         await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
       }
       window.location.reload();
       return;
@@ -262,12 +249,10 @@ export function useOtaUpdater(): UpdateController {
     if (status.canDirectApply) {
       setApplying(true);
       try {
-        const st = await api.updateApply();
-        setStatus(st);
+        setStatus(await api.updateApply());
       } catch (e: unknown) {
         setApplying(false);
-        const msg = e instanceof Error ? e.message : String(e);
-        setStatus((prev) => (prev ? { ...prev, state: "error", error: msg } : prev));
+        setStatus((prev) => (prev ? { ...prev, state: "error", error: e instanceof Error ? e.message : String(e) } : prev));
       }
       return;
     }
@@ -299,17 +284,14 @@ export function useOtaUpdater(): UpdateController {
     }
   }, []);
 
-  const remindLater = useCallback(() => {
-    snoozeUpdate();
-    setModalOpen(false);
-  }, []);
+  const remindLater = useCallback(() => { snoozeUpdate(); setModalOpen(false); }, []);
 
   const skipVersion = useCallback(async () => {
     if (!status) return;
     const key = makeUpdateKey(status.latestVersion, status.latestCommit);
     writeSkippedKey(key);
     setSkippedKey(key);
-    await api.updateDismiss(status.latestCommit).catch(() => {});
+    if (!isWasmMode()) await api.updateDismiss(status.latestCommit).catch(() => {});
     setModalOpen(false);
   }, [status]);
 

@@ -25,6 +25,9 @@ import { UpgradesPanel } from "./components/UpgradesPanel";
 import { OperationsHub } from "./components/OperationsHub";
 import { LabTopologyStudio } from "./components/LabTopologyStudio";
 import { TerminalPane } from "./TerminalPane";
+import { TabernetesPane } from "./TabernetesPane";
+import { hasRegistryMirror } from "./tabernetesClient";
+import { isWasmMode } from "./wasmBridge";
 import { UpdateBanner, UpdateVersionPill, useOtaUpdater } from "./UpdateBanner";
 
 type Screen = "exams" | "mode" | "progress";
@@ -69,7 +72,9 @@ export function App() {
   const [tipsMd, setTipsMd] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
-  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster" | "topology">("terminal");
+  const [rightTab, setRightTab] = useState<"terminal" | "desktop" | "docs" | "cluster" | "tabernetes" | "topology">(
+    isWasmMode() ? "tabernetes" : "terminal"
+  );
   const [overview, setOverview] = useState<LabOverview | null>(null);
   const [nodesInfo, setNodesInfo] = useState<LabNodes | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
@@ -226,7 +231,7 @@ export function App() {
       <OperationsHub
         open={hubOpen}
         onClose={() => setHubOpen(false)}
-        onSessionChanged={() => refresh()}
+        onSessionChanged={() => { setActiveQ(0); refresh(); }}
         activeSessionRunning={session.state === "running"}
       />
       <FileEditorModal
@@ -430,7 +435,17 @@ export function App() {
     });
     setNoteText(localStorage.getItem(`kf.note.${session.seed}.${currentMeta.id}`) || "");
     api.question(currentMeta.id).then(setQDetail).catch((e) => setError(e.message));
-    api.focus(currentMeta.id).catch(() => {});
+    if (isWasmMode() && session.examType === "hands-on") {
+      api.focus(currentMeta.id)
+        .then(() => {
+          if (appInfo?.profile === "tabernetes-wasm") {
+            setSeedMsg(`Tabernetes ready — ${currentMeta.id} files & live resources seeded`);
+          }
+        })
+        .catch(() => {});
+    } else {
+      api.focus(currentMeta.id).catch(() => {});
+    }
   }, [session.state, currentMeta?.id, session.seed]);
 
   const openTips = async (bankId: string) => {
@@ -1082,20 +1097,31 @@ export function App() {
             <section className="terminal-pane" style={{ display: "flex", flexDirection: "column" }}>
               <div className="terminal-chrome" style={{ gap: "0.4rem" }}>
                 <div className="row" style={{ gap: "0.3rem" }}>
+                  {isWasmMode() && (
+                    <button
+                      className={`btn btn-sm ${rightTab === "tabernetes" ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                      onClick={() => setRightTab("tabernetes")}
+                    >
+                      Real K8s (WASM)
+                    </button>
+                  )}
                   <button
                     className={`btn btn-sm ${rightTab === "terminal" ? "btn-primary" : "btn-ghost"}`}
                     style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
                     onClick={() => setRightTab("terminal")}
                   >
-                    Terminal (xterm.js)
+                    {isWasmMode() ? "Terminal (Sim)" : "Terminal (xterm.js)"}
                   </button>
-                  <button
-                    className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
-                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
-                    onClick={() => setRightTab("desktop")}
-                  >
-                    Desktop + Firefox (noVNC)
-                  </button>
+                  {!isWasmMode() && (
+                    <button
+                      className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                      onClick={() => setRightTab("desktop")}
+                    >
+                      Desktop + Firefox (noVNC)
+                    </button>
+                  )}
                   <button
                     className={`btn btn-sm ${rightTab === "docs" ? "btn-primary" : "btn-ghost"}`}
                     style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
@@ -1154,13 +1180,36 @@ export function App() {
                     </>
                   )}
                   <span style={{ fontSize: "0.72rem", color: appInfo?.clusterReady ? "#63d68a" : "#e8c46a" }}>
-                    {appInfo?.clusterReady ? "● k3s live" : "○ local mode"}
+                    {isWasmMode()
+                      ? appInfo?.profile === "tabernetes-wasm"
+                        ? "● Tabernetes live"
+                        : "● WASM ready"
+                      : appInfo?.clusterReady
+                      ? "● k3s live"
+                      : "○ local mode"}
                   </span>
                 </div>
               </div>
               {seedMsg && (
                 <div style={{ padding: "0.3rem 0.85rem", fontSize: "0.76rem", background: "#1b2a4c", color: "#a8c4fc" }}>
                   {seedMsg}
+                </div>
+              )}
+              {isWasmMode() && (
+                <div style={{ flex: 1, display: rightTab === "tabernetes" ? "flex" : "none", flexDirection: "column", minHeight: 0 }}>
+                  <TabernetesPane
+                    onReady={() => {
+                      // Auto-clean stale namespaces from previous visits & seed the active question into real Tabernetes kube-apiserver once booted
+                      const curQ = session.questions?.[activeQ];
+                      if (curQ && session.examType === "hands-on") {
+                        setSeedMsg(`Cleaning stale namespaces & seeding ${curQ.id} into real kube-apiserver…`);
+                        api.focus(curQ.id)
+                          .then(() => setSeedMsg(`Tabernetes ready — ${curQ.id} files & live resources seeded`))
+                          .catch((err) => setSeedMsg(`Tabernetes seed warning for ${curQ.id}: ${err instanceof Error ? err.message : String(err)}`));
+                      }
+                      api.info().then(setAppInfo).catch(() => {});
+                    }}
+                  />
                 </div>
               )}
               {rightTab === "terminal" && <TerminalPane />}
@@ -1174,14 +1223,37 @@ export function App() {
                 ) : (
                   <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem", color: "#c3ccd9" }}>
                     <div style={{ maxWidth: 460, textAlign: "center", lineHeight: 1.6 }}>
-                      <h3 style={{ marginTop: 0, color: "#fff" }}>Full Linux Desktop + Restricted Firefox</h3>
-                      <p>
-                        Start the full containerized stack (<code>k3s</code> + <code>kf-proxy</code> + <code>kf-desktop</code> + <code>kf-server</code>) to unlock the live XFCE4 desktop, terminal, and allowlisted Firefox docs browser right inside this pane:
-                      </p>
-                      <pre style={{ background: "#161d2b", padding: "0.75rem", borderRadius: 8, textAlign: "left", overflowX: "auto" }}>
+                      <h3 style={{ marginTop: 0, color: "#fff" }}>
+                        {isWasmMode() ? "In-Browser WASM Sandbox & Real Control Plane Demos" : "Full Linux Desktop + Restricted Firefox"}
+                      </h3>
+                      {isWasmMode() ? (
+                        <>
+                          <p>
+                            You are running the <strong>NIGHTLY pure-browser WASM</strong> build — all <strong>243 questions</strong> (163 hands-on labs + 80 MCQs) execute locally in your browser with zero server or Docker required.
+                          </p>
+                          <p style={{ fontSize: "0.88rem", color: "#9aa7ba" }}>
+                            Want a real upstream Kubernetes control plane or Linux kernel in WASM? Explore these experimental demos alongside kube-forge:
+                          </p>
+                          <div style={{ display: "flex", gap: "0.6rem", justifyContent: "center", flexWrap: "wrap", margin: "0.9rem 0" }}>
+                            <a className="btn btn-primary btn-sm" href="https://jkroepke.de/tabernetes/" target="_blank" rel="noreferrer">
+                              Tabernetes (K8s WASM) ↗
+                            </a>
+                            <a className="btn btn-ghost btn-sm" href="https://unkernel.dev/" target="_blank" rel="noreferrer">
+                              Unkernel (Linux WASM) ↗
+                            </a>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            Start the full containerized stack (<code>k3s</code> + <code>kf-proxy</code> + <code>kf-desktop</code> + <code>kf-server</code>) to unlock the live XFCE4 desktop, terminal, and allowlisted Firefox docs browser right inside this pane:
+                          </p>
+                          <pre style={{ background: "#161d2b", padding: "0.75rem", borderRadius: 8, textAlign: "left", overflowX: "auto" }}>
 {`cd kube-forge
 ./kf up`}
-                      </pre>
+                          </pre>
+                        </>
+                      )}
                     </div>
                   </div>
                 )
@@ -1355,6 +1427,51 @@ export now="--force --grace-period=0"`}
                           </span>
                         ))}
                       </div>
+
+                      {isWasmMode() && hasRegistryMirror() && (
+                        <div className="row" style={{ fontSize: "0.78rem", gap: "0.5rem", flexWrap: "wrap" }}>
+                          <span className="pill pill-green">CORS registry mirror active</span>
+                          <button
+                            className="btn btn-sm"
+                            style={{ padding: "0.15rem 0.45rem", fontSize: "0.72rem" }}
+                            onClick={() => {
+                              const cur = localStorage.getItem("kf.tabernetes.registry") || "";
+                              const next = window.prompt("Optional custom Docker Hub CORS pull-through mirror URL (leave blank to use default Cloudflare mirror):", cur);
+                              if (next === null) return;
+                              if (next.trim()) localStorage.setItem("kf.tabernetes.registry", next.trim());
+                              else localStorage.removeItem("kf.tabernetes.registry");
+                              window.location.reload();
+                            }}
+                          >
+                            Change Mirror
+                          </button>
+                        </div>
+                      )}
+
+                      {isWasmMode() && !hasRegistryMirror() && events.some((e) => e.message.includes("no registry mirror") || e.message.includes("CORS")) && (
+                        <div className="callout callout-info" style={{ background: "#10203a", borderColor: "#2563eb", color: "#dbeafe", margin: 0, fontSize: "0.8rem", lineHeight: 1.45 }}>
+                          <strong>Browser WASM Note (No CORS Registry Mirror):</strong> Tabernetes runs a real upstream Kubernetes control plane (<code>kube-apiserver</code>, <code>kube-scheduler</code>, <code>kubectl</code>) in your tab, so all API/RBAC/NetworkPolicy/Service/CRD labs work natively. However, Docker Hub sends no CORS headers, so static GitHub Pages cannot pull <code>nginx</code>/<code>busybox</code> images directly — causing the <code>ErrImagePull</code> warnings below.
+                          <div className="row" style={{ gap: "0.45rem", marginTop: "0.5rem", flexWrap: "wrap" }}>
+                            <button
+                              className="btn btn-sm"
+                              style={{ background: "#1e3a5f", color: "#fff", border: "1px solid #3b82f6" }}
+                              onClick={() => {
+                                const cur = localStorage.getItem("kf.tabernetes.registry") || "";
+                                const next = window.prompt("Optional Docker Hub CORS pull-through mirror URL (leave blank to clear):", cur);
+                                if (next === null) return;
+                                if (next.trim()) localStorage.setItem("kf.tabernetes.registry", next.trim());
+                                else localStorage.removeItem("kf.tabernetes.registry");
+                                window.location.reload();
+                              }}
+                            >
+                              Set Registry Mirror
+                            </button>
+                            <span style={{ color: "#93c5fd" }}>
+                              Or run <code>kube-forge up</code> locally for real <code>k3s</code> containers.
+                            </span>
+                          </div>
+                        </div>
+                      )}
 
                       {podLog && (
                         <div className="callout" style={{ background: "#0b1120", borderColor: "#1e3a5f", margin: 0 }}>
@@ -1833,7 +1950,11 @@ export now="--force --grace-period=0"`}
           </nav>
         </div>
         <div className="navbar-right">
-          <span className="pill pill-blue">k3s lite + xterm.js</span>
+          {isWasmMode() ? (
+            <span className="pill pill-warn">NIGHTLY · Browser WASM</span>
+          ) : (
+            <span className="pill pill-blue">k3s lite + xterm.js</span>
+          )}
           <span className="pill pill-green">answer-key isolated</span>
           <button className="btn btn-sm" onClick={() => setHubOpen(true)}>⚡ SRE Hub</button>
           <button className="btn btn-sm" onClick={() => setCustomLabOpen(true)}>+ Create Lab</button>
@@ -2116,7 +2237,24 @@ export now="--force --grace-period=0"`}
               <p className="page-lead">Every completed Training, Mastery, and Exam attempt is stored locally on your machine.</p>
             </div>
             <div className="row">
-              <a className="btn btn-sm" href="/api/history/export" download="kube-forge-history.json">Export JSON</a>
+              {isWasmMode() ? (
+                <button
+                  className="btn btn-sm"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(history, null, 2)], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "kube-forge-history.json";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  Export JSON
+                </button>
+              ) : (
+                <a className="btn btn-sm" href="/api/history/export" download="kube-forge-history.json">Export JSON</a>
+              )}
               <button className="btn btn-sm" onClick={() => fileInputRef.current?.click()}>Import JSON</button>
               <input
                 ref={fileInputRef}

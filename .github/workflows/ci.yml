@@ -27,6 +27,8 @@ jobs:
         run: go test -count=1 ./internal/...
       - name: Build standalone server binary
         run: ./kf build
+      - name: Compile browser WASM engine
+        run: GOOS=js GOARCH=wasm go build -trimpath -o /tmp/kf-engine.wasm ./cmd/kf-wasm
       - name: Run live HTTP smoke check
         run: python3 scripts/smoke_check.py
 
