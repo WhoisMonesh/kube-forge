@@ -31,7 +31,7 @@ banner() {
                                              |___/      
 ART
   printf '\033[0m'
-  printf '  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE  |  243 original tasks\n\n'
+  printf '  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE  |  248 original tasks\n\n'
 }
 
 ensure_docker() {

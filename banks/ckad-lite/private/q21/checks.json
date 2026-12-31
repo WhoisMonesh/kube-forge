@@ -1,0 +1,26 @@
+[
+  {
+    "id": "selector",
+    "desc": "Service selects only the web Pods",
+    "kind": "k8s_jsonpath",
+    "points": 3,
+    "namespace": "{{.namespace}}",
+    "resource": "service/{{.svc}}",
+    "jsonpath": "{.spec.selector.app}/{.spec.selector.component}",
+    "equals": "{{.svc}}/web"
+  },
+  {
+    "id": "reach",
+    "desc": "20 requests in a row succeed",
+    "kind": "script",
+    "points": 3,
+    "script": "check_requests.sh"
+  },
+  {
+    "id": "worker",
+    "desc": "Worker still runs with its labels",
+    "kind": "script",
+    "points": 1,
+    "script": "check_worker.sh"
+  }
+]

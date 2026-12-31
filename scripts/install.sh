@@ -62,7 +62,7 @@ USAGE
                                              |___/      
 ART
     printf "%b" "${RESET}"
-    printf "  %bInteractive Installer%b  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (243 tasks)\n" "${BOLD}" "${RESET}"
+    printf "  %bInteractive Installer%b  |  CKA · CKAD · CKS · KCNA · KCSA · CAPSTONE (248 tasks)\n" "${BOLD}" "${RESET}"
     printf "  %s\n\n" "https://github.com/WhoisMonesh/kube-forge"
   }
 
@@ -340,7 +340,7 @@ ART
     if [ "$CAN_PROMPT" -eq 1 ]; then
       echo ""
       step "Step 1/4: Select kube-forge channel / branch"
-      printf "    1) %bmain%b    — Stable (latest fixes & all 243 tasks) %b[default]%b\n" "${BOLD}" "${RESET}" "${GREEN}" "${RESET}"
+      printf "    1) %bmain%b    — Stable (latest fixes & all 248 tasks) %b[default]%b\n" "${BOLD}" "${RESET}" "${GREEN}" "${RESET}"
       printf "    2) %bdev%b     — Nightly (WASM + experimental features)\n" "${BOLD}" "${RESET}"
       printf "    3) %bCustom%b  — Enter a specific branch or release tag (e.g. v0.7.1)\n" "${BOLD}" "${RESET}"
       pick_ref="$(prompt_tty "  Select [1-3] (default 1): ")"
