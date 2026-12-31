@@ -11,7 +11,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173",
+    command: "mkdir -p dist/kube-forge && cp -f dist/index.html dist/version.json dist/sw.js dist/kube-forge/ 2>/dev/null || true; cp -R dist/assets dist/wasm dist/tabernetes dist/kube-forge/ 2>/dev/null || true; npm run preview -- --host 127.0.0.1 --port 4173",
     url: "http://127.0.0.1:4173/kube-forge/",
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
