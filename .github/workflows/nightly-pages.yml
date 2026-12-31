@@ -45,13 +45,13 @@ jobs:
         run: |
           mkdir -p web/public/wasm
           python3 scripts/export_wasm_bundle.py
-          python3 scripts/generate_version_manifest.py
           GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/public/wasm/kf-engine.wasm ./cmd/kf-wasm
           WASM_EXEC="$(go env GOROOT)/lib/wasm/wasm_exec.js"
           if [ ! -f "$WASM_EXEC" ]; then
             WASM_EXEC="$(go env GOROOT)/misc/wasm/wasm_exec.js"
           fi
           cp "$WASM_EXEC" web/public/wasm/wasm_exec.js
+          python3 scripts/generate_version_manifest.py
           ls -lh web/public/wasm/
       - name: Type-check and build Vite static preview
         working-directory: web
@@ -65,6 +65,11 @@ jobs:
           ls -lh public/tabernetes/
           npx tsc --noEmit
           npm run build
+      - name: Run browser smoke test against built WASM site
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

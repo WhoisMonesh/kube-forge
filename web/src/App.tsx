@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
   type Analytics,
@@ -25,8 +25,10 @@ import { UpgradesPanel } from "./components/UpgradesPanel";
 import { OperationsHub } from "./components/OperationsHub";
 import { LabTopologyStudio } from "./components/LabTopologyStudio";
 import { TerminalPane } from "./TerminalPane";
-import { TabernetesPane } from "./TabernetesPane";
-import { hasRegistryMirror } from "./tabernetesClient";
+const TabernetesPane = lazy(() => import("./TabernetesPane").then((m) => ({ default: m.TabernetesPane })));
+function hasRegistryMirror(): boolean {
+  try { return Boolean(localStorage.getItem("kf.tabernetes.registry")); } catch { return false; }
+}
 import { isWasmMode } from "./wasmBridge";
 import { UpdateBanner, UpdateVersionPill, useOtaUpdater } from "./UpdateBanner";
 
@@ -1197,6 +1199,7 @@ export function App() {
               )}
               {isWasmMode() && (
                 <div style={{ flex: 1, display: rightTab === "tabernetes" ? "flex" : "none", flexDirection: "column", minHeight: 0 }}>
+                  <Suspense fallback={<div style={{ padding: 16, opacity: 0.75 }}>Loading Tabernetes WASM tools…</div>}>
                   <TabernetesPane
                     onReady={() => {
                       // Auto-clean stale namespaces from previous visits & seed the active question into real Tabernetes kube-apiserver once booted
@@ -1210,6 +1213,7 @@ export function App() {
                       api.info().then(setAppInfo).catch(() => {});
                     }}
                   />
+                  </Suspense>
                 </div>
               )}
               {rightTab === "terminal" && <TerminalPane />}

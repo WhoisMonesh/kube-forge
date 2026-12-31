@@ -20,8 +20,11 @@ interface VersionManifest {
   questionCount?: number;
   assets?: {
     wasm?: string;
+    wasmSha256?: string;
     wasmExec?: string;
+    wasmExecSha256?: string;
     banks?: string;
+    banksSha256?: string;
   };
   changelog?: UpdateChangeEntry[];
 }
@@ -50,6 +53,19 @@ function currentCommit(): string {
 function currentVersion(): string {
   if (typeof __KF_VERSION__ === "string" && __KF_VERSION__) return __KF_VERSION__;
   return "0.7.1";
+}
+
+async function sha256Hex(data: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifySha256(data: ArrayBuffer, expected: string | undefined, label: string): Promise<void> {
+  if (!expected) return;
+  const actual = await sha256Hex(data);
+  if (actual.toLowerCase() !== expected.toLowerCase()) {
+    throw new Error(`${label} integrity check failed (SHA-256 mismatch).`);
+  }
 }
 
 function sameCommit(a: string, b: string): boolean {
@@ -201,6 +217,7 @@ export async function applyWasmUpdate(
   if (!(bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d)) {
     throw new Error("Downloaded WASM payload failed integrity check (invalid magic bytes).");
   }
+  await verifySha256(wBuf, manifest.assets?.wasmSha256, "WASM payload");
   onProgress("Verified WASM binary integrity.", `WASM OK (${(wBuf.byteLength / 1024 / 1024).toFixed(2)} MB)`);
 
   // Pre-verify banks bundle JSON.
@@ -210,7 +227,10 @@ export async function applyWasmUpdate(
   if (!bRes.ok) {
     throw new Error(`Failed to fetch ${banksRel} (HTTP ${bRes.status})`);
   }
-  const bJson = (await bRes.json()) as { banks?: unknown[] };
+  const bBuf = await bRes.arrayBuffer();
+  await verifySha256(bBuf, manifest.assets?.banksSha256, "Question bank bundle");
+  let bJson: { banks?: unknown[] };
+  try { bJson = JSON.parse(new TextDecoder().decode(bBuf)) as { banks?: unknown[] }; } catch { throw new Error("Downloaded banks.json is not valid JSON."); }
   if (!Array.isArray(bJson.banks) || bJson.banks.length === 0) {
     throw new Error("Downloaded banks.json failed integrity check.");
   }

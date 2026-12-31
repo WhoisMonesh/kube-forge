@@ -1,0 +1,87 @@
+name: Stable WASM Browser Preview
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-stable
+  cancel-in-progress: true
+
+jobs:
+  build-wasm-pages:
+    name: Build Pure-Browser WASM Site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Validate question banks
+        run: ./kf validate
+      - name: Build Go WASM engine & export banks bundle
+        env:
+          KF_UPDATE_BRANCH: ${{ github.ref_name }}
+          KF_UPDATE_CHANNEL: stable
+        run: |
+          mkdir -p web/public/wasm
+          python3 scripts/export_wasm_bundle.py
+          GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/public/wasm/kf-engine.wasm ./cmd/kf-wasm
+          WASM_EXEC="$(go env GOROOT)/lib/wasm/wasm_exec.js"
+          if [ ! -f "$WASM_EXEC" ]; then
+            WASM_EXEC="$(go env GOROOT)/misc/wasm/wasm_exec.js"
+          fi
+          cp "$WASM_EXEC" web/public/wasm/wasm_exec.js
+          python3 scripts/generate_version_manifest.py
+          ls -lh web/public/wasm/
+      - name: Type-check and build Vite static preview
+        working-directory: web
+        env:
+          VITE_WASM_MODE: "1"
+          VITE_BASE: "/kube-forge/"
+          KF_UPDATE_BRANCH: ${{ github.ref_name }}
+        run: |
+          npm ci
+          npx tabernetes-assets public/tabernetes
+          ls -lh public/tabernetes/
+          npx tsc --noEmit
+          npm run build
+      - name: Run browser smoke test against built WASM site
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build-wasm-pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages-stable
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

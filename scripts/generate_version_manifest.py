@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate web/public/version.json for pure-browser WASM OTA updates."""
 import datetime
+import hashlib
 import json
 import os
 import subprocess
@@ -19,6 +20,17 @@ def classify_commit(msg: str) -> str:
         if l.startswith(prefix):
             return kind
     return "chore"
+
+
+def asset_sha256(rel: str) -> str:
+    path = ROOT / "web" / "public" / rel
+    if not path.is_file():
+        return ""
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main() -> int:
@@ -90,8 +102,11 @@ def main() -> int:
         "questionCount": question_count,
         "assets": {
             "wasm": "wasm/kf-engine.wasm",
+            "wasmSha256": asset_sha256("wasm/kf-engine.wasm"),
             "wasmExec": "wasm/wasm_exec.js",
+            "wasmExecSha256": asset_sha256("wasm/wasm_exec.js"),
             "banks": "wasm/banks.json",
+            "banksSha256": asset_sha256("wasm/banks.json"),
         },
         "changelog": changelog,
     }
