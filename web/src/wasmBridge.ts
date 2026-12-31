@@ -38,6 +38,7 @@ import {
   getInstalledGatewayCRDCount,
   getTabernetesNodes,
   getTabernetesOverview,
+  isTabernetesNodeReady,
   gradeQuestionOnTabernetes,
   readFileFromTabernetes,
   runSetupInTabernetes,
@@ -316,7 +317,7 @@ async function gradeAllOnTabernetes(w: KfWasmRuntime): Promise<Results> {
   const baseRes = rawWasmCall<Results>(w, "POST", "/api/questions/check-all");
   const cluster = getActiveCluster();
   const isCapstone = snap.bankId === "capstone-incidents";
-  if (!cluster || snap.examType !== "hands-on" || !snap.questions?.length) {
+  if (!cluster || !isTabernetesNodeReady() || snap.examType !== "hands-on" || !snap.questions?.length) {
     return baseRes;
   }
   const t0 = performance.now();
@@ -382,8 +383,8 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     return {
       ...base,
       version: cluster ? `v${ver}-nightly (Tabernetes)` : `v${ver}-nightly (WASM)`,
-      profile: cluster ? "tabernetes-wasm" : "wasm-browser",
-      clusterReady: true,
+      profile: cluster ? (isTabernetesNodeReady() ? "tabernetes-wasm" : "tabernetes-control-plane") : "wasm-browser",
+      clusterReady: Boolean(cluster),
     } as T;
   }
 
@@ -645,7 +646,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (checkMatch) {
     const qid = checkMatch[1];
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
-    if (cluster && snap.examType === "hands-on") {
+    if (cluster && isTabernetesNodeReady() && snap.examType === "hands-on") {
       if (snap.bankId === "capstone-incidents") await syncCapstoneFilesFromTabernetes(cluster, qid);
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
       return (await gradeQuestionOnTabernetes(cluster, assets)) as T;

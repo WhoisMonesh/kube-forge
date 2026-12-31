@@ -35,6 +35,7 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
   onReadyRef.current = onReady;
   const [st, setSt] = useState<TabernetesState>({
     status: "downloading",
+    nodeReady: false,
     loaded: 0,
     total: 0,
     cached: false,
@@ -104,7 +105,7 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
             {st.status === "idle" && "○ starting..."}
             {st.status === "downloading" && `● downloading WASM (${pct}%)`}
             {st.status === "booting" && "● booting kube-apiserver..."}
-            {st.status === "ready" && "● real K8s ready"}
+            {st.status === "ready" && (st.nodeReady ? "● real K8s + kubelet ready" : "● control plane ready · Sim Shell fallback")}
             {st.status === "error" && "● boot failed (use Sim Shell)"}
           </span>
         </span>
@@ -116,6 +117,11 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
             {st.status === "downloading"
               ? `Auto-loading Tabernetes control plane WASM… ${pct}% ${st.cached ? "(cached)" : ""}`
               : "Starting kube-apiserver, controller-manager, scheduler, and in-memory etcdshim…"}
+          </div>
+        )}
+        {st.error && st.status === "ready" && (
+          <div style={{ padding: "0.65rem 0.9rem", fontSize: "0.84rem", color: "#f5c26b", borderBottom: "1px solid #5c4a24" }}>
+            Control plane is ready, but the in-browser workload node is unavailable: {st.error}. Workload commands and grading use the offline simulator until a registry mirror is configured.
           </div>
         )}
         {st.status === "error" && (

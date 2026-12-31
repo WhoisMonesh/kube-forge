@@ -1185,6 +1185,8 @@ export function App() {
                     {isWasmMode()
                       ? appInfo?.profile === "tabernetes-wasm"
                         ? "● Tabernetes live"
+                        : appInfo?.profile === "tabernetes-control-plane"
+                        ? "● Tabernetes control plane · Sim workload fallback"
                         : "● WASM ready"
                       : appInfo?.clusterReady
                       ? "● k3s live"

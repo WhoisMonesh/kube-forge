@@ -6,6 +6,7 @@ export type TabernetesStatus = "idle" | "downloading" | "booting" | "ready" | "e
 
 export interface TabernetesState {
   status: TabernetesStatus;
+  nodeReady: boolean;
   loaded: number;
   total: number;
   cached: boolean;
@@ -47,11 +48,13 @@ export interface RenderedAssets {
 
 let activeCluster: Cluster | null = null;
 let readyPromise: Promise<Cluster> | null = null;
+let nodeReady = false;
 let booted = false;
 const seededQids = new Set<string>();
 const listeners = new Set<(s: TabernetesState) => void>();
 let currentState: TabernetesState = {
   status: "idle",
+  nodeReady: false,
   loaded: 0,
   total: 0,
   cached: false,
@@ -75,6 +78,10 @@ export function getTabernetesState(): TabernetesState {
 
 export function getActiveCluster(): Cluster | null {
   return currentState.status === "ready" ? activeCluster : null;
+}
+
+export function isTabernetesNodeReady(): boolean {
+  return nodeReady;
 }
 
 export const GATEWAY_CLASS_CRD = `apiVersion: apiextensions.k8s.io/v1
@@ -441,14 +448,22 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       });
       activeCluster = cluster;
       await cluster.ready;
+      let nodeError = "";
+      nodeReady = false;
       if (cluster.node) {
         emit({ status: "booting", error: "Starting the in-browser kubelet/containerd node…" });
-        const node = await cluster.node;
-        await node.ready;
+        try {
+          const node = await cluster.node;
+          await node.ready;
+          nodeReady = true;
+        } catch (err) {
+          nodeError = err instanceof Error ? err.message : String(err);
+          console.warn("[kube-forge] Tabernetes node unavailable; keeping control plane and simulator fallback", nodeError);
+        }
       }
-      // Register minimal Gateway API HTTPRoute CRD so Gateway API labs (cka-lite q02/q49/q50, ckad-lite q02, cks-lab q18) seed cleanly in real Tabernetes.
+      // Register minimal Gateway API HTTPRoute CRD so control-plane labs still work without a node.
       await ensureGatewayCRD(cluster);
-      emit({ status: "ready" });
+      emit({ status: "ready", nodeReady, error: nodeError });
       return cluster;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -466,7 +481,7 @@ export function isTabernetesBooted(): boolean {
 
 export async function execLiveTabernetes(command: string): Promise<{ stdout: string; stderr: string; code: number; cwd: string } | null> {
   const cluster = getActiveCluster();
-  if (!cluster) return null;
+  if (!cluster || !nodeReady) return null;
   const result = await cluster.exec(command);
   return { stdout: result.stdout || "", stderr: result.stderr || "", code: result.exitCode, cwd: "/opt/course" };
 }
