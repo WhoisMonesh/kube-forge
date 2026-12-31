@@ -1105,6 +1105,10 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			cc.Params = nil
 			checks = append(checks, cc)
 		}
+		scripts := map[string]string{}
+		for name, body := range asset.Scripts {
+			scripts[name], _ = bank.RenderText(body, params)
+		}
 		return map[string]any{
 			"bankId":   bb.Exam.ID,
 			"examType": bb.Exam.ExamType,
@@ -1114,6 +1118,7 @@ func (e *engine) handleAPI(method, rawPath, body string) (any, error) {
 			"weight":   q.Weight,
 			"setup":    setup,
 			"checks":   checks,
+			"scripts":  scripts,
 			"params":   params,
 		}, nil
 	case p == "/api/questions/check-all":

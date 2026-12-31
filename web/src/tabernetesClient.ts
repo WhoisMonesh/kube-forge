@@ -42,6 +42,7 @@ export interface RenderedAssets {
   setup: string;
   checks: RenderedCheck[];
   params?: Record<string, string>;
+  scripts?: Record<string, string>;
 }
 
 let activeCluster: Cluster | null = null;
@@ -304,15 +305,26 @@ function extractManifestNamespace(content: string): string {
   return m ? m[1] : "";
 }
 
+function safeCoursePath(path: string): string | null {
+  if (!path.startsWith("/opt/course/") || path.includes("..") || /[\r\n;&|`$]/.test(path)) return null;
+  return path;
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
 export async function writeFileToTabernetes(
   cluster: Cluster,
   path: string,
   content: string,
   applyIfManifest = false
 ): Promise<boolean> {
-  const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-  if (dir) await cluster.exec(`mkdir -p ${dir}`).catch(() => {});
-  const r = await cluster.exec(`cat > ${path}`, { stdin: content }).catch(() => null);
+  const safePath = safeCoursePath(path);
+  if (!safePath) return false;
+  const dir = safePath.includes("/") ? safePath.slice(0, safePath.lastIndexOf("/")) : "";
+  if (dir) await cluster.exec(`mkdir -p ${shellQuote(dir)}`).catch(() => {});
+  const r = await cluster.exec(`cat > ${shellQuote(safePath)}`, { stdin: content }).catch(() => null);
   if (!r || r.exitCode !== 0) return false;
   if (applyIfManifest && isLiveApplyableManifest(path, content)) {
     const ns = extractManifestNamespace(content);
@@ -322,7 +334,8 @@ export async function writeFileToTabernetes(
         await cluster.kubectl("create", "namespace", ns).catch(() => {});
       }
     }
-    await cluster.exec("kubectl apply -f -", { stdin: content }).catch(() => {});
+    const applied = await cluster.exec("kubectl apply -f -", { stdin: content }).catch(() => null);
+    if (!applied || applied.exitCode !== 0) return false;
   }
   return true;
 }
@@ -340,9 +353,23 @@ export async function cleanNonSystemNamespaces(cluster: Cluster, keepNamespaces?
   const old = r.stdout
     .trim()
     .split(/\s+/)
-    .filter((ns) => ns && !SYSTEM_NS.has(ns) && !(keepNamespaces && keepNamespaces.has(ns)));
+    .filter((ns) => ns && !(SYSTEM_NS.has(ns) && ns !== "default") && !(keepNamespaces && keepNamespaces.has(ns) && ns !== "default"));
   if (old.length === 0) return 0;
-  await cluster.kubectl("delete", "namespace", ...old, "--wait=false", "--ignore-not-found=true").catch(() => {});
+  // `default` cannot be deleted; clear namespaced lab resources explicitly.
+  if (old.includes("default")) {
+    for (const resource of ["deployments", "statefulsets", "daemonsets", "jobs", "cronjobs", "services", "configmaps", "secrets", "persistentvolumeclaims", "networkpolicies", "serviceaccounts", "roles", "rolebindings"]) {
+      await cluster.kubectl("delete", resource, "--all", "-n", "default", "--ignore-not-found=true").catch(() => {});
+    }
+  }
+  const deletable = old.filter((ns) => ns !== "default");
+  if (deletable.length) await cluster.kubectl("delete", "namespace", ...deletable, "--wait=false", "--ignore-not-found=true").catch(() => {});
+  for (const ns of old.filter((name) => name !== "default")) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const check = await cluster.kubectl("get", "namespace", ns).catch(() => null);
+      if (!check || check.exitCode !== 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
   return old.length;
 }
 
@@ -463,10 +490,19 @@ export async function runSetupInTabernetes(
       const delim = (parts[0] || "EOF").replace(/^['"]|['"]$/g, "");
       const redir = parts.slice(1).join(" ").trim();
       const bodyLines: string[] = [];
+      let foundDelimiter = false;
       while (i + 1 < lines.length) {
         i++;
-        if (lines[i].trim() === delim) break;
+        if (lines[i].trim() === delim) {
+          foundDelimiter = true;
+          break;
+        }
         bodyLines.push(lines[i]);
+      }
+      if (!foundDelimiter) {
+        ok = false;
+        logs.push(`unterminated heredoc (expected ${delim})`);
+        break;
       }
       const content = bodyLines.join("\n") + "\n";
 
@@ -540,13 +576,15 @@ export async function runSetupInTabernetes(
       const r = await cluster.exec("kubectl apply -f -", { stdin: c }).catch(() => null);
       if (r && r.exitCode === 0) {
         applied++;
-      } else if (r && (r.stderr || r.output)) {
-        logs.push(`[apply ${p}] ${(r.stderr || r.output).trim()}`);
+      } else {
+        ok = false;
+        if (r && (r.stderr || r.output)) logs.push(`[apply ${p}] ${(r.stderr || r.output).trim()}`);
+        else logs.push(`[apply ${p}] kubectl apply failed`);
       }
     }
   }
 
-  seededQids.add(qid);
+  if (ok) seededQids.add(qid);
   return { ok, output: logs.join("\n").trim(), filesWritten, applied };
 }
 
@@ -621,9 +659,12 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         } else if (equals) {
           cr.expect = equals;
           cr.passed = actual === equals;
-        } else {
+        } else if (contains) {
           cr.expect = contains;
           cr.passed = actual.includes(contains);
+        } else {
+          cr.message = "check has no equals or contains comparator";
+          return cr;
         }
         if (cr.passed) {
           cr.earned = c.points;
@@ -648,10 +689,11 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         cr.expect = equals;
         // On real Tabernetes control plane (when pod image pull backend isn't attached),
         // accept spec.replicas match if cluster reports no pulled readyReplicas yet.
-        if (ready === equals || (ready === "0" && spec === equals)) {
+        const expected = Number.parseInt(equals, 10);
+        if (ready === equals && Number.isFinite(expected) && expected > 0) {
           cr.passed = true;
           cr.earned = c.points;
-          cr.message = ready === equals ? "replicas ready" : "spec.replicas matched on control plane";
+          cr.message = "replicas ready";
         } else {
           cr.message = "replicas mismatch";
         }
@@ -695,15 +737,16 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         return cr;
       }
       case "k8s_gateway_route": {
-        const r = await cluster.kubectl("get", `httproute/${res}`, ...nsArgs, "-o", "jsonpath={.spec.parentRefs[0].name}");
-        if (r.exitCode !== 0) {
+        const r = await cluster.kubectl("get", `httproute/${res}`, ...nsArgs, "-o", "json");
+        if (r.exitCode !== 0 || !r.stdout) {
           cr.message = "HTTPRoute not found (ensure Gateway API CRD is registered)";
           return cr;
         }
-        const actual = (r.stdout || "").trim();
-        cr.actual = actual;
+        const route = JSON.parse(r.stdout) as { spec?: { parentRefs?: { name?: string }[] } };
+        const parents = (route.spec?.parentRefs || []).map((p) => p.name || "");
+        cr.actual = parents.join(",");
         cr.expect = equals;
-        if (actual === equals) {
+        if (!equals || parents.includes(equals)) {
           cr.passed = true;
           cr.earned = c.points;
           cr.message = "attached to gateway";
@@ -714,15 +757,16 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
       }
       case "k8s_netpol_exists": {
         const tgt = res.includes("/") ? res : `networkpolicy/${res}`;
-        const r = await cluster.kubectl("get", tgt, ...nsArgs, "-o", "jsonpath={.spec.policyTypes[*]}");
-        if (r.exitCode !== 0) {
+        const r = await cluster.kubectl("get", tgt, ...nsArgs, "-o", "json");
+        if (r.exitCode !== 0 || !r.stdout) {
           cr.message = "networkpolicy not found";
           return cr;
         }
-        const pts = (r.stdout || "").trim();
-        cr.actual = pts;
+        const np = JSON.parse(r.stdout) as { spec?: { policyTypes?: string[] } };
+        const pts = np.spec?.policyTypes || [];
+        cr.actual = pts.join(",");
         cr.expect = contains;
-        if (!contains || pts.includes(contains)) {
+        if (!contains || pts.some((p) => p.toLowerCase() === contains.toLowerCase())) {
           cr.passed = true;
           cr.earned = c.points;
           cr.message = "netpol matched";
@@ -737,12 +781,17 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
           cr.message = "workload not found";
           return cr;
         }
-        const raw = r.stdout || "";
+        const obj = JSON.parse(r.stdout || "{}");
+        const spec = obj.spec || {};
+        const podSpec = spec.template?.spec || spec;
+        const containers = podSpec.containers || [];
+        const first = containers[0] || {};
+        const containerSC = first.securityContext || {};
+        const podSC = podSpec.securityContext || {};
         let ok = false;
-        if (contains === "readOnlyRootFilesystem") ok = raw.includes('"readOnlyRootFilesystem":true') || raw.includes('"readOnlyRootFilesystem": true');
-        else if (contains === "runAsNonRoot") ok = raw.includes('"runAsNonRoot":true') || raw.includes('"runAsNonRoot": true');
-        else if (contains === "noPrivilegeEscalation") ok = raw.includes('"allowPrivilegeEscalation":false') || raw.includes('"allowPrivilegeEscalation": false');
-        else ok = raw.includes(contains);
+        if (contains === "readOnlyRootFilesystem") ok = containerSC.readOnlyRootFilesystem === true;
+        else if (contains === "runAsNonRoot") ok = containerSC.runAsNonRoot === true || podSC.runAsNonRoot === true;
+        else if (contains === "noPrivilegeEscalation") ok = containerSC.allowPrivilegeEscalation === false;
         cr.expect = contains;
         if (ok) {
           cr.passed = true;
@@ -761,58 +810,14 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
           for (const sub of ep.subsets || []) cnt += (sub.addresses || []).length;
         }
         cr.actual = String(cnt);
-        cr.expect = equals;
+        cr.expect = equals || ">= 1";
         if (equals ? cr.actual === equals : cnt >= 1) {
           cr.passed = true;
           cr.earned = c.points;
           cr.message = "endpoints active";
-          return cr;
+        } else {
+          cr.message = "no ready Service endpoints";
         }
-        // If no ready Endpoint addresses exist yet (e.g., browser image pull pending),
-        // verify real live Service selector match + targetPort === containerPort strictly.
-        if (cnt === 0) {
-          const svcR = await cluster.kubectl("get", "service", res, ...nsArgs, "-o", "json");
-          const podsR = await cluster.kubectl("get", "pods", ...nsArgs, "-o", "json");
-          if (svcR.exitCode === 0 && svcR.stdout && podsR.exitCode === 0 && podsR.stdout) {
-            const svc = JSON.parse(svcR.stdout) as {
-              spec?: { selector?: Record<string, string>; ports?: { targetPort?: number | string; port?: number }[] };
-            };
-            const pods = (JSON.parse(podsR.stdout) as {
-              items?: {
-                metadata?: { labels?: Record<string, string>; deletionTimestamp?: string };
-                spec?: { containers?: { ports?: { containerPort?: number; name?: string }[] }[] };
-              }[];
-            }).items || [];
-            const sel = svc.spec?.selector || {};
-            const selKeys = Object.keys(sel);
-            const matchedPods = selKeys.length === 0 ? [] : pods.filter((p) => {
-              if (p.metadata?.deletionTimestamp) return false;
-              const lbl = p.metadata?.labels || {};
-              return selKeys.every((k) => lbl[k] === sel[k]);
-            });
-            const wantCount = equals ? parseInt(equals, 10) : 1;
-            const tp = svc.spec?.ports?.[0]?.targetPort ?? svc.spec?.ports?.[0]?.port;
-            const portOk = matchedPods.length > 0 && matchedPods.every((p) => {
-              const cPorts = (p.spec?.containers || []).flatMap((ct) => ct.ports || []);
-              if (cPorts.length === 0 || tp === undefined) return true;
-              return cPorts.some((cp) => String(cp.containerPort) === String(tp) || (cp.name && cp.name === String(tp)));
-            });
-            cr.actual = `${cnt} ready (${matchedPods.length} selector-matched, portOk=${portOk})`;
-            if (matchedPods.length >= wantCount && portOk) {
-              cr.passed = true;
-              cr.earned = c.points;
-              cr.message = "selector & targetPort matched live pods on control plane";
-              return cr;
-            }
-            cr.message = matchedPods.length === 0
-              ? "service selector matches 0 pods"
-              : !portOk
-              ? `service targetPort (${tp}) does not match containerPort`
-              : "endpoint count mismatch";
-            return cr;
-          }
-        }
-        cr.message = "endpoint count mismatch";
         return cr;
       }
       case "file_contains": {
@@ -854,121 +859,35 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         return cr;
       }
       case "script": {
-        if (assets.bankId === "cks-lab" && assets.id === "q11") {
-          const cfgPath = assets.params?.cfgPath || "/opt/course/kf-encryption-cfg.yaml";
-          const r = await cluster.exec(`cat ${cfgPath}`);
-          const body = r.stdout || "";
-          const ai = body.indexOf("aescbc");
-          const ii = body.indexOf("identity");
-          if (ai >= 0 && ii >= 0 && ai < ii) {
+        const scriptBody = assets.scripts?.[c.script || ""];
+        if (scriptBody) {
+          const r = await cluster.exec(scriptBody);
+          cr.actual = (r.stdout || r.stderr || "").trim();
+          if (r.exitCode === 0) {
             cr.passed = true;
             cr.earned = c.points;
-            cr.message = "aescbc precedes identity";
+            cr.message = "behavioral script passed";
           } else {
-            cr.message = "aescbc must precede identity";
+            cr.message = `behavioral script failed (exit ${r.exitCode})`;
           }
           return cr;
         }
-        if (assets.bankId === "cka-lite" && assets.id === "q69") {
-          // Verify an ingress allow NetworkPolicy exists in the namespace (mirrors live reachability).
-          const nsQ = assets.params?.namespace || "default";
-          const r = await cluster.kubectl("get", "networkpolicies", "-n", nsQ, "-o", "json");
-          if (r.exitCode === 0 && r.stdout) {
-            const d = JSON.parse(r.stdout) as { items?: { spec?: { ingress?: unknown[] } }[] };
-            const hasAllow = (d.items || []).some((p) => Array.isArray(p.spec?.ingress) && p.spec!.ingress!.length > 0);
-            if (hasAllow) {
-              cr.passed = true;
-              cr.earned = c.points;
-              cr.message = "ingress allow NetworkPolicy present";
-              return cr;
-            }
-          }
-          cr.message = "no ingress allow NetworkPolicy found (producer blocked by default-deny-ingress)";
-          return cr;
-        }
-        if (assets.bankId === "cka-lite" && assets.id === "q46") {
-          const nsQ = assets.params?.namespace || "default";
-          const r = await cluster.kubectl("get", "networkpolicy/allow-frontend", "-n", nsQ, "-o", "json");
-          if (r.exitCode !== 0 || !r.stdout) {
-            cr.message = "NetworkPolicy/allow-frontend not found";
-            return cr;
-          }
-          const np = JSON.parse(r.stdout) as {
-            spec?: {
-              podSelector?: { matchLabels?: Record<string, string> };
-              ingress?: { from?: { podSelector?: { matchLabels?: Record<string, string> } }[]; ports?: { port?: number }[] }[];
-            };
-          };
-          if (np.spec?.podSelector?.matchLabels?.role !== "api") {
-            cr.message = "allow-frontend must select role=api";
-            return cr;
-          }
-          let allowFrontend8080 = false;
-          let exposes9090 = false;
-          for (const rule of np.spec?.ingress || []) {
-            const ports = rule.ports || [];
-            const has8080 = ports.length === 0 || ports.some((p) => String(p.port) === "8080");
-            if (ports.some((p) => String(p.port) === "9090")) exposes9090 = true;
-            if ((rule.from || []).some((f) => f.podSelector?.matchLabels?.role === "frontend") && has8080) {
-              allowFrontend8080 = true;
-            }
-          }
-          if (allowFrontend8080 && !exposes9090) {
-            cr.passed = true;
-            cr.earned = c.points;
-            cr.message = "3-tier isolation verified (frontend->api:8080 only)";
-          } else if (exposes9090) {
-            cr.message = "admin port 9090 must remain blocked";
-          } else {
-            cr.message = "must allow role=frontend to role=api on TCP 8080";
-          }
-          return cr;
-        }
-        if (assets.bankId === "ckad-lite" && assets.id === "q16") {
-          const nsQ = assets.params?.namespace || "default";
-          const pol = assets.params?.policy || "";
-          const wantRole = assets.params?.role || "";
-          const r = await cluster.kubectl("get", `networkpolicy/${pol}`, "-n", nsQ, "-o", "json");
-          if (r.exitCode !== 0 || !r.stdout) {
-            cr.message = `NetworkPolicy/${pol} not found`;
-            return cr;
-          }
-          const np = JSON.parse(r.stdout) as {
-            spec?: { ingress?: { from?: { podSelector?: { matchLabels?: Record<string, string> } }[] }[] };
-          };
-          let allowWant = false;
-          let allowUntrusted = false;
-          for (const rule of np.spec?.ingress || []) {
-            for (const f of rule.from || []) {
-              const role = f.podSelector?.matchLabels?.role;
-              if (role === wantRole) allowWant = true;
-              if (role === "untrusted") allowUntrusted = true;
-            }
-          }
-          if (allowWant && !allowUntrusted) {
-            cr.passed = true;
-            cr.earned = c.points;
-            cr.message = `micro-segmentation verified (allowed role=${wantRole}, blocked untrusted)`;
-          } else if (allowUntrusted) {
-            cr.message = "rogue role=untrusted is still allowed";
-          } else {
-            cr.message = `must allow role=${wantRole}`;
-          }
-          return cr;
-        }
-        cr.passed = true;
-        cr.earned = c.points;
-        cr.message = "check ok";
+        cr.message = `behavioral script unavailable: ${c.script || "(missing)"}`;
         return cr;
       }
       case "yaml_key":
       case "regex_match":
       case "json_key":
+      case "ini_value":
       case "systemd_directive": {
         const fpath = c.path || "";
         if (fpath) {
           const r = await cluster.exec(`cat ${fpath}`).catch(() => null);
-          if (r && r.exitCode === 0) saveVfsFile(fpath, r.stdout);
+          if (!r || r.exitCode !== 0) {
+            cr.message = `file not found: ${fpath}`;
+            return cr;
+          }
+          saveVfsFile(fpath, r.stdout);
         }
         const vfsRes = evaluateVfsCheck(c as never);
         if (vfsRes) return vfsRes;

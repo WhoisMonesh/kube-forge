@@ -658,7 +658,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
 
   if (path === "/api/session/end") {
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
-    if ((cluster || snap.bankId === "capstone-incidents") && snap.examType === "hands-on") {
+    if (cluster && snap.examType === "hands-on") {
       const graded = await gradeAllOnTabernetes(w);
       // Mark session ended in WASM engine without duplicating the Tabernetes-graded attempt
       rawWasmCall(w, "POST", "/api/session/end");
