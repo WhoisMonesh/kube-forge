@@ -185,7 +185,7 @@ func (e *engine) evalCheck(bb *wasmBankBundle, qid string, c bank.CheckSpec) gra
 			cr.Message = "failed to read resource"
 			return cr
 		}
-		actual := strings.TrimSpace(evalJSONPath(o, jp))
+		actual := strings.TrimSpace(formatJSONPathTemplate(o, jp))
 		cr.Actual = actual
 		if c.Absent {
 			if equals != "" {

@@ -98,9 +98,9 @@ func (c *memCluster) seedDefaults() {
 	}
 	c.Objects["ClusterRoleBinding/kf-bootstrap-admin"] = map[string]any{
 		"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRoleBinding",
-		"metadata":   map[string]any{"name": "kf-bootstrap-admin"},
-		"subjects":   []any{map[string]any{"kind": "Group", "name": "system:masters"}},
-		"roleRef":    map[string]any{"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "cluster-admin"},
+		"metadata": map[string]any{"name": "kf-bootstrap-admin"},
+		"subjects": []any{map[string]any{"kind": "Group", "name": "system:masters"}},
+		"roleRef":  map[string]any{"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "cluster-admin"},
 	}
 	c.Objects["Pod/kube-system/coredns-wasm"] = map[string]any{
 		"apiVersion": "v1", "kind": "Pod",
@@ -219,7 +219,21 @@ func normalizeObj(obj map[string]any, defaultNS string) map[string]any {
 			for k, v := range sd {
 				data[k] = base64.StdEncoding.EncodeToString([]byte(asString(v)))
 			}
+			delete(obj, "stringData")
 		}
+	}
+	if kind == "Job" {
+		spec := asMap(obj["spec"])
+		done := asInt(spec["completions"], 1)
+		st := map[string]any{"succeeded": done, "conditions": []any{map[string]any{"type": "Complete", "status": "True"}}}
+		if asString(spec["completionMode"]) == "Indexed" {
+			if done > 1 {
+				st["completedIndexes"] = fmt.Sprintf("0-%d", done-1)
+			} else {
+				st["completedIndexes"] = "0"
+			}
+		}
+		obj["status"] = st
 	}
 	if kind == "Namespace" {
 		lbls := asMap(meta["labels"])

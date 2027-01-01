@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"path"
@@ -25,6 +26,12 @@ func (c *memCluster) runScript(script string) cmdResult {
 		line := strings.TrimSpace(lines[i])
 		if line == "" || strings.HasPrefix(line, "#") || line == "set -euo pipefail" {
 			continue
+		}
+		// Join lines when a quoted string spans multiple lines (e.g. jsonpath
+		// templates with a literal newline or multi-line python3 -c scripts).
+		for !shellQuotesBalanced(line) && i+1 < len(lines) {
+			i++
+			line += "\n" + lines[i]
 		}
 		// Handle backslash line continuations
 		for strings.HasSuffix(line, "\\") && i+1 < len(lines) {
@@ -269,10 +276,72 @@ func findRedirect(s string) int {
 	return -1
 }
 
+func shellQuotesBalanced(s string) bool {
+	var inq byte
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if inq == 0 {
+			if ch == '\\' {
+				i++
+				continue
+			}
+			if ch == '\'' || ch == '"' {
+				inq = ch
+			}
+			continue
+		}
+		if inq == '"' && ch == '\\' {
+			i++
+			continue
+		}
+		if ch == inq {
+			inq = 0
+		}
+	}
+	return inq == 0
+}
+
+func (c *memCluster) glob(pattern string) []string {
+	p := c.resolvePath(pattern)
+	var out []string
+	for f := range c.Files {
+		if ok, _ := path.Match(p, f); ok {
+			out = append(out, f)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (c *memCluster) execSingle(cmd, stdin string) cmdResult {
+	cmd = strings.TrimSpace(cmd)
+	if strings.HasPrefix(cmd, "! ") {
+		r := c.execSingle(strings.TrimSpace(cmd[2:]), stdin)
+		if r.code == 0 {
+			r.code = 1
+		} else {
+			r.code = 0
+			r.stderr = ""
+		}
+		return r
+	}
 	args := tokenizeArgs(cmd)
 	if len(args) == 0 {
 		return cmdResult{}
+	}
+	// Expand simple path globs (e.g. /opt/course/capstone/cap01/*).
+	if len(args) > 1 {
+		exp := []string{args[0]}
+		for _, a := range args[1:] {
+			if strings.Contains(a, "*") && (strings.HasPrefix(a, "/") || strings.HasPrefix(a, "./") || strings.HasPrefix(a, "../")) {
+				if matches := c.glob(a); len(matches) > 0 {
+					exp = append(exp, matches...)
+					continue
+				}
+			}
+			exp = append(exp, a)
+		}
+		args = exp
 	}
 	prog := args[0]
 	rest := args[1:]
@@ -389,13 +458,13 @@ func (c *memCluster) execSingle(cmd, stdin string) cmdResult {
 		return cmdResult{stdout: strings.Join(out, "\n") + "\n"}
 	case "sed":
 		return c.runSed(rest, stdin)
-	case "echo", "printf":
-		out := strings.Join(rest, " ")
-		if prog == "printf" {
-			out = strings.ReplaceAll(out, `\n`, "\n")
-			return cmdResult{stdout: out}
+	case "echo":
+		return cmdResult{stdout: strings.Join(rest, " ") + "\n"}
+	case "printf":
+		if len(rest) == 0 {
+			return cmdResult{}
 		}
-		return cmdResult{stdout: out + "\n"}
+		return cmdResult{stdout: runPrintf(rest[0], rest[1:])}
 	case "mkdir", "chmod", "touch", "true":
 		return cmdResult{}
 	case "rm":
@@ -460,7 +529,15 @@ func (c *memCluster) execSingle(cmd, stdin string) cmdResult {
 		if len(rest) >= 2 && rest[0] == "-n" {
 			return cmdResult{}
 		}
+		// bash -c '<script>'
+		for i := 0; i < len(rest); i++ {
+			if rest[i] == "-c" && i+1 < len(rest) {
+				return c.runScript(rest[i+1])
+			}
+		}
 		return cmdResult{}
+	case "python3", "python":
+		return c.runPython(rest, stdin)
 	case "help":
 		return cmdResult{stdout: "kube-forge browser WASM shell (kubectl/k, cat, ls, head, tail, grep, sed -i, echo, rm, cp, mv, cd, pwd, trivy, etcdutl, clear)\n"}
 	case "clear":
@@ -489,46 +566,7 @@ func (c *memCluster) runSed(args []string, stdin string) cmdResult {
 	}
 	applySed := func(text string) string {
 		for _, ex := range exprs {
-			if strings.HasPrefix(ex, "s") && len(ex) > 3 {
-				delim := ex[1:2]
-				parts := strings.Split(ex[2:], delim)
-				if len(parts) >= 2 {
-					oldPat := parts[0]
-					newStr := parts[1]
-					global := len(parts) >= 3 && strings.Contains(parts[2], "g")
-					re, err := regexp.Compile(oldPat)
-					if err != nil {
-						if global {
-							text = strings.ReplaceAll(text, oldPat, newStr)
-						} else {
-							text = strings.Replace(text, oldPat, newStr, 1)
-						}
-						continue
-					}
-					if global {
-						text = re.ReplaceAllString(text, newStr)
-					} else {
-						lines := strings.Split(text, "\n")
-						for li, ln := range lines {
-							if re.MatchString(ln) {
-								lines[li] = re.ReplaceAllString(ln, newStr)
-							}
-						}
-						text = strings.Join(lines, "\n")
-					}
-				}
-			} else if strings.HasPrefix(ex, "/") && strings.HasSuffix(ex, "/d") {
-				pat := strings.TrimSuffix(strings.TrimPrefix(ex, "/"), "/d")
-				re, err := regexp.Compile(pat)
-				var kept []string
-				for _, ln := range strings.Split(text, "\n") {
-					if (err == nil && re.MatchString(ln)) || (err != nil && strings.Contains(ln, pat)) {
-						continue
-					}
-					kept = append(kept, ln)
-				}
-				text = strings.Join(kept, "\n")
-			}
+			text = applySedExpr(text, ex)
 		}
 		return text
 	}
@@ -561,6 +599,8 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 	asUser := ""
 	fileArg := ""
 	patchArg := ""
+	patchType := ""
+	literals := map[string]string{}
 	var pos []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -596,7 +636,27 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 			patchArg = strings.TrimPrefix(a, "-p=")
 		case a == "--type" || a == "--grace-period":
 			i++
+		case strings.HasPrefix(a, "--type="):
+			patchType = strings.TrimPrefix(a, "--type=")
+		case a == "--type" || a == "--grace-period":
+			if a == "--type" && i+1 < len(args) {
+				patchType = args[i+1]
+			}
+			i++
+		case (a == "--from-literal") && i+1 < len(args):
+			kv := args[i+1]
+			if idx := strings.IndexByte(kv, '='); idx > 0 {
+				literals[kv[:idx]] = kv[idx+1:]
+			}
+			i++
+		case strings.HasPrefix(a, "--from-literal="):
+			kv := strings.TrimPrefix(a, "--from-literal=")
+			if idx := strings.IndexByte(kv, '='); idx > 0 {
+				literals[kv[:idx]] = kv[idx+1:]
+			}
 		case strings.HasPrefix(a, "--replicas="):
+			pos = append(pos, a)
+		case a == "--":
 			pos = append(pos, a)
 		case strings.HasPrefix(a, "--"):
 			continue
@@ -618,21 +678,66 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 			}
 			raw = v
 		}
-		docs := parseMultiYAML(raw)
+		docs := parseKubeDocs(raw)
 		var out strings.Builder
 		for _, doc := range docs {
 			doc = normalizeObj(doc, ns)
-			c.Objects[objKey(doc, ns)] = doc
+			key := objKey(doc, ns)
+			// Preserve rollout history when an updated object replaces the previous one.
+			if prev := c.Objects[key]; prev != nil {
+				if pc, ok := prev["_previousContainers"]; ok {
+					if _, has := doc["_previousContainers"]; !has {
+						doc["_previousContainers"] = pc
+					}
+				}
+			}
+			c.Objects[key] = doc
 			fmt.Fprintf(&out, "%s/%s configured\n", strings.ToLower(asString(doc["kind"])), asString(asMap(doc["metadata"])["name"]))
 		}
 		return cmdResult{stdout: out.String()}
 	case "create":
+		if fileArg != "" && len(pos) >= 1 {
+			raw := stdin
+			if fileArg != "-" {
+				v, ok := c.Files[c.resolvePath(fileArg)]
+				if !ok {
+					return cmdResult{stderr: fmt.Sprintf("error: path %q does not exist\n", fileArg), code: 1}
+				}
+				raw = v
+			}
+			var out strings.Builder
+			for _, doc := range parseKubeDocs(raw) {
+				doc = normalizeObj(doc, ns)
+				c.Objects[objKey(doc, ns)] = doc
+				fmt.Fprintf(&out, "%s/%s created\n", strings.ToLower(asString(doc["kind"])), asString(asMap(doc["metadata"])["name"]))
+			}
+			return cmdResult{stdout: out.String()}
+		}
 		if len(pos) < 3 {
 			return cmdResult{stderr: "error: create requires <kind> <name>\n", code: 1}
 		}
-		kind := canonKind(pos[1])
+		rawKind := pos[1]
+		kind := canonKind(rawKind)
 		name := pos[2]
+		if rawKind == "secret" && len(pos) >= 4 {
+			// kubectl create secret generic <name> --from-literal=k=v
+			name = pos[3]
+		}
 		obj := map[string]any{"apiVersion": "v1", "kind": kind, "metadata": map[string]any{"name": name}}
+		if kind == "Secret" {
+			obj["type"] = "Opaque"
+			data := map[string]any{}
+			for k, v := range literals {
+				data[k] = base64.StdEncoding.EncodeToString([]byte(v))
+			}
+			obj["data"] = data
+		} else if kind == "ConfigMap" && len(literals) > 0 {
+			data := map[string]any{}
+			for k, v := range literals {
+				data[k] = v
+			}
+			obj["data"] = data
+		}
 		if !clusterScoped[kind] {
 			asMap(obj["metadata"])["namespace"] = ns
 		}
@@ -724,6 +829,13 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 				} else {
 					containers = asSlice(asMap(o["spec"])["containers"])
 				}
+				// Keep a copy of the previous containers so `rollout undo` can restore them.
+				if prev, _ := json.Marshal(containers); len(prev) > 0 {
+					var cp []any
+					if json.Unmarshal(prev, &cp) == nil {
+						o["_previousContainers"] = cp
+					}
+				}
 				for _, ct := range containers {
 					if cm := asMap(ct); asString(cm["name"]) == kv[0] {
 						cm["image"] = kv[1]
@@ -792,13 +904,111 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 		if o == nil {
 			return cmdResult{stderr: "not found\n", code: 1}
 		}
-		var patch map[string]any
-		if json.Unmarshal([]byte(patchArg), &patch) != nil {
-			return cmdResult{stderr: "invalid json patch\n", code: 1}
+		if patchType == "json" {
+			var ops []map[string]any
+			if err := json.Unmarshal([]byte(patchArg), &ops); err != nil {
+				return cmdResult{stderr: "invalid json patch\n", code: 1}
+			}
+			applyJSONPatch(o, ops)
+		} else {
+			var patch map[string]any
+			if json.Unmarshal([]byte(patchArg), &patch) != nil {
+				return cmdResult{stderr: "invalid json patch\n", code: 1}
+			}
+			deepMergeMap(o, patch)
 		}
-		deepMergeMap(o, patch)
 		normalizeObj(o, ns)
+		c.Objects[key] = o
 		return cmdResult{stdout: fmt.Sprintf("%s/%s patched\n", strings.ToLower(ck), nm)}
+	case "rollout":
+		if len(pos) < 3 {
+			return cmdResult{code: 1}
+		}
+		sub := pos[1]
+		tgt := pos[2]
+		k, nm := tgt, ""
+		if idx := strings.IndexByte(tgt, '/'); idx >= 0 {
+			k, nm = tgt[:idx], tgt[idx+1:]
+		} else if len(pos) >= 4 {
+			nm = pos[3]
+		}
+		ck := canonKind(k)
+		key := ck + "/" + ns + "/" + nm
+		if clusterScoped[ck] {
+			key = ck + "/" + nm
+		}
+		o := c.Objects[key]
+		if o == nil {
+			return cmdResult{stderr: fmt.Sprintf("Error from server (NotFound): %s %q not found\n", ck, nm), code: 1}
+		}
+		switch sub {
+		case "undo":
+			prev, ok := o["_previousContainers"]
+			if !ok {
+				return cmdResult{stderr: "error: no rollout history found\n", code: 1}
+			}
+			delete(o, "_previousContainers")
+			if ck == "Deployment" {
+				if ts := asMap(asMap(o["spec"])["template"]); ts != nil {
+					if ss := asMap(ts["spec"]); ss != nil {
+						ss["containers"] = prev
+					}
+				}
+			} else {
+				if sp := asMap(o["spec"]); sp != nil {
+					sp["containers"] = prev
+				}
+			}
+			normalizeObj(o, ns)
+			c.Objects[key] = o
+			return cmdResult{stdout: fmt.Sprintf("%s/%s rolled back\n", strings.ToLower(ck), nm)}
+		case "restart":
+			normalizeObj(o, ns)
+			c.Objects[key] = o
+			return cmdResult{stdout: fmt.Sprintf("%s/%s restarted\n", strings.ToLower(ck), nm)}
+		case "status":
+			return cmdResult{stdout: fmt.Sprintf("deployment %q successfully rolled out\n", nm)}
+		case "history":
+			return cmdResult{stdout: fmt.Sprintf("%s/%s\nREVISION  CHANGE-CAUSE\n1         <none>\n", strings.ToLower(ck), nm)}
+		}
+		return cmdResult{stderr: "kubectl: unsupported rollout subcommand\n", code: 1}
+	case "exec":
+		tgt := ""
+		for i := 0; i < len(pos); i++ {
+			if pos[i] == "--" {
+				break
+			}
+			if i == 1 {
+				tgt = pos[i]
+			}
+		}
+		url := ""
+		afterSep := false
+		for _, p := range pos {
+			if p == "--" {
+				afterSep = true
+				continue
+			}
+			if afterSep && (strings.HasPrefix(p, "http://") || strings.HasPrefix(p, "https://")) {
+				url = p
+				break
+			}
+		}
+		if url != "" {
+			if !c.evalNetpolExec(ns, tgt, url) {
+				return cmdResult{stderr: "wget: download timed out\n", code: 1}
+			}
+			return cmdResult{stdout: "ok\n"}
+		}
+		return cmdResult{}
+	case "logs":
+		return cmdResult{stdout: "[wasm-sim] simulated pod logs\n"}
+	case "wait":
+		return cmdResult{stdout: "condition met\n"}
+	case "event", "events":
+		return cmdResult{stdout: "No events.\n"}
+	case "top", "explain", "diff", "edit", "cp", "port-forward", "run", "expose":
+		return cmdResult{stdout: "wasm-sim: simulated kubectl " + sub + "\n"}
 	case "auth":
 		if len(pos) >= 4 && pos[1] == "can-i" {
 			ok := c.checkRBAC(pos[2], pos[3], asUser, ns)
@@ -859,6 +1069,9 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 			}
 			if output == "name" {
 				return cmdResult{stdout: fmt.Sprintf("%s/%s\n", strings.ToLower(ck), nm)}
+			}
+			if output == "yaml" {
+				return cmdResult{stdout: toYAML(o, 0) + "\n"}
 			}
 			b, _ := json.MarshalIndent(o, "", "  ")
 			return cmdResult{stdout: string(b) + "\n"}
