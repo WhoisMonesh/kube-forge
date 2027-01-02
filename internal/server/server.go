@@ -236,6 +236,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/explain/{resource}", s.handleExplain)
 	s.mux.HandleFunc("POST /api/banks/import-pack", s.handleBankImportPack)
 	s.mux.HandleFunc("GET /api/srs/export", s.handleSRSExport)
+	s.mux.HandleFunc("GET /api/issues/status", s.handleIssuesStatus)
+	s.mux.HandleFunc("POST /api/issues/report", s.handleIssuesReport)
 	s.mux.HandleFunc("POST /api/warroom/create", s.handleWarRoomCreate)
 	s.mux.HandleFunc("GET /api/warroom/{code}", s.handleWarRoomGet)
 	s.mux.HandleFunc("POST /api/warroom/{code}/submit", s.handleWarRoomSubmit)

@@ -19,7 +19,8 @@ import {
 } from "./api";
 import { Markdown } from "./components/Markdown";
 import { FileEditorModal } from "./components/FileEditorModal";
-import { CustomLabModal } from "./components/CustomLabModal";
+import { ReportIssueModal, installIssueErrorCapture } from "./components/ReportIssueModal";
+installIssueErrorCapture();
 import { CommandPaletteModal, SettingsModal, loadUISettings, type UISettings } from "./components/GlobalModals";
 import { UpgradesPanel } from "./components/UpgradesPanel";
 import { OperationsHub } from "./components/OperationsHub";
@@ -104,7 +105,7 @@ export function App() {
   const ota = useOtaUpdater();
   const [uiSettings, setUiSettings] = useState<UISettings>(loadUISettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [customLabOpen, setCustomLabOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
   const [editorPath, setEditorPath] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -195,7 +196,7 @@ export function App() {
         actions={[
           { label: "Open Settings", hint: "theme, presets, OTA", onRun: () => setSettingsOpen(true) },
           { label: "SRE Operations Hub", hint: "Sprints, Clusters, Security, Snapshots, Explain, War Room", onRun: () => setHubOpen(true) },
-          { label: "Custom Lab Builder", hint: "create/import", onRun: () => setCustomLabOpen(true) },
+          { label: "Report Issue on GitHub", hint: "bug/feedback", onRun: () => setReportOpen(true) },
           { label: "Check for Updates", hint: "OTA", onRun: () => window.dispatchEvent(new Event("kf-check-updates")) },
           { label: "Modified Lab Files (Diff)", hint: `Δ ${diffCount} changed`, onRun: () => { refreshDiff(); setDiffModalOpen(true); } },
           ...(session.state === "running" && session.examType === "hands-on"
@@ -229,7 +230,11 @@ export function App() {
         ]}
       />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={uiSettings} onChange={setUiSettings} />
-      <CustomLabModal open={customLabOpen} onClose={() => setCustomLabOpen(false)} />
+      <ReportIssueModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        context={{ session, question: qDetail, liveCheck, appInfo, seedMsg }}
+      />
       <OperationsHub
         open={hubOpen}
         onClose={() => setHubOpen(false)}
@@ -1057,6 +1062,13 @@ export function App() {
                           Reset Task
                         </button>
                       )}
+                      <button
+                        className="btn btn-sm btn-ghost"
+                        title="Report a bug or problem with this lab directly on GitHub"
+                        onClick={() => setReportOpen(true)}
+                      >
+                        Report Issue
+                      </button>
                     </div>
                   )}
 
@@ -1664,6 +1676,9 @@ export now="--force --grace-period=0"`}
                     <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
                       Show Explanation
                     </button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => setReportOpen(true)}>
+                      Report Issue
+                    </button>
                   </div>
                 )}
                 {solution && (
@@ -1983,7 +1998,7 @@ export now="--force --grace-period=0"`}
           )}
           <span className="pill pill-green">answer-key isolated</span>
           <button className="btn btn-sm" onClick={() => setHubOpen(true)}>⚡ SRE Hub</button>
-          <button className="btn btn-sm" onClick={() => setCustomLabOpen(true)}>+ Create Lab</button>
+          <button className="btn btn-sm" onClick={() => setReportOpen(true)}>Report Issue</button>
           <UpdateVersionPill ctrl={ota} />
           <button className="btn btn-ghost btn-sm" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
           <button className="btn btn-ghost btn-sm" onClick={cycleTheme} title={`Theme: ${theme}`}>
