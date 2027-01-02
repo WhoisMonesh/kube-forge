@@ -57,10 +57,13 @@ type Server struct {
 	activeChaos   map[string]bool
 	chaosSince    string
 	chaosEvents   []chaosEvent
-	upgradeMu     sync.RWMutex
-	activeContext string
-	warRooms      map[string]*warRoom
-	mux           *http.ServeMux
+	upgradeMu       sync.RWMutex
+	activeContext   string
+	warRooms        map[string]*warRoom
+	labMu           sync.Mutex
+	activeSeededQID string
+	savedQResults   map[string]grader.QuestionResult
+	mux             *http.ServeMux
 }
 
 func New(cfg Config) (*Server, error) {
@@ -95,9 +98,10 @@ func New(cfg Config) (*Server, error) {
 		banks:       map[string]*bank.Bank{},
 		sessions:    sm,
 		history:     hs,
-		diff:        diff.New(labRoot),
-		activeChaos: map[string]bool{},
-		mux:         http.NewServeMux(),
+		diff:          diff.New(labRoot),
+		activeChaos:   map[string]bool{},
+		savedQResults: map[string]grader.QuestionResult{},
+		mux:           http.NewServeMux(),
 	}
 	for _, b := range list {
 		s.banks[b.ID] = b
@@ -383,6 +387,7 @@ func (s *Server) handleCheckAll(w http.ResponseWriter, r *http.Request) {
 		Mode:    snap.Mode,
 		Seed:    snap.Seed,
 	})
+	res = s.mergeSavedResults(b, res)
 	writeJSON(w, http.StatusOK, res)
 }
 
@@ -432,8 +437,8 @@ type seedResult struct {
 	Output string `json:"output,omitempty"`
 }
 
-// wipeLabNamespaces deletes all non-system namespaces so every session starts with a clean,
-// scenario-focused cluster (no leftover pods/namespaces from previous exams).
+// wipeLabNamespaces deletes all non-system namespaces and leftover cluster-scoped lab objects
+// (PVs, custom StorageClasses, non-system PriorityClasses) so ONLY the active lab exists in k3s.
 func (s *Server) wipeLabNamespaces(ctx context.Context) {
 	if !s.clusterReady() {
 		return
@@ -442,23 +447,132 @@ func (s *Server) wipeLabNamespaces(ctx context.Context) {
 	defer cancel()
 	out, err := exec.CommandContext(wctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig,
 		"get", "ns", "-o", "jsonpath={.items[*].metadata.name}").Output()
-	if err != nil {
-		return
-	}
-	keep := map[string]bool{
-		"default": true, "kube-system": true, "kube-public": true, "kube-node-lease": true,
-	}
-	var toDelete []string
-	for _, ns := range strings.Fields(string(out)) {
-		if !keep[ns] {
-			toDelete = append(toDelete, ns)
+	if err == nil {
+		keep := map[string]bool{
+			"default": true, "kube-system": true, "kube-public": true, "kube-node-lease": true,
+		}
+		var toDelete []string
+		for _, ns := range strings.Fields(string(out)) {
+			if !keep[ns] {
+				toDelete = append(toDelete, ns)
+			}
+		}
+		if len(toDelete) > 0 {
+			args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "ns", "--ignore-not-found", "--wait=true", "--timeout=20s"}, toDelete...)
+			_ = exec.CommandContext(wctx, "kubectl", args...).Run()
 		}
 	}
-	if len(toDelete) == 0 {
-		return
+	// Clean leftover cluster-scoped lab resources while keeping k3s built-ins intact.
+	if pvOut, err := exec.CommandContext(wctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig,
+		"get", "pv", "-o", "jsonpath={.items[*].metadata.name}").Output(); err == nil {
+		if pvs := strings.Fields(string(pvOut)); len(pvs) > 0 {
+			args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "pv", "--ignore-not-found", "--timeout=10s"}, pvs...)
+			_ = exec.CommandContext(wctx, "kubectl", args...).Run()
+		}
 	}
-	args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "ns", "--ignore-not-found", "--wait=true", "--timeout=20s"}, toDelete...)
-	_ = exec.CommandContext(wctx, "kubectl", args...).Run()
+	if scOut, err := exec.CommandContext(wctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig,
+		"get", "storageclass", "-o", "jsonpath={.items[*].metadata.name}").Output(); err == nil {
+		var delSC []string
+		for _, sc := range strings.Fields(string(scOut)) {
+			if sc != "local-path" {
+				delSC = append(delSC, sc)
+			}
+		}
+		if len(delSC) > 0 {
+			args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "storageclass", "--ignore-not-found"}, delSC...)
+			_ = exec.CommandContext(wctx, "kubectl", args...).Run()
+		}
+	}
+	if pcOut, err := exec.CommandContext(wctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig,
+		"get", "priorityclass", "-o", "jsonpath={.items[*].metadata.name}").Output(); err == nil {
+		var delPC []string
+		for _, pc := range strings.Fields(string(pcOut)) {
+			if !strings.HasPrefix(pc, "system-") {
+				delPC = append(delPC, pc)
+			}
+		}
+		if len(delPC) > 0 {
+			args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "priorityclass", "--ignore-not-found"}, delPC...)
+			_ = exec.CommandContext(wctx, "kubectl", args...).Run()
+		}
+	}
+}
+
+func (s *Server) activeQuestionID(snap session.State) string {
+	s.labMu.Lock()
+	active := s.activeSeededQID
+	s.labMu.Unlock()
+	if active != "" && slices.Contains(snap.QuestionIDs, active) {
+		return active
+	}
+	if len(snap.QuestionIDs) > 0 {
+		return snap.QuestionIDs[0]
+	}
+	return ""
+}
+
+func (s *Server) mergeSavedResults(b *bank.Bank, res *grader.Results) *grader.Results {
+	if res == nil || b == nil || b.ExamType != bank.TypeHandsOn || b.ID == "capstone-incidents" {
+		return res
+	}
+	s.labMu.Lock()
+	active := s.activeSeededQID
+	saved := make(map[string]grader.QuestionResult, len(s.savedQResults))
+	for k, v := range s.savedQResults {
+		saved[k] = v
+	}
+	s.labMu.Unlock()
+	if len(saved) == 0 {
+		return res
+	}
+	domMap := map[string]grader.DomainResult{}
+	for _, d := range res.Domains {
+		d.Earned = 0
+		d.Total = 0
+		d.QuestionCount = 0
+		domMap[d.Domain] = d
+	}
+	earned, total := 0, 0
+	for i := range res.Questions {
+		qid := res.Questions[i].ID
+		if qid != active {
+			if prev, ok := saved[qid]; ok {
+				res.Questions[i] = prev
+			}
+		}
+		q := res.Questions[i]
+		earned += q.Earned
+		total += q.Total
+		d := domMap[q.Domain]
+		d.Domain = q.Domain
+		d.Earned += q.Earned
+		d.Total += q.Total
+		d.QuestionCount++
+		domMap[q.Domain] = d
+	}
+	var wSum, wScore float64
+	for i := range res.Domains {
+		d := domMap[res.Domains[i].Domain]
+		res.Domains[i] = d
+		if d.Total > 0 {
+			wt := float64(d.WeightPct)
+			if wt <= 0 {
+				wt = 1
+			}
+			wSum += wt
+			wScore += wt * (float64(d.Earned) / float64(d.Total))
+		}
+	}
+	res.Earned = earned
+	res.Total = total
+	if total > 0 {
+		res.PointsPercent = (earned * 100) / total
+	}
+	if wSum > 0 {
+		res.Percent = int(wScore*100/wSum + 0.5)
+	}
+	res.Passed = res.Percent >= res.PassingScore
+	return res
 }
 
 func (s *Server) runSeedAll(ctx context.Context, b *bank.Bank, qids []string, params map[string]map[string]string) []seedResult {
@@ -490,8 +604,7 @@ func (s *Server) runSeedAll(ctx context.Context, b *bank.Bank, qids []string, pa
 	return out
 }
 
-// handleSeedLab runs every drawn question's runtime/<qid>/setup.sh (rendered with seed params)
-// against the active Kubernetes cluster so broken scenarios are created live.
+// handleSeedLab seeds ONLY the active focused lab into k3s (pass ?all=1 to seed every drawn task).
 func (s *Server) handleSeedLab(w http.ResponseWriter, r *http.Request) {
 	snap := s.sessions.Snapshot()
 	if snap.Status != session.StateRunning {
@@ -503,10 +616,23 @@ func (s *Server) handleSeedLab(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "seeding applies to hands-on banks only")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"seeded": s.runSeedAll(r.Context(), b, snap.QuestionIDs, snap.Params)})
+	qids := snap.QuestionIDs
+	if r.URL.Query().Get("all") != "1" {
+		if aq := s.activeQuestionID(snap); aq != "" {
+			qids = []string{aq}
+			s.labMu.Lock()
+			s.wipeLabNamespaces(r.Context())
+			s.activeSeededQID = aq
+			seeded := s.runSeedAll(r.Context(), b, qids, snap.Params)
+			s.labMu.Unlock()
+			writeJSON(w, http.StatusOK, map[string]any{"seeded": seeded})
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"seeded": s.runSeedAll(r.Context(), b, qids, snap.Params)})
 }
 
-// handleResetLab wipes all non-system namespaces + /opt/course/kf-* and re-seeds ONLY the active draw cleanly.
+// handleResetLab wipes all non-system namespaces + /opt/course/kf-* and re-seeds ONLY the active lab cleanly.
 func (s *Server) handleResetLab(w http.ResponseWriter, r *http.Request) {
 	snap := s.sessions.Snapshot()
 	if snap.Status != session.StateRunning {
@@ -518,11 +644,20 @@ func (s *Server) handleResetLab(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "reset applies to hands-on banks only")
 		return
 	}
+	aq := s.activeQuestionID(snap)
+	var qids []string
+	if aq != "" {
+		qids = []string{aq}
+	}
+	s.labMu.Lock()
 	s.wipeLabNamespaces(r.Context())
 	_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
-	seeded := s.runSeedAll(r.Context(), b, snap.QuestionIDs, snap.Params)
-	if b.ID == "capstone-incidents" {
-		s.stageLocalCapstoneFiles(b, snap.QuestionIDs, snap.Params)
+	s.savedQResults = map[string]grader.QuestionResult{}
+	s.activeSeededQID = aq
+	seeded := s.runSeedAll(r.Context(), b, qids, snap.Params)
+	s.labMu.Unlock()
+	if b.ID == "capstone-incidents" && len(qids) > 0 {
+		s.stageLocalCapstoneFiles(b, qids, snap.Params)
 	}
 	_ = s.diff.RefreshBaselineAfterReset()
 	writeJSON(w, http.StatusOK, map[string]any{"reset": true, "seeded": seeded})
@@ -541,7 +676,12 @@ func (s *Server) handleResetOne(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "question not in active session")
 		return
 	}
+	s.labMu.Lock()
+	delete(s.savedQResults, qid)
+	s.wipeLabNamespaces(r.Context())
+	s.activeSeededQID = qid
 	res := s.runSeedAll(r.Context(), b, []string{qid}, snap.Params)
+	s.labMu.Unlock()
 	if b.ID == "capstone-incidents" {
 		s.stageLocalCapstoneFiles(b, []string{qid}, snap.Params)
 	}
@@ -1152,13 +1292,21 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		st.RetryOfSeed = req.RetryOfSeed
 	}
 	var seeded []seedResult
-	if b.ExamType == bank.TypeHandsOn && s.clusterReady() {
+	s.labMu.Lock()
+	s.savedQResults = map[string]grader.QuestionResult{}
+	s.activeSeededQID = ""
+	if b.ExamType == bank.TypeHandsOn && s.clusterReady() && len(dr.QuestionIDs) > 0 {
 		s.wipeLabNamespaces(r.Context())
 		_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
-		seeded = s.runSeedAll(r.Context(), b, dr.QuestionIDs, dr.Params)
-	} else if b.ID == "capstone-incidents" {
-		s.stageLocalCapstoneFiles(b, dr.QuestionIDs, dr.Params)
+		firstQ := dr.QuestionIDs[0]
+		seeded = s.runSeedAll(r.Context(), b, []string{firstQ}, dr.Params)
+		s.activeSeededQID = firstQ
+	} else if b.ID == "capstone-incidents" && len(dr.QuestionIDs) > 0 {
+		firstQ := dr.QuestionIDs[0]
+		s.stageLocalCapstoneFiles(b, []string{firstQ}, dr.Params)
+		s.activeSeededQID = firstQ
 	}
+	s.labMu.Unlock()
 	_ = s.diff.SnapshotBaseline()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"state":           st.Status,
@@ -1198,6 +1346,7 @@ func (s *Server) handleEnd(w http.ResponseWriter, r *http.Request) {
 		DurationSec: snap.DurationSeconds,
 		ElapsedSec:  elapsed,
 	})
+	res = s.mergeSavedResults(b, res)
 	s.sessions.SetResults(res)
 	if session.Recorded(snap.Mode) {
 		doms := make([]history.DomainScore, 0, len(res.Domains))
@@ -1232,6 +1381,10 @@ func (s *Server) handleReset(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	s.labMu.Lock()
+	s.activeSeededQID = ""
+	s.savedQResults = map[string]grader.QuestionResult{}
+	s.labMu.Unlock()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 		defer cancel()
@@ -1252,6 +1405,37 @@ func (s *Server) handleFocus(w http.ResponseWriter, r *http.Request) {
 	if err := s.sessions.Focus(req.Question); err != nil {
 		writeErr(w, http.StatusConflict, err.Error())
 		return
+	}
+	snap := s.sessions.Snapshot()
+	if b, ok := s.getBank(snap.BankID); ok && b.ExamType == bank.TypeHandsOn {
+		s.labMu.Lock()
+		prev := s.activeSeededQID
+		if prev != req.Question {
+			if s.clusterReady() {
+				// Preserve the leaving lab's live grade so End & Grade / Check All still credits solved tasks.
+				if prev != "" && b.ID != "capstone-incidents" && slices.Contains(snap.QuestionIDs, prev) {
+					gctx, gcancel := context.WithTimeout(r.Context(), 15*time.Second)
+					gres := grader.Grade(gctx, b, []string{prev}, grader.Options{
+						Workers: 1,
+						Runner:  grader.LocalRunner{Kubeconfig: s.cfg.Kubeconfig},
+						Params:  snap.Params,
+						Answers: snap.Answers,
+						Mode:    snap.Mode,
+						Seed:    snap.Seed,
+					})
+					gcancel()
+					if len(gres.Questions) > 0 {
+						s.savedQResults[prev] = gres.Questions[0]
+					}
+				}
+				s.wipeLabNamespaces(r.Context())
+				_ = s.runSeedAll(r.Context(), b, []string{req.Question}, snap.Params)
+			} else if b.ID == "capstone-incidents" {
+				s.stageLocalCapstoneFiles(b, []string{req.Question}, snap.Params)
+			}
+			s.activeSeededQID = req.Question
+		}
+		s.labMu.Unlock()
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
@@ -1371,6 +1555,9 @@ func (s *Server) handleCheckOne(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "question not found")
 		return
 	}
+	s.labMu.Lock()
+	s.savedQResults[qid] = res.Questions[0]
+	s.labMu.Unlock()
 	writeJSON(w, http.StatusOK, res.Questions[0])
 }
 

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"kube-forge/internal/bank"
+	"kube-forge/internal/grader"
 	"kube-forge/internal/session"
 )
 
@@ -263,8 +264,22 @@ func (s *Server) handleSprintStart(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, err.Error())
 		return
 	}
+	s.labMu.Lock()
+	s.savedQResults = map[string]grader.QuestionResult{}
+	s.activeSeededQID = ""
+	if b.ExamType == bank.TypeHandsOn && s.clusterReady() && len(found.QuestionIDs) > 0 {
+		s.wipeLabNamespaces(r.Context())
+		_ = exec.CommandContext(r.Context(), "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
+		firstQ := found.QuestionIDs[0]
+		_ = s.runSeedAll(r.Context(), b, []string{firstQ}, params)
+		s.activeSeededQID = firstQ
+	} else if b.ID == "capstone-incidents" && len(found.QuestionIDs) > 0 {
+		firstQ := found.QuestionIDs[0]
+		s.stageLocalCapstoneFiles(b, []string{firstQ}, params)
+		s.activeSeededQID = firstQ
+	}
+	s.labMu.Unlock()
 	if b.ID == "capstone-incidents" {
-		s.stageLocalCapstoneFiles(b, found.QuestionIDs, params)
 		_ = s.diff.SnapshotBaseline()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{

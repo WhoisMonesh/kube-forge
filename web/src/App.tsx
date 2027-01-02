@@ -442,12 +442,15 @@ export function App() {
     });
     setNoteText(localStorage.getItem(`kf.note.${session.seed}.${currentMeta.id}`) || "");
     api.question(currentMeta.id).then(setQDetail).catch((e) => setError(e.message));
-    if (isWasmMode() && session.examType === "hands-on") {
+    if (session.examType === "hands-on") {
       api.focus(currentMeta.id)
         .then(() => {
-          if (appInfo?.profile === "tabernetes-wasm") {
+          if (isWasmMode() && appInfo?.profile === "tabernetes-wasm") {
             setSeedMsg(`Tabernetes ready — ${currentMeta.id} files & live resources seeded`);
+          } else if (!isWasmMode() && appInfo?.clusterReady) {
+            setSeedMsg(`Isolated cluster ready — only ${currentMeta.id} resources are live`);
           }
+          if (rightTab === "cluster") loadOverview();
         })
         .catch(() => {});
     } else {
