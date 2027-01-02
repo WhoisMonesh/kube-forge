@@ -3,7 +3,8 @@
 kubectl get pod {{.pod}} -n {{.namespace}} -o yaml
 
 # 2. Fix live resource directly
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][1]["name"]="log-shipper"; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}","labels":{"app":"{{.pod}}"}},"spec":{"containers":[{"name":"app","image":"busybox:1.37","command":["sh","-c","while true; do date >> /var/log/app.log; sleep 5; done"],"volumeMounts":[{"name":"logs","mountPath":"/var/log"}],"resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"memory":"32Mi"}}},{"name":"log-shipper","image":"busybox:1.37","command":["sh","-c","tail -n+1 -F /var/log/app.log"],"volumeMounts":[{"name":"logs","mountPath":"/var/log"}],"resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"memory":"32Mi"}}}],"volumes":[{"name":"logs","emptyDir":{}}]}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[1].name}{"\n"}'

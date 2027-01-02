@@ -597,6 +597,7 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 	allNS := false
 	ignoreNF := false
 	asUser := ""
+	subresource := ""
 	fileArg := ""
 	patchArg := ""
 	patchType := ""
@@ -625,6 +626,11 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 			asUser = strings.TrimPrefix(a, "--as=")
 		case a == "--as" && i+1 < len(args):
 			asUser = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--subresource="):
+			subresource = strings.TrimPrefix(a, "--subresource=")
+		case a == "--subresource" && i+1 < len(args):
+			subresource = args[i+1]
 			i++
 		case (a == "-f" || a == "--filename") && i+1 < len(args):
 			fileArg = args[i+1]
@@ -1011,7 +1017,11 @@ func (c *memCluster) runKubectl(args []string, stdin string) cmdResult {
 		return cmdResult{stdout: "wasm-sim: simulated kubectl " + sub + "\n"}
 	case "auth":
 		if len(pos) >= 4 && pos[1] == "can-i" {
-			ok := c.checkRBAC(pos[2], pos[3], asUser, ns)
+			target := pos[3]
+			if subresource != "" && !strings.Contains(target, "/") {
+				target += "/" + subresource
+			}
+			ok := c.checkRBAC(pos[2], target, asUser, ns)
 			if ok {
 				return cmdResult{stdout: "yes\n", code: 0}
 			}

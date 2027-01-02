@@ -3,7 +3,8 @@
 kubectl describe pod {{.pod}} -n {{.namespace}}
 
 # 2. Fix live resource directly
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0]["readinessProbe"]["initialDelaySeconds"]={{.delay}}; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}","labels":{"app.kubernetes.io/name":"{{.pod}}"}},"spec":{"containers":[{"name":"web","image":"nginx:1.27-alpine","ports":[{"containerPort":80}],"readinessProbe":{"httpGet":{"path":"/","port":80},"initialDelaySeconds":{{.delay}},"periodSeconds":5},"resources":{"requests":{"cpu":"25m","memory":"32Mi"},"limits":{"memory":"128Mi"}}}]}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].readinessProbe.initialDelaySeconds}{"\n"}'

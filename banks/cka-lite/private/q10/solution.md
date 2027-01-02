@@ -3,7 +3,8 @@
 kubectl get priorityclass {{.pc}} -o yaml
 
 # 2. Fix live resource directly
-kubectl get priorityclass {{.pc}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["value"]={{.value}}; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete priorityclass {{.pc}} --ignore-not-found
+printf '%s\n' '{"apiVersion":"scheduling.k8s.io/v1","kind":"PriorityClass","metadata":{"name":"{{.pc}}","labels":{"scheduling.kube-forge.io/tier":"critical"}},"value":{{.value}},"globalDefault":false,"preemptionPolicy":"PreemptLowerPriority","description":"Priority class for mission-critical cluster workloads."}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get priorityclass {{.pc}} -o jsonpath='{.value}{"\n"}'

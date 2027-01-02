@@ -4,7 +4,8 @@ kubectl describe pod {{.pod}} -n {{.namespace}}
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='image={.spec.containers[0].image} containerPort={.spec.containers[0].ports[0].containerPort} probePort={.spec.containers[0].readinessProbe.httpGet.port}{"\n"}'
 
 # 2. Fix both faults (image tag and immutable readinessProbe port) live
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); c=o["spec"]["containers"][0]; c["image"]="{{.image}}"; c["readinessProbe"]["httpGet"]["port"]=8080; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}","labels":{"app":"{{.pod}}","tier":"frontend"}},"spec":{"containers":[{"name":"web","image":"{{.image}}","imagePullPolicy":"IfNotPresent","ports":[{"containerPort":8080,"name":"http"}],"readinessProbe":{"httpGet":{"path":"/healthz","port":8080},"initialDelaySeconds":2,"periodSeconds":5},"resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"memory":"64Mi"}}}]}}' | kubectl apply -f -
 
 # 3. Verify image, probe port, and Running phase
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='phase={.status.phase} image={.spec.containers[0].image} probePort={.spec.containers[0].readinessProbe.httpGet.port}{"\n"}'

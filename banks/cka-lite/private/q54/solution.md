@@ -3,7 +3,8 @@
 kubectl get job {{.job}} -n {{.namespace}} -o yaml
 
 # 2. Fix live resource directly
-kubectl get job {{.job}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["parallelism"]=2; o["spec"]["completions"]={{.completions}}; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete job {{.job}} -n {{.namespace}} --ignore-not-found
+printf '%s\n' '{"apiVersion":"batch/v1","kind":"Job","metadata":{"name":"{{.job}}","namespace":"{{.namespace}}","labels":{"app":"{{.job}}"}},"spec":{"completions":{{.completions}},"parallelism":2,"template":{"metadata":{"labels":{"app":"{{.job}}"}},"spec":{"restartPolicy":"Never","containers":[{"name":"worker","image":"busybox:1.37","command":["sh","-c","echo processed"],"resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"memory":"32Mi"}}}]}}}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get job {{.job}} -n {{.namespace}} -o jsonpath='p={.spec.parallelism} c={.spec.completions}{"\n"}'

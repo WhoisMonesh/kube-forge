@@ -4,4 +4,4 @@
 
 `kubectl get storageclass {{.sc}} -o yaml`
 ---
-**Fix strategy:** `StorageClass/{{.sc}}` used `Immediate` binding and `Recycle` reclaim policy, which are immutable on existing StorageClasses. Replacing it live with `WaitForFirstConsumer` and `{{.reclaim}}` enforces topology-aware dynamic provisioning.
+**Fix strategy:** `StorageClass/{{.sc}}` used `Immediate` binding and the wrong `reclaimPolicy`, both of which are immutable on existing StorageClasses. Recreating it live with `WaitForFirstConsumer` and `{{.reclaim}}` enforces topology-aware dynamic provisioning.

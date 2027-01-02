@@ -408,7 +408,12 @@ func RunCheck(ctx context.Context, b *bank.Bank, qid string, c bank.CheckSpec, r
 		}
 
 	case "k8s_rbac":
-		args := []string{"auth", "can-i", c.Verb, c.Resource}
+		args := []string{"auth", "can-i", c.Verb}
+		if idx := strings.Index(c.Resource, "/"); idx > 0 {
+			args = append(args, c.Resource[:idx], "--subresource="+c.Resource[idx+1:])
+		} else {
+			args = append(args, c.Resource)
+		}
 		if c.Namespace != "" {
 			args = append(args, "-n", c.Namespace)
 		}

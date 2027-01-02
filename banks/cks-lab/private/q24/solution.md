@@ -6,7 +6,7 @@ kubectl describe role {{.sa}}-role -n {{.namespace}}
 kubectl patch role {{.sa}}-role -n {{.namespace}} --type=merge -p '{"rules":[{"apiGroups":[""],"resources":["pods/log"],"verbs":["get"]}]}'
 
 # 3. Verify live outcome
-kubectl auth can-i get pods/log -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}}
+kubectl auth can-i get pods --subresource=log -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}}
 kubectl auth can-i delete pods -n {{.namespace}} --as=system:serviceaccount:{{.namespace}}:{{.sa}} || true
 ```
 

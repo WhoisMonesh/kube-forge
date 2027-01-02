@@ -24,7 +24,7 @@ func (fakeRunner) Run(_ context.Context, cmd string, args ...string) (string, st
 		if args[2] == "list" && args[3] == "pods" {
 			return "yes\n", "", 0, nil
 		}
-		if args[2] == "get" && args[3] == "pods/log" {
+		if args[2] == "get" && args[3] == "pods" && len(args) > 4 && args[4] == "--subresource=log" {
 			return "yes\n", "", 0, nil
 		}
 		return "no\n", "", 1, nil

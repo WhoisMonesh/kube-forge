@@ -3,7 +3,8 @@
 kubectl get crd backupschedules.{{.group}} -o yaml
 
 # 2. Fix live resource directly
-kubectl get crd backupschedules.{{.group}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["scope"]="Namespaced"; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete crd backupschedules.{{.group}} --ignore-not-found
+printf '%s\n' '{"apiVersion":"apiextensions.k8s.io/v1","kind":"CustomResourceDefinition","metadata":{"name":"backupschedules.{{.group}}"},"spec":{"group":"{{.group}}","scope":"Namespaced","names":{"plural":"backupschedules","singular":"backupschedule","kind":"BackupSchedule"},"versions":[{"name":"v1","served":true,"storage":true,"schema":{"openAPIV3Schema":{"type":"object","properties":{"spec":{"type":"object","properties":{"cron":{"type":"string"},"retention":{"type":"integer"}}}}}}}]}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get crd backupschedules.{{.group}} -o jsonpath='{.spec.scope}{"\n"}'

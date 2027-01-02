@@ -162,12 +162,17 @@ spec:
 const SYSTEM_NS = new Set(["default", "kube-system", "kube-public", "kube-node-lease", "kube-flannel"]);
 const CLUSTER_SCOPED_KINDS = new Set([
   "Namespace",
+  "PersistentVolume",
   "PriorityClass",
   "StorageClass",
   "ClusterRole",
   "ClusterRoleBinding",
   "CustomResourceDefinition",
   "GatewayClass",
+  "IngressClass",
+  "RuntimeClass",
+  "MutatingWebhookConfiguration",
+  "ValidatingWebhookConfiguration",
 ]);
 
 let gatewayCRDCount = 0;
@@ -514,6 +519,7 @@ export async function runSetupInTabernetes(
   const lines = script.replace(/\r\n/g, "\n").split("\n");
   const logs: string[] = [];
   const filesWritten: Record<string, string> = {};
+  const appliedPaths = new Set<string>();
   let ok = true;
 
   for (let i = 0; i < lines.length; i++) {
@@ -596,6 +602,10 @@ export async function runSetupInTabernetes(
     if (line.startsWith("kubectl rollout status") || line.startsWith("kubectl wait")) {
       continue;
     }
+    const applyFileMatch = line.match(/^kubectl\s+apply\s+(?:-\S+\s+)*-f\s+([^\s'"]+)/);
+    if (applyFileMatch && applyFileMatch[1] && applyFileMatch[1] !== "-") {
+      appliedPaths.add(applyFileMatch[1]);
+    }
     const r = await cluster.exec(line);
     if (r.exitCode !== 0 && !line.includes("|| true") && !line.includes("--ignore-not-found")) {
       ok = false;
@@ -606,7 +616,7 @@ export async function runSetupInTabernetes(
   let applied = 0;
   if (applyManifests) {
     const candidates = Object.entries(filesWritten)
-      .filter(([p, c]) => isLiveApplyableManifest(p, c))
+      .filter(([p, c]) => !appliedPaths.has(p) && isLiveApplyableManifest(p, c))
       .sort((a, b) => manifestPriority(a[1]) - manifestPriority(b[1]));
     for (const [p, c] of candidates) {
       const ns = extractManifestNamespace(c);
@@ -743,7 +753,13 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
         return cr;
       }
       case "k8s_rbac": {
-        const args = ["auth", "can-i", c.verb || "", res];
+        const args = ["auth", "can-i", c.verb || ""];
+        const slashIdx = res.indexOf("/");
+        if (slashIdx > 0) {
+          args.push(res.slice(0, slashIdx), `--subresource=${res.slice(slashIdx + 1)}`);
+        } else {
+          args.push(res);
+        }
         if (c.as) args.push(`--as=${c.as}`);
         args.push(...nsArgs);
         const r = await cluster.kubectl(...args);

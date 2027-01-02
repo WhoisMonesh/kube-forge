@@ -2,6 +2,14 @@
 set -euo pipefail
 kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f - <<'EOF'
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: default-low
+value: 100
+globalDefault: false
+description: "Low-priority class for non-critical workloads."
+---
 apiVersion: v1
 kind: Pod
 metadata:

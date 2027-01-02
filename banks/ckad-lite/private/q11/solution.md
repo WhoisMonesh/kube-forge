@@ -3,7 +3,8 @@
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].resources}{"\n"}'
 
 # 2. Fix live resource directly
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0]["resources"]["limits"]["memory"]="{{.memLim}}"; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}","labels":{"app.kubernetes.io/name":"{{.pod}}"}},"spec":{"containers":[{"name":"app","image":"busybox:1.37","command":["sleep","3600"],"resources":{"requests":{"cpu":"50m","memory":"32Mi"},"limits":{"memory":"{{.memLim}}"}}}]}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].resources.limits.memory}{"\n"}'

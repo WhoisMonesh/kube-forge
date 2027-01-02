@@ -3,7 +3,7 @@
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].securityContext}{"\n"}'
 
 # 2. Fix live resource directly
-kubectl patch deployment {{.dep}} -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","securityContext":{"capabilities":{"drop":["ALL"]}}}]}}}}'
+kubectl patch deployment {{.dep}} -n {{.namespace}} -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","securityContext":{"capabilities":{"drop":["ALL"]}}}]}}}}'
 
 # 3. Verify live outcome
 kubectl get deployment {{.dep}} -n {{.namespace}} -o jsonpath='{.spec.template.spec.containers[0].securityContext.capabilities.drop[0]}{"\n"}'

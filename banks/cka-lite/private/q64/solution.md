@@ -3,7 +3,8 @@
 kubectl get pv {{.pv}} -o yaml
 
 # 2. Fix live resource directly
-kubectl get pv {{.pv}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["persistentVolumeReclaimPolicy"]="Retain"; o["spec"]["capacity"]["storage"]="{{.size}}"; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pv {{.pv}} --ignore-not-found
+printf '%s\n' '{"apiVersion":"v1","kind":"PersistentVolume","metadata":{"name":"{{.pv}}","labels":{"storage.kube-forge.io/mode":"static"}},"spec":{"capacity":{"storage":"{{.size}}"},"accessModes":["ReadWriteOnce"],"persistentVolumeReclaimPolicy":"Retain","hostPath":{"path":"/mnt/data/{{.pv}}"}}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get pv {{.pv}} -o jsonpath='{.spec.persistentVolumeReclaimPolicy} {.spec.capacity.storage}{"\n"}'

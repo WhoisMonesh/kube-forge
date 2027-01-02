@@ -1,22 +1,24 @@
 [
   {
     "id": "p",
-    "desc": "hostPID is false",
+    "desc": "hostPID is disabled (false or unset)",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.hostPID}",
-    "equals": "false"
+    "equals": "true",
+    "absent": true
   },
   {
     "id": "n",
-    "desc": "hostNetwork is false",
+    "desc": "hostNetwork is disabled (false or unset)",
     "kind": "k8s_jsonpath",
     "points": 3,
     "namespace": "{{.namespace}}",
     "resource": "pod/{{.pod}}",
     "jsonpath": "{.spec.hostNetwork}",
-    "equals": "false"
+    "equals": "true",
+    "absent": true
   }
 ]

@@ -3,7 +3,8 @@
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].env[0]}{"\n"}'
 
 # 2. Fix live resource directly
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["containers"][0]["env"]=[{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"{{.secret}}","key":"DB_PASSWORD"}}}]; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}"},"spec":{"containers":[{"name":"db-client","image":"busybox:1.37","command":["sh","-c","sleep 3600"],"env":[{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"{{.secret}}","key":"DB_PASSWORD"}}}],"resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"memory":"32Mi"}}}]}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='{.spec.containers[0].env[0].valueFrom.secretKeyRef.name}{"\n"}'

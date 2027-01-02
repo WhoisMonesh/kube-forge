@@ -179,6 +179,7 @@ async function ensureSessionClusterClean(
     for (const ns of extractNamespacesFromScript(assets.setup || "")) keepNs.add(ns);
   }
   const deleted = await cleanNonSystemNamespaces(cluster, keepNs);
+  if (deleted > 0) clearSeededCache();
   await ensureGatewayCRD(cluster);
   lastCleanedSessionKey = key;
   return deleted;
@@ -561,7 +562,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
       const applyLive = snap.bankId !== "capstone-incidents";
       await ensureSessionClusterClean(cluster, w, snap, true, snap.questions[0].id);
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${snap.questions[0].id}`);
-      const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, applyLive);
+      const r = await runSetupInTabernetes(cluster, `${snap.bankId}:${snap.seed}:${assets.id}`, assets.setup, true, applyLive);
       for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
     }
     return snap as T;
@@ -577,7 +578,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
           const applyLive = snap.bankId !== "capstone-incidents";
           await ensureSessionClusterClean(cluster, w, snap, false, req.question);
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${req.question}`);
-          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, false, applyLive);
+          const r = await runSetupInTabernetes(cluster, `${snap.bankId}:${snap.seed}:${assets.id}`, assets.setup, false, applyLive);
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
         }
       }
@@ -595,7 +596,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
         const seeded: { id: string; ok: boolean; output?: string }[] = [];
         for (const qm of snap.questions) {
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
-          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, applyLive);
+          const r = await runSetupInTabernetes(cluster, `${snap.bankId}:${snap.seed}:${assets.id}`, assets.setup, true, applyLive);
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
           seeded.push({ id: qm.id, ok: r.ok, output: r.output });
         }
@@ -619,7 +620,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
         const seeded: { id: string; ok: boolean; output?: string }[] = [];
         for (const qm of snap.questions) {
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
-          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, applyLive);
+          const r = await runSetupInTabernetes(cluster, `${snap.bankId}:${snap.seed}:${assets.id}`, assets.setup, true, applyLive);
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
           seeded.push({ id: qm.id, ok: r.ok, output: r.output });
         }
@@ -639,7 +640,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     if (cluster) {
       const applyLive = snap.bankId !== "capstone-incidents";
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
-      const r = await runSetupInTabernetes(cluster, qid, assets.setup, true, applyLive);
+      const r = await runSetupInTabernetes(cluster, `${snap.bankId}:${snap.seed}:${qid}`, assets.setup, true, applyLive);
       for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
       return { id: qid, seeded: [{ id: qid, ok: r.ok, output: r.output }] } as T;
     }

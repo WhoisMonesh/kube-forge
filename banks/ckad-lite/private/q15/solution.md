@@ -3,7 +3,8 @@
 kubectl get svc {{.svc}} -n {{.namespace}} -o yaml
 
 # 2. Fix live resource directly
-kubectl get service {{.svc}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["clusterIP"]="None"; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete service {{.svc}} -n {{.namespace}} --ignore-not-found
+printf '%s\n' '{"apiVersion":"v1","kind":"Service","metadata":{"name":"{{.svc}}","namespace":"{{.namespace}}","labels":{"app.kubernetes.io/component":"database"}},"spec":{"selector":{"app":"db"},"ports":[{"name":"postgres","port":5432,"targetPort":5432}],"clusterIP":"None"}}' | kubectl apply -f -
 
 # 3. Verify live outcome
 kubectl get svc {{.svc}} -n {{.namespace}} -o jsonpath='{.spec.clusterIP}{"\n"}'

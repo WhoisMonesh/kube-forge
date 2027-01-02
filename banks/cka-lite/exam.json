@@ -262,8 +262,7 @@
         "reclaim": {
           "type": "choice",
           "choices": [
-            "Retain",
-            "Delete"
+            "Retain"
           ]
         }
       },

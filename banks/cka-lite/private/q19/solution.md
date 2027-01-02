@@ -4,7 +4,8 @@ kubectl describe pod {{.pod}} -n {{.namespace}}
 kubectl get secrets -n {{.namespace}}
 
 # 2. Replace Pod with fixed entrypoint and valid secretKeyRef
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); c=o["spec"]["containers"][0]; c["command"]=["/bin/sh","-c","sleep 3600"]; c["env"][0]["valueFrom"]["secretKeyRef"]["name"]="db-creds"; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}","labels":{"app":"{{.pod}}"}},"spec":{"containers":[{"name":"worker","image":"busybox:1.37","command":["/bin/sh","-c","sleep 3600"],"env":[{"name":"DB_TOKEN","valueFrom":{"secretKeyRef":{"name":"db-creds","key":"TOKEN"}}}],"resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"memory":"64Mi"}}}]}}' | kubectl apply -f -
 
 # 3. Verify Running phase, command, and secretKeyRef
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='phase={.status.phase} cmd={.spec.containers[0].command[0]} secret={.spec.containers[0].env[0].valueFrom.secretKeyRef.name}{"\n"}'

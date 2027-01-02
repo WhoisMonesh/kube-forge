@@ -9,6 +9,6 @@ metadata:
     storage.kube-forge.io/tier: regional
 provisioner: rancher.io/local-path
 volumeBindingMode: Immediate
-reclaimPolicy: Recycle
+reclaimPolicy: Delete
 allowVolumeExpansion: true
 EOF

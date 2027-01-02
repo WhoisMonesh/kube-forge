@@ -651,6 +651,7 @@ def main():
     all_ns = False
     ignore_nf = False
     as_user = ""
+    subresource = ""
     file_arg = None
     patch_arg = None
     patch_type = "strategic"
@@ -677,6 +678,10 @@ def main():
             as_user = a.split("=", 1)[1]; i += 1
         elif a == "--as" and i + 1 < len(args):
             as_user = args[i+1]; i += 2
+        elif a.startswith("--subresource="):
+            subresource = a.split("=", 1)[1]; i += 1
+        elif a == "--subresource" and i + 1 < len(args):
+            subresource = args[i+1]; i += 2
         elif a in ("-f", "--filename") and i + 1 < len(args):
             file_arg = args[i+1]; i += 2
         elif a in ("-p", "--patch") and i + 1 < len(args):
@@ -933,6 +938,8 @@ def main():
 
     if cmd == "auth" and len(pos) >= 4 and pos[1] == "can-i":
         verb, res = pos[2], pos[3]
+        if subresource and "/" not in res:
+            res = f"{res}/{subresource}"
         allowed = check_rbac(st, verb, res, as_user, ns)
         print("yes" if allowed else "no")
         sys.exit(0 if allowed else 1)

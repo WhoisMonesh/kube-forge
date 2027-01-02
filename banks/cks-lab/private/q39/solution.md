@@ -3,7 +3,8 @@
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='podSC={.spec.securityContext} ctrSC={.spec.containers[0].securityContext}{"\n"}'
 
 # 2. Recreate Pod with all five restricted hardening controls enabled
-kubectl get pod {{.pod}} -n {{.namespace}} -o json | python3 -c 'import json,sys; o=json.load(sys.stdin); o.get("metadata",{}).pop("resourceVersion",None); o.pop("status",None); o["spec"]["securityContext"]={"runAsNonRoot":True,"seccompProfile":{"type":"RuntimeDefault"}}; o["spec"]["containers"][0]["securityContext"]={"runAsNonRoot":True,"readOnlyRootFilesystem":True,"allowPrivilegeEscalation":False,"capabilities":{"drop":["ALL"]}}; print(json.dumps(o))' | kubectl replace --force -f -
+kubectl delete pod {{.pod}} -n {{.namespace}} --ignore-not-found --grace-period=0 --force
+printf '%s\n' '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"{{.pod}}","namespace":"{{.namespace}}","labels":{"app":"{{.pod}}","compliance":"pci"}},"spec":{"securityContext":{"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"payment","image":"nginx:1.27-alpine","securityContext":{"runAsNonRoot":true,"readOnlyRootFilesystem":true,"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}' | kubectl apply -f -
 
 # 3. Verify all five security controls
 kubectl get pod {{.pod}} -n {{.namespace}} -o jsonpath='seccomp={.spec.securityContext.seccompProfile.type} ctrSC={.spec.containers[0].securityContext}{"\n"}'

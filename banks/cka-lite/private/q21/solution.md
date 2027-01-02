@@ -5,7 +5,7 @@ kubectl get deployment api-deploy -n {{.namespace}} -o jsonpath='{.spec.template
 
 # 2. Patch ConfigMap value and Deployment configMapKeyRef live
 kubectl patch configmap {{.cm}} -n {{.namespace}} --type=merge -p '{"data":{"APP_MODE":"prod"}}'
-kubectl patch deployment api-deploy -n {{.namespace}} --type=merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","env":[{"name":"APP_MODE","valueFrom":{"configMapKeyRef":{"name":"{{.cm}}","key":"APP_MODE"}}}]}]}}}}'
+kubectl patch deployment api-deploy -n {{.namespace}} -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","env":[{"name":"APP_MODE","valueFrom":{"configMapKeyRef":{"name":"{{.cm}}","key":"APP_MODE"}}}]}]}}}}'
 
 # 3. Verify ready replicas and config value
 kubectl get configmap {{.cm}} -n {{.namespace}} -o jsonpath='{.data.APP_MODE}{"\n"}'
