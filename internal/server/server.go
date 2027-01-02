@@ -458,8 +458,28 @@ func (s *Server) wipeLabNamespaces(ctx context.Context) {
 			}
 		}
 		if len(toDelete) > 0 {
-			args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "ns", "--ignore-not-found", "--wait=true", "--timeout=20s"}, toDelete...)
+			// Mark namespaces Terminating first so controllers cannot recreate pods,
+			// then force-delete pods immediately to skip the 30s graceful termination period.
+			args := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "delete", "ns", "--ignore-not-found", "--wait=false"}, toDelete...)
 			_ = exec.CommandContext(wctx, "kubectl", args...).Run()
+			var wg sync.WaitGroup
+			for _, ns := range toDelete {
+				wg.Add(1)
+				go func(ns string) {
+					defer wg.Done()
+					_ = exec.CommandContext(wctx, "kubectl", "--kubeconfig", s.cfg.Kubeconfig,
+						"delete", "pods", "--all", "--grace-period=0", "--force", "--ignore-not-found", "-n", ns).Run()
+				}(ns)
+			}
+			wg.Wait()
+			waitArgs := append([]string{"--kubeconfig", s.cfg.Kubeconfig, "wait", "--for=delete", "--timeout=15s"}, func() []string {
+				r := make([]string, len(toDelete))
+				for i, ns := range toDelete {
+					r[i] = "ns/" + ns
+				}
+				return r
+			}()...)
+			_ = exec.CommandContext(wctx, "kubectl", waitArgs...).Run()
 		}
 	}
 	// Clean leftover cluster-scoped lab resources while keeping k3s built-ins intact.
@@ -1388,8 +1408,12 @@ func (s *Server) handleReset(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 		defer cancel()
-		s.wipeLabNamespaces(ctx)
-		_ = exec.CommandContext(ctx, "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
+		s.labMu.Lock()
+		if s.activeSeededQID == "" {
+			s.wipeLabNamespaces(ctx)
+			_ = exec.CommandContext(ctx, "sh", "-c", "rm -f /opt/course/kf-* /opt/backup/etcd.snapshot").Run()
+		}
+		s.labMu.Unlock()
 	}()
 	w.WriteHeader(http.StatusNoContent)
 }
