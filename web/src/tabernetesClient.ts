@@ -263,11 +263,15 @@ const NON_APPLY_KINDS = new Set([
 
 export function isLiveApplyableManifest(path: string, content: string): boolean {
   if (!/\.ya?ml$/i.test(path)) return false;
-  if (path.includes("INCIDENT_RUNBOOK") || path.includes("diagnostics.log")) return false;
+  // Capstone incident labs are file-only; never apply their broken manifests (e.g. cap03 coredns replicas: 0) into the live cluster.
+  if (path.includes("/capstone/") || path.includes("INCIDENT_RUNBOOK") || path.includes("diagnostics.log")) return false;
   if (!/^apiVersion:\s*\S+/m.test(content)) return false;
   const km = content.match(/^kind:\s*(\S+)/m);
   if (!km) return false;
   if (NON_APPLY_KINDS.has(km[1])) return false;
+  // Never overwrite system control-plane / DNS resources in kube-system.
+  const ns = extractManifestNamespace(content);
+  if (ns === "kube-system") return false;
   // Don't apply static kube-apiserver control-plane Pod manifests into the live cluster.
   if (km[1] === "Pod" && /name:\s*kube-(apiserver|controller-manager|scheduler)/m.test(content)) return false;
   return true;
@@ -420,6 +424,12 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       const base = import.meta.env.BASE_URL || "/";
       const backend = getConfiguredBackend().trim();
       const registry = getConfiguredRegistry().trim().replace(/\/+$/, "");
+      let useRealNode = false;
+      try {
+        useRealNode = localStorage.getItem("kf.tabernetes.realnode") === "1";
+      } catch {
+        useRealNode = false;
+      }
       const registryConfig = registry
         ? {
             "docker.io": registry,
@@ -431,9 +441,10 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       const cluster = createCluster({
         terminal: terminalEl,
         assets: `${base}tabernetes/`,
-        // Start the in-tab kubelet/containerd node so workload Pods can actually run,
-        // not just exist in the upstream control plane with ImagePullBackOff.
-        node: true,
+        // Use Tabernetes's lightweight built-in tab-1 pod runtime (pods: true, default)
+        // instead of downloading the 164 MB nested Linux VM image unless explicitly opted in.
+        pods: true,
+        node: useRealNode,
         sharedWorker: false,
         ...(backend ? { backend } : {}),
         ...(registryConfig ? { registry: registryConfig } : {}),
@@ -448,22 +459,24 @@ export function startTabernetes(terminalEl: HTMLElement): Promise<Cluster> {
       });
       activeCluster = cluster;
       await cluster.ready;
-      let nodeError = "";
-      nodeReady = false;
-      if (cluster.node) {
-        emit({ status: "booting", error: "Starting the in-browser kubelet/containerd node…" });
-        try {
-          const node = await cluster.node;
-          await node.ready;
-          nodeReady = true;
-        } catch (err) {
-          nodeError = err instanceof Error ? err.message : String(err);
-          console.warn("[kube-forge] Tabernetes node unavailable; keeping control plane and simulator fallback", nodeError);
-        }
-      }
-      // Register minimal Gateway API HTTPRoute CRD so control-plane labs still work without a node.
+      // Register minimal Gateway API HTTPRoute CRDs before marking the cluster ready.
       await ensureGatewayCRD(cluster);
-      emit({ status: "ready", nodeReady, error: nodeError });
+      nodeReady = true;
+      emit({ status: "ready", nodeReady: true, error: "" });
+      // If the user explicitly opted in to a full nested kubelet VM node, attach it in the background
+      // without blocking the ready state or disabling live grading.
+      if (useRealNode && cluster.node) {
+        cluster.node
+          .then((n) => n.ready)
+          .then(() => {
+            emit({ status: "ready", nodeReady: true, error: "" });
+          })
+          .catch((err) => {
+            const nodeError = err instanceof Error ? err.message : String(err);
+            console.warn("[kube-forge] Optional real node failed; continuing on built-in tab-1 pod runtime", nodeError);
+            emit({ status: "ready", nodeReady: true, error: `Optional real VM node unavailable (${nodeError}); running on built-in tab-1 pod runtime.` });
+          });
+      }
       return cluster;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -481,7 +494,7 @@ export function isTabernetesBooted(): boolean {
 
 export async function execLiveTabernetes(command: string): Promise<{ stdout: string; stderr: string; code: number; cwd: string } | null> {
   const cluster = getActiveCluster();
-  if (!cluster || !nodeReady) return null;
+  if (!cluster) return null;
   const result = await cluster.exec(command);
   return { stdout: result.stdout || "", stderr: result.stderr || "", code: result.exitCode, cwd: "/opt/course" };
 }
@@ -891,6 +904,29 @@ export async function gradeCheckOnTabernetes(cluster: Cluster, assets: RenderedA
       case "script": {
         const scriptBody = assets.scripts?.[c.script || ""];
         if (scriptBody) {
+          // Tabernetes POSIX shell does not ship python3; evaluate simple index-order assertions directly.
+          const pyIdx = scriptBody.match(/python3\s+-c\s+'t=open\("([^"]+)"\)\.read\(\);\s*assert\s+t\.index\("([^"]+)"\)\s*<\s*t\.index\("([^"]+)"\)/);
+          if (pyIdx) {
+            const [, fpath, first, second] = pyIdx;
+            const fr = await cluster.exec(`cat ${shellQuote(fpath)}`).catch(() => null);
+            if (!fr || fr.exitCode !== 0) {
+              cr.message = `file not found: ${fpath}`;
+              return cr;
+            }
+            const body = fr.stdout || "";
+            const i1 = body.indexOf(first);
+            const i2 = body.indexOf(second);
+            cr.actual = i1 < 0 ? `missing "${first}"` : i2 < 0 ? `missing "${second}"` : `${first}@${i1}, ${second}@${i2}`;
+            cr.expect = `${first} before ${second}`;
+            if (i1 >= 0 && i2 >= 0 && i1 < i2) {
+              cr.passed = true;
+              cr.earned = c.points;
+              cr.message = "order verified";
+            } else {
+              cr.message = `${first} must precede ${second}`;
+            }
+            return cr;
+          }
           const r = await cluster.exec(scriptBody);
           cr.actual = (r.stdout || r.stderr || "").trim();
           if (r.exitCode === 0) {

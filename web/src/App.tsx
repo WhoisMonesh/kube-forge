@@ -201,7 +201,7 @@ export function App() {
           ...(session.state === "running" && session.examType === "hands-on"
             ? [
                 { label: "Inspect Staged File", hint: "View | Edit | Diff", onRun: openFirstStagedFile },
-                { label: "Switch to Terminal", hint: "Pane", onRun: () => setRightTab("terminal") },
+                { label: "Switch to Terminal", hint: "Pane", onRun: () => setRightTab(isWasmMode() ? "tabernetes" : "terminal") },
                 { label: "Switch to Cluster Overview", hint: "Pane", onRun: () => setRightTab("cluster") },
                 { label: "Switch to Docs & Proxy", hint: "Pane", onRun: () => setRightTab("docs") },
               ]
@@ -1099,22 +1099,23 @@ export function App() {
             <section className="terminal-pane" style={{ display: "flex", flexDirection: "column" }}>
               <div className="terminal-chrome" style={{ gap: "0.4rem" }}>
                 <div className="row" style={{ gap: "0.3rem" }}>
-                  {isWasmMode() && (
+                  {isWasmMode() ? (
                     <button
                       className={`btn btn-sm ${rightTab === "tabernetes" ? "btn-primary" : "btn-ghost"}`}
                       style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
                       onClick={() => setRightTab("tabernetes")}
                     >
-                      Real K8s (WASM)
+                      Terminal (Real K8s)
+                    </button>
+                  ) : (
+                    <button
+                      className={`btn btn-sm ${rightTab === "terminal" ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
+                      onClick={() => setRightTab("terminal")}
+                    >
+                      Terminal (xterm.js)
                     </button>
                   )}
-                  <button
-                    className={`btn btn-sm ${rightTab === "terminal" ? "btn-primary" : "btn-ghost"}`}
-                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem" }}
-                    onClick={() => setRightTab("terminal")}
-                  >
-                    {isWasmMode() ? "Terminal (Sim)" : "Terminal (xterm.js)"}
-                  </button>
                   {!isWasmMode() && (
                     <button
                       className={`btn btn-sm ${rightTab === "desktop" ? "btn-primary" : "btn-ghost"}`}
@@ -1185,8 +1186,6 @@ export function App() {
                     {isWasmMode()
                       ? appInfo?.profile === "tabernetes-wasm"
                         ? "● Tabernetes live"
-                        : appInfo?.profile === "tabernetes-control-plane"
-                        ? "● Tabernetes control plane · Sim workload fallback"
                         : "● WASM ready"
                       : appInfo?.clusterReady
                       ? "● k3s live"
@@ -1218,7 +1217,7 @@ export function App() {
                   </Suspense>
                 </div>
               )}
-              {rightTab === "terminal" && <TerminalPane />}
+              {!isWasmMode() && rightTab === "terminal" && <TerminalPane />}
               {rightTab === "desktop" && (
                 appInfo?.desktopEnabled ? (
                   <iframe

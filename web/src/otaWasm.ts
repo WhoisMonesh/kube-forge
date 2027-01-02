@@ -109,10 +109,11 @@ export async function checkWasmUpdate(): Promise<UpdateStatus> {
         status.changelog = remoteManifest.changelog;
         status.latestTitle = remoteManifest.changelog[0].title;
       }
-      if (remoteManifest.buildId && typeof __BUILD_ID__ === "string" && remoteManifest.buildId !== __BUILD_ID__) {
-        status.updateAvailable = true;
-      }
-      if (remoteManifest.commit && curSha && !sameCommit(remoteManifest.commit, curSha)) {
+      if (remoteManifest.commit && curSha) {
+        if (!sameCommit(remoteManifest.commit, curSha)) {
+          status.updateAvailable = true;
+        }
+      } else if (remoteManifest.buildId && typeof __BUILD_ID__ === "string" && remoteManifest.buildId !== __BUILD_ID__) {
         status.updateAvailable = true;
       }
     }

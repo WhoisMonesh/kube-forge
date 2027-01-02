@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TerminalPane } from "./TerminalPane";
 import {
   getActiveCluster,
   startTabernetes,
@@ -41,6 +42,7 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
     cached: false,
     error: "",
   });
+  const [useSimFallback, setUseSimFallback] = useState(false);
 
   useEffect(() => {
     const unsub = subscribeTabernetes(setSt);
@@ -69,10 +71,22 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
 
   const pct = st.total > 0 ? Math.min(100, Math.round((st.loaded / st.total) * 100)) : 0;
 
+  if (useSimFallback) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div style={{ padding: "0.4rem 0.9rem", fontSize: "0.78rem", background: "#2a2314", color: "#f5c26b", borderBottom: "1px solid #5c4a24", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span>Fallback offline simulator active (Tabernetes failed to boot in this browser).</span>
+          <button className="btn btn-sm btn-ghost" onClick={() => setUseSimFallback(false)}>Back to Real K8s</button>
+        </div>
+        <TerminalPane />
+      </div>
+    );
+  }
+
   return (
     <div className="terminal-pane" style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <div className="terminal-chrome">
-        <span>real Kubernetes control plane + in-browser kubelet · Tabernetes (WASM)</span>
+        <span>real Kubernetes · Tabernetes (WASM)</span>
         <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           {st.status === "ready" && (
             <>
@@ -105,8 +119,8 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
             {st.status === "idle" && "○ starting..."}
             {st.status === "downloading" && `● downloading WASM (${pct}%)`}
             {st.status === "booting" && "● booting kube-apiserver..."}
-            {st.status === "ready" && (st.nodeReady ? "● real K8s + kubelet ready" : "● control plane ready · Sim Shell fallback")}
-            {st.status === "error" && "● boot failed (use Sim Shell)"}
+            {st.status === "ready" && "● real K8s ready"}
+            {st.status === "error" && "● boot failed"}
           </span>
         </span>
       </div>
@@ -120,13 +134,14 @@ export function TabernetesPane({ onReady }: { onReady?: () => void }) {
           </div>
         )}
         {st.error && st.status === "ready" && (
-          <div style={{ padding: "0.65rem 0.9rem", fontSize: "0.84rem", color: "#f5c26b", borderBottom: "1px solid #5c4a24" }}>
-            Control plane is ready, but the in-browser workload node is unavailable: {st.error}. Workload commands and grading use the offline simulator until a registry mirror is configured.
+          <div style={{ padding: "0.55rem 0.9rem", fontSize: "0.82rem", color: "#f5c26b", borderBottom: "1px solid #5c4a24" }}>
+            {st.error}
           </div>
         )}
         {st.status === "error" && (
-          <div style={{ padding: "0.65rem 0.9rem", fontSize: "0.84rem", color: "#ff9b95", borderBottom: "1px solid #5c2424" }}>
-            Failed to boot Tabernetes: {st.error}
+          <div style={{ padding: "0.65rem 0.9rem", fontSize: "0.84rem", color: "#ff9b95", borderBottom: "1px solid #5c2424", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
+            <span>Failed to boot Tabernetes: {st.error}</span>
+            <button className="btn btn-sm" onClick={() => setUseSimFallback(true)}>Open offline simulator</button>
           </div>
         )}
         <div ref={hostRef} style={{ flex: 1, minHeight: 340, width: "100%" }} />

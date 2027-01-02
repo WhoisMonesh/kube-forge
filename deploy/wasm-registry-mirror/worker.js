@@ -1,11 +1,12 @@
 /**
- * kube-forge CORS Registry Mirror (Cloudflare Worker v1.1)
+ * kube-forge CORS Registry Mirror (Cloudflare Worker v1.2)
  *
  * Lets pure-browser WASM Kubernetes labs (Tabernetes on GitHub Pages) pull
  * linux/arm64 & linux/amd64 images from Docker Hub (via mirror.gcr.io ->
  * public.ecr.aws/docker -> registry-1.docker.io fallback to avoid anonymous
- * 429 rate limits on shared Worker egress IPs) plus optional ghcr.io,
- * registry.k8s.io, and quay.io with full CORS headers.
+ * 429 rate limits on shared Worker egress IPs) plus ghcr.io,
+ * registry.k8s.io, and quay.io with full CORS headers, retries, and
+ * Cloudflare edge caching for immutable blobs.
  */
 
 const REGISTRY_MAP = {
@@ -17,12 +18,22 @@ const REGISTRY_MAP = {
 
 const tokenCache = new Map();
 
+function isAllowedOrigin(origin, env) {
+  if (!origin) return false;
+  // Allow localhost / 127.0.0.1 on any port for local dev and Vite preview.
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  const raw = (env && env.ALLOWED_ORIGINS ? String(env.ALLOWED_ORIGINS) : "").trim();
+  if (!raw || raw === "*") return true;
+  const allowed = raw.split(",").map((s) => s.trim()).filter(Boolean);
+  return allowed.includes(origin);
+}
+
 function pickAllowOrigin(request, env) {
   const reqOrigin = request.headers.get("Origin") || "";
   const raw = (env && env.ALLOWED_ORIGINS ? String(env.ALLOWED_ORIGINS) : "").trim();
   if (!raw || raw === "*") return "*";
+  if (isAllowedOrigin(reqOrigin, env)) return reqOrigin;
   const allowed = raw.split(",").map((s) => s.trim()).filter(Boolean);
-  if (allowed.includes(reqOrigin)) return reqOrigin;
   return allowed[0] || "*";
 }
 
@@ -31,7 +42,7 @@ function corsHeaders(allowOrigin) {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Authorization, Range, Origin, Content-Type, Docker-Distribution-Api-Version",
-    "Access-Control-Expose-Headers": "Docker-Content-Digest, Docker-Distribution-Api-Version, Content-Length, Content-Range, Content-Type, ETag, X-KF-Upstream",
+    "Access-Control-Expose-Headers": "Docker-Content-Digest, Docker-Distribution-Api-Version, Content-Length, Content-Range, Content-Type, ETag, X-KF-Upstream, X-KF-Cache",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -66,18 +77,25 @@ async function fetchAnonToken(challenge) {
   const key = `${challenge.realm}|${challenge.service || ""}|${challenge.scope || ""}`;
   const cached = tokenCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.token;
-  const u = new URL(challenge.realm);
-  if (challenge.service) u.searchParams.set("service", challenge.service);
-  if (challenge.scope) u.searchParams.set("scope", challenge.scope);
-  const res = await fetch(u.toString(), { method: "GET" });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const token = data.token || data.access_token || "";
-  if (token) {
-    const ttl = Math.max(60, Math.min(300, Number(data.expires_in) || 180));
-    tokenCache.set(key, { token, expiresAt: Date.now() + (ttl - 15) * 1000 });
+  try {
+    const u = new URL(challenge.realm);
+    if (challenge.service) u.searchParams.set("service", challenge.service);
+    if (challenge.scope) u.searchParams.set("scope", challenge.scope);
+    const res = await fetch(u.toString(), {
+      method: "GET",
+      headers: { "User-Agent": "kube-forge-cors-mirror/1.2" },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const token = data.token || data.access_token || "";
+    if (token) {
+      const ttl = Math.max(60, Math.min(300, Number(data.expires_in) || 180));
+      tokenCache.set(key, { token, expiresAt: Date.now() + (ttl - 15) * 1000 });
+    }
+    return token || null;
+  } catch {
+    return null;
   }
-  return token || null;
 }
 
 function buildUpstreamHeaders(request, token) {
@@ -87,8 +105,22 @@ function buildUpstreamHeaders(request, token) {
   const range = request.headers.get("Range");
   if (range) h.set("Range", range);
   if (token) h.set("Authorization", `Bearer ${token}`);
-  h.set("User-Agent", "kube-forge-cors-mirror/1.1");
+  h.set("User-Agent", "kube-forge-cors-mirror/1.2");
   return h;
+}
+
+async function fetchWithRetry(url, init, attempts = 2) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, init);
+      if (res.status < 500 || i === attempts - 1) return res;
+    } catch (err) {
+      lastErr = err;
+      if (i === attempts - 1) throw err;
+    }
+  }
+  throw lastErr || new Error("upstream fetch failed");
 }
 
 async function fetchFromUpstream(upstream, v2Path, search, request) {
@@ -101,7 +133,7 @@ async function fetchFromUpstream(upstream, v2Path, search, request) {
     finalURL = `${upstream}${v2Path}${search}`;
   }
 
-  let res = await fetch(finalURL, {
+  let res = await fetchWithRetry(finalURL, {
     method: request.method,
     headers: buildUpstreamHeaders(request, ""),
     redirect: "follow",
@@ -112,7 +144,7 @@ async function fetchFromUpstream(upstream, v2Path, search, request) {
     if (challenge) {
       const token = await fetchAnonToken(challenge);
       if (token) {
-        res = await fetch(finalURL, {
+        res = await fetchWithRetry(finalURL, {
           method: request.method,
           headers: buildUpstreamHeaders(request, token),
           redirect: "follow",
@@ -123,8 +155,34 @@ async function fetchFromUpstream(upstream, v2Path, search, request) {
   return { res, upstream };
 }
 
+function buildResponseHeaders(cors, upstream, res, isBlob, cacheStatus) {
+  const outHeaders = new Headers(cors);
+  if (upstream) outHeaders.set("X-KF-Upstream", upstream);
+  if (cacheStatus) outHeaders.set("X-KF-Cache", cacheStatus);
+  for (const name of [
+    "Content-Type",
+    "Content-Length",
+    "Content-Range",
+    "Accept-Ranges",
+    "Docker-Content-Digest",
+    "Docker-Distribution-Api-Version",
+    "ETag",
+  ]) {
+    const v = res.headers.get(name);
+    if (v) outHeaders.set(name, v);
+  }
+  if (res.ok) {
+    if (isBlob) {
+      outHeaders.set("Cache-Control", "public, max-age=604800, immutable");
+    } else {
+      outHeaders.set("Cache-Control", "public, max-age=300");
+    }
+  }
+  return outHeaders;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const allowOrigin = pickAllowOrigin(request, env);
     const cors = corsHeaders(allowOrigin);
     const url = new URL(request.url);
@@ -138,7 +196,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "kube-forge-cors-registry-mirror",
-          version: "1.1",
+          version: "1.2",
           usage: "Set this origin in kube-forge -> Cluster Overview -> Set Registry Mirror",
           registries: Object.keys(REGISTRY_MAP),
           dockerUpstreams: REGISTRY_MAP["docker.io"],
@@ -167,34 +225,60 @@ export default {
       });
     }
 
+    const isBlob = target.v2Path.includes("/blobs/sha256:");
+    const isCacheableGet = request.method === "GET" && !request.headers.get("Range");
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const cacheKey = new Request(url.toString(), { method: "GET" });
+
+    if (cache && isCacheableGet) {
+      try {
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+          const outHeaders = buildResponseHeaders(cors, hit.headers.get("X-KF-Upstream") || "", hit, isBlob, "HIT");
+          return new Response(hit.body, { status: hit.status, headers: outHeaders });
+        }
+      } catch {
+        // Ignore cache read errors and fall through to upstream.
+      }
+    }
+
     let last = null;
+    let lastError = null;
     for (const upstream of target.upstreams) {
-      const attempt = await fetchFromUpstream(upstream, target.v2Path, url.search, request);
-      last = attempt;
-      if (attempt.res.ok) break;
-      if (![404, 429, 500, 502, 503, 504].includes(attempt.res.status)) break;
+      try {
+        const attempt = await fetchFromUpstream(upstream, target.v2Path, url.search, request);
+        last = attempt;
+        if (attempt.res.ok) break;
+        if (![404, 429, 500, 502, 503, 504].includes(attempt.res.status)) break;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    if (!last) {
+      return new Response(
+        JSON.stringify({
+          error: "upstream_unreachable",
+          message: lastError instanceof Error ? lastError.message : String(lastError || "all upstreams failed"),
+        }),
+        { status: 502, headers: { ...cors, "Content-Type": "application/json" } }
+      );
     }
 
     const { res, upstream } = last;
-    const outHeaders = new Headers(cors);
-    outHeaders.set("X-KF-Upstream", upstream);
-    for (const name of [
-      "Content-Type",
-      "Content-Length",
-      "Content-Range",
-      "Accept-Ranges",
-      "Docker-Content-Digest",
-      "Docker-Distribution-Api-Version",
-      "ETag",
-    ]) {
-      const v = res.headers.get(name);
-      if (v) outHeaders.set(name, v);
-    }
+    const outHeaders = buildResponseHeaders(cors, upstream, res, isBlob, "MISS");
 
-    if (target.v2Path.includes("/blobs/sha256:") && res.ok) {
-      outHeaders.set("Cache-Control", "public, max-age=604800, immutable");
-    } else if (res.ok) {
-      outHeaders.set("Cache-Control", "public, max-age=300");
+    if (cache && isCacheableGet && res.status === 200) {
+      const contentLen = Number(res.headers.get("Content-Length") || "0");
+      // Cache manifests and blobs with known length <= 24 MB (covers nginx/busybox layers safely within Worker memory limits).
+      if (contentLen > 0 && contentLen <= 24 * 1024 * 1024) {
+        const responseForClient = new Response(res.body, { status: res.status, headers: outHeaders });
+        const toCache = responseForClient.clone();
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(cache.put(cacheKey, toCache).catch(() => {}));
+        }
+        return responseForClient;
+      }
     }
 
     return new Response(request.method === "HEAD" ? null : res.body, {

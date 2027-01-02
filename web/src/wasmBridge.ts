@@ -38,7 +38,6 @@ import {
   getInstalledGatewayCRDCount,
   getTabernetesNodes,
   getTabernetesOverview,
-  isTabernetesNodeReady,
   gradeQuestionOnTabernetes,
   readFileFromTabernetes,
   runSetupInTabernetes,
@@ -317,7 +316,7 @@ async function gradeAllOnTabernetes(w: KfWasmRuntime): Promise<Results> {
   const baseRes = rawWasmCall<Results>(w, "POST", "/api/questions/check-all");
   const cluster = getActiveCluster();
   const isCapstone = snap.bankId === "capstone-incidents";
-  if (!cluster || !isTabernetesNodeReady() || snap.examType !== "hands-on" || !snap.questions?.length) {
+  if (!cluster || snap.examType !== "hands-on" || !snap.questions?.length) {
     return baseRes;
   }
   const t0 = performance.now();
@@ -383,7 +382,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     return {
       ...base,
       version: cluster ? `v${ver}-nightly (Tabernetes)` : `v${ver}-nightly (WASM)`,
-      profile: cluster ? (isTabernetesNodeReady() ? "tabernetes-wasm" : "tabernetes-control-plane") : "wasm-browser",
+      profile: cluster ? "tabernetes-wasm" : "wasm-browser",
       clusterReady: Boolean(cluster),
     } as T;
   }
@@ -418,7 +417,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     const req = JSON.parse(body || "{}") as { path: string; content: string };
     const res = saveVfsFile(req.path, req.content);
     if (cluster) {
-      await writeFileToTabernetes(cluster, req.path, req.content, req.path.includes("/capstone/"));
+      await writeFileToTabernetes(cluster, req.path, req.content, false);
       lastPushedFiles.set(req.path, req.content);
     }
     return res as T;
@@ -559,9 +558,10 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
       ensureSessionStaged(`${snap.bankId}:${snap.seed}`, stagedFiles, true);
     }
     if (cluster && snap.examType === "hands-on" && snap.questions?.[0]) {
+      const applyLive = snap.bankId !== "capstone-incidents";
       await ensureSessionClusterClean(cluster, w, snap, true, snap.questions[0].id);
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${snap.questions[0].id}`);
-      const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, true);
+      const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, applyLive);
       for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
     }
     return snap as T;
@@ -574,9 +574,10 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
       if (req.question) {
         const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
         if (snap.examType === "hands-on") {
+          const applyLive = snap.bankId !== "capstone-incidents";
           await ensureSessionClusterClean(cluster, w, snap, false, req.question);
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${req.question}`);
-          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, false, true);
+          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, false, applyLive);
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
         }
       }
@@ -589,11 +590,12 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     if (cluster) {
       const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
       if (snap.examType === "hands-on" && snap.questions) {
+        const applyLive = snap.bankId !== "capstone-incidents";
         await ensureSessionClusterClean(cluster, w, snap, false);
         const seeded: { id: string; ok: boolean; output?: string }[] = [];
         for (const qm of snap.questions) {
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
-          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, true);
+          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, applyLive);
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
           seeded.push({ id: qm.id, ok: r.ok, output: r.output });
         }
@@ -613,10 +615,11 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     if (cluster) {
       await ensureSessionClusterClean(cluster, w, snap, true);
       if (snap.examType === "hands-on" && snap.questions?.length) {
+        const applyLive = snap.bankId !== "capstone-incidents";
         const seeded: { id: string; ok: boolean; output?: string }[] = [];
         for (const qm of snap.questions) {
           const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qm.id}`);
-          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, true);
+          const r = await runSetupInTabernetes(cluster, assets.id, assets.setup, true, applyLive);
           for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
           seeded.push({ id: qm.id, ok: r.ok, output: r.output });
         }
@@ -634,8 +637,9 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
     restageVfsForSession(w, snap, qid);
     if (cluster) {
+      const applyLive = snap.bankId !== "capstone-incidents";
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
-      const r = await runSetupInTabernetes(cluster, qid, assets.setup, true, true);
+      const r = await runSetupInTabernetes(cluster, qid, assets.setup, true, applyLive);
       for (const [p, c] of Object.entries(r.filesWritten)) lastPushedFiles.set(p, c);
       return { id: qid, seeded: [{ id: qid, ok: r.ok, output: r.output }] } as T;
     }
@@ -646,7 +650,7 @@ export async function wasmCall<T>(method: string, url: string, body?: string): P
   if (checkMatch) {
     const qid = checkMatch[1];
     const snap = rawWasmCall<SessionSnapshot>(w, "GET", "/api/session");
-    if (cluster && isTabernetesNodeReady() && snap.examType === "hands-on") {
+    if (cluster && snap.examType === "hands-on") {
       if (snap.bankId === "capstone-incidents") await syncCapstoneFilesFromTabernetes(cluster, qid);
       const assets = rawWasmCall<RenderedAssets>(w, "GET", `/api/internal/question-assets/${qid}`);
       return (await gradeQuestionOnTabernetes(cluster, assets)) as T;
