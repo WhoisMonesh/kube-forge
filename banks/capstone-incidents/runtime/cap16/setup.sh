@@ -47,3 +47,7 @@ cat <<'KF_LOGS_CAP16' > /opt/course/capstone/cap16/diagnostics.log
 Warning  JobStorm  CronJob/db-backup spawned 14 concurrent db-backup-* jobs in last 15m
 Warning  HistoryBloat  failedJobsHistoryLimit=100, successfulJobsHistoryLimit=50
 KF_LOGS_CAP16
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap16/cronjob.yaml || true

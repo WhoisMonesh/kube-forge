@@ -68,3 +68,8 @@ cat <<'KF_LOGS_CAP14' > /opt/course/capstone/cap14/diagnostics.log
 Warning  Unhealthy  kubelet  Readiness probe failed: HTTP probe failed with statuscode: 404 (/bad-health)
 Warning  FailedMount  subPath "wrong.conf" not found in ConfigMap/{{.app}}-cm (available: app.conf)
 KF_LOGS_CAP14
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap14/configmap.yaml || true
+kubectl apply -f /opt/course/capstone/cap14/deploy.yaml || true

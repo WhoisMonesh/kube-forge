@@ -68,3 +68,8 @@ Warning  FailedScheduling  postgres-0  pod has unbound immediate PersistentVolum
 Warning  AccessModeErr     ReadOnlyMany incompatible with PostgreSQL primary read/write workload
 Warning  RetentionRisk     StorageClass/{{.sc}} reclaimPolicy=Delete risks irreversible data loss
 KF_LOGS_CAP13
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap13/storageclass.yaml || true
+kubectl apply -f /opt/course/capstone/cap13/statefulset.yaml || true

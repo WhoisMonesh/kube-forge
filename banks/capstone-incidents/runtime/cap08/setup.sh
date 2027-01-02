@@ -45,3 +45,8 @@ cat <<'KF_LOGS_CAP08' > /opt/course/capstone/cap08/diagnostics.log
 error when evicting pods/{{.app}}-0 -n {{.namespace}}: Cannot evict pod as it would violate the pod's disruption budget (minAvailable=100%)
 Warning  PriorityDrift  PriorityClass/{{.app}}-critical marked globalDefault=true (value=10)
 KF_LOGS_CAP08
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap08/priorityclass.yaml || true
+kubectl apply -f /opt/course/capstone/cap08/pdb.yaml || true

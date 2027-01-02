@@ -61,3 +61,9 @@ ERROR dial tcp 10.96.42.18:{{.port}}: i/o timeout (namespace={{.frontend_ns}} ->
 ERROR lookup api-svc.{{.backend_ns}}.svc.cluster.local on 10.96.0.10:53: read udp: i/o timeout
 Policy allow-frontend-to-api matched podSelector tier=wrong-tier (0 pods)
 KF_LOGS_CAP04
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.backend_ns}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl create namespace {{.frontend_ns}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap04/allow-frontend.yaml || true
+kubectl apply -f /opt/course/capstone/cap04/egress-dns.yaml || true

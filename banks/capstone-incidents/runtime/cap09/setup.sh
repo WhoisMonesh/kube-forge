@@ -58,3 +58,9 @@ RBAC-AUDIT-01 HIGH: Role/{{.sa}}-role contains wildcard apiGroups=["*"], resourc
 RBAC-AUDIT-02 MEDIUM: ServiceAccount/{{.sa}} automountServiceAccountToken=true
 RBAC-AUDIT-03 HIGH: RoleBinding/{{.sa}}-bind references missing subject wrong-sa
 KF_LOGS_CAP09
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap09/role.yaml || true
+kubectl apply -f /opt/course/capstone/cap09/sa.yaml || true
+kubectl apply -f /opt/course/capstone/cap09/binding.yaml || true

@@ -61,3 +61,8 @@ cat <<'KF_LOGS_CAP17' > /opt/course/capstone/cap17/diagnostics.log
 Last State: Terminated | Reason: OOMKilled | Exit Code: 137 (limit=16Mi, usage=16Mi)
 Error creating: pods "{{.app}}-9f2c" is forbidden: exceeded quota: tenant-quota, requested: pods=1, used: pods=1, limited: pods=1
 KF_LOGS_CAP17
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap17/quota.yaml || true
+kubectl apply -f /opt/course/capstone/cap17/deployment.yaml || true

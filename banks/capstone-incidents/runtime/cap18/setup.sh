@@ -44,3 +44,7 @@ cat <<'KF_LOGS_CAP18' > /opt/course/capstone/cap18/diagnostics.log
 Warning  FailedGetScale  horizontal-pod-autoscaler  deployments.apps "old-search-v0" not found
 Warning  ThrashConfig    minReplicas=1, maxReplicas=1, averageUtilization=5%
 KF_LOGS_CAP18
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap18/hpa.yaml || true

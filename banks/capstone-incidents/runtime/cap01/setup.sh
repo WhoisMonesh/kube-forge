@@ -82,3 +82,8 @@ Normal   Scheduled     2m19s       default-scheduler  Successfully assigned {{.n
 Warning  PolicyAudit   54s         pod-security-admission  violate "restricted:latest": privileged=true, allowPrivilegeEscalation=true, runAsNonRoot=false
 Endpoints {{.app}}-svc: <none> (selector app=wrong-selector matched 0 pods)
 KF_LOGS_CAP01
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl apply -f /opt/course/capstone/cap01/namespace.yaml || true
+kubectl apply -f /opt/course/capstone/cap01/service.yaml || true
+kubectl apply -f /opt/course/capstone/cap01/deployment.yaml || true

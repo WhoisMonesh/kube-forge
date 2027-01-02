@@ -57,3 +57,7 @@ GATE-IMG-01 BLOCK: mutable image tag ghcr.io/acme/{{.app}}:latest forbidden in p
 GATE-SEC-02 BLOCK: seccompProfile.type=Unconfined (must be RuntimeDefault)
 GATE-COSIGN-03 BLOCK: verifySignatures=false, blockCriticalCVEs=false
 KF_LOGS_CAP12
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap12/deploy.yaml || true

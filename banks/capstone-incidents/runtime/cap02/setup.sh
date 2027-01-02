@@ -73,3 +73,9 @@ Warning  CertExpired   1m40s  cert-sync   secret/expired-edge-cert notAfter=2025
 Warning  RouteDetach   1m12s  gateway-ctl HTTPRoute/{{.app}}-route parentRef staging-gw missing
 Warning  BackendReset  48s    edge-envoy  upstream {{.app}}-svc:9999 connection refused (service exposes port {{.port}})
 KF_LOGS_CAP02
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap02/gateway.yaml || true
+kubectl apply -f /opt/course/capstone/cap02/httproute.yaml || true
+kubectl apply -f /opt/course/capstone/cap02/service.yaml || true

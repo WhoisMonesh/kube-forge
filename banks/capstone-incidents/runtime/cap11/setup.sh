@@ -41,3 +41,7 @@ SEC-POD-01 CRITICAL: spec.hostPID=true exposes host process namespace
 SEC-POD-02 CRITICAL: spec.hostNetwork=true shares host network stack
 SEC-POD-03 HIGH: readOnlyRootFilesystem=false & allowPrivilegeEscalation=true
 KF_LOGS_CAP11
+
+# Seed live Kubernetes resources for terminal/k3s/noVNC inspection (non-fatal if admission rejects broken incident fields).
+kubectl create namespace {{.namespace}} --dry-run=client -o yaml | kubectl apply -f - || true
+kubectl apply -f /opt/course/capstone/cap11/pod.yaml || true
