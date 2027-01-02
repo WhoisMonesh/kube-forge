@@ -311,6 +311,7 @@ func (m *Manager) Check(ctx context.Context, force bool) Status {
 	cur := strings.ToLower(m.status.CurrentCommit)
 	lat := strings.ToLower(m.status.LatestCommit)
 	verNewer := compareSemver(m.status.LatestVersion, m.status.CurrentVersion) > 0
+	isNightly := strings.EqualFold(m.opts.Channel, "nightly") || strings.EqualFold(m.opts.Branch, "dev")
 	shaChanged := cur != "" && lat != "" && !strings.HasPrefix(lat, cur) && !strings.HasPrefix(cur, lat)
 	// Guard against GitHub API CDN lag right after a push/update where the remote branch
 	// still reports an older ancestor commit than the build that is already running locally.
@@ -323,14 +324,17 @@ func (m *Manager) Check(ctx context.Context, force bool) Status {
 			m.status.LatestCommit = m.status.CurrentCommit
 		}
 	}
-	m.status.UpdateAvailable = verNewer || shaChanged
+	// On stable releases, only prompt users when a newer semantic release version is published
+	// so CI/docs/chore commits on main never spam "New Version Available — vX.Y.Z" popups.
+	// Nightly/dev builds still track individual commits.
+	m.status.UpdateAvailable = verNewer || (isNightly && shaChanged)
 	switch {
 	case cur == "0000000":
 		m.status.UpdateAvailable = true
 		m.status.UpdateReason = "preview"
 	case verNewer:
 		m.status.UpdateReason = "release"
-	case shaChanged:
+	case isNightly && shaChanged:
 		m.status.UpdateReason = "commit"
 	default:
 		m.status.UpdateReason = ""

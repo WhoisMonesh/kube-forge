@@ -91,6 +91,9 @@ export function useOtaUpdater(): UpdateController {
 
   const maybeAutoOpen = useCallback((st: UpdateStatus, forceOpen = false) => {
     if (!st.updateAvailable) return;
+    if (!forceOpen && st.channel === "stable" && st.updateReason === "commit" && !isNewerSemver(st.latestVersion, st.currentVersion)) {
+      return;
+    }
     const key = makeUpdateKey(st.latestVersion, st.latestCommit);
     if (forceOpen) { setModalOpen(true); return; }
     if (key === readSkippedKey()) return;
@@ -110,7 +113,7 @@ export function useOtaUpdater(): UpdateController {
 
       // Direct browser fallback to GitHub Releases API only when running non-WASM and backend check endpoint
       // is unavailable/unreachable so healthy servers (and KF_UPDATE_DISABLED=1) never trigger redundant 403s.
-      const curVer = st?.currentVersion || (typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.7.1");
+      const curVer = st?.currentVersion || (typeof __KF_VERSION__ !== "undefined" ? __KF_VERSION__ : "0.8.0");
       const curCommit = st?.currentCommit || (typeof __KF_COMMIT__ !== "undefined" ? __KF_COMMIT__ : "");
       if (!isWasmMode() && !st) {
         const gh = await fetchLatestGitHubRelease("WhoisMonesh/kube-forge", force);

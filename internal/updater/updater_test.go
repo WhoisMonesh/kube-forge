@@ -214,3 +214,61 @@ func TestCheckSuppressesFalsePopupWhenRemoteIsBehind(t *testing.T) {
 		t.Fatalf("expected LatestCommit synced to 1b6c100, got %s", st.LatestCommit)
 	}
 }
+
+func TestCheckStableIgnoresSameVersionCommits(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/repos/WhoisMonesh/kube-forge/commits":
+			_ = json.NewEncoder(w).Encode([]map[string]any{
+				{
+					"sha": "ab22417000000000",
+					"commit": map[string]any{
+						"message": "ci: trigger nightly Pages after automated dev sync",
+						"author":  map[string]any{"name": "Monesh", "date": "2027-01-02T06:00:00Z"},
+					},
+				},
+			})
+		case "/repos/WhoisMonesh/kube-forge/releases/latest":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"tag_name": "v0.8.0",
+				"html_url": "https://github.com/WhoisMonesh/kube-forge/releases/tag/v0.8.0",
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	// Stable ignores same-version commits (prevents CI/docs popup spam on all OSes).
+	stable := updater.New(updater.Options{
+		Repo:       "WhoisMonesh/kube-forge",
+		Channel:    "stable",
+		Branch:     "main",
+		Version:    "0.8.0",
+		Commit:     "8380f6b",
+		Profile:    "lite+desktop",
+		RepoDir:    t.TempDir(),
+		APIBaseURL: srv.URL,
+	})
+	st := stable.Check(context.Background(), true)
+	if st.UpdateAvailable {
+		t.Fatalf("expected stable UpdateAvailable=false on same version v0.8.0, got %+v", st)
+	}
+
+	// Nightly still tracks individual commits.
+	nightly := updater.New(updater.Options{
+		Repo:       "WhoisMonesh/kube-forge",
+		Channel:    "nightly",
+		Branch:     "dev",
+		Version:    "0.8.0",
+		Commit:     "8380f6b",
+		Profile:    "lite+desktop",
+		RepoDir:    t.TempDir(),
+		APIBaseURL: srv.URL,
+	})
+	nt := nightly.Check(context.Background(), true)
+	if !nt.UpdateAvailable || nt.UpdateReason != "commit" {
+		t.Fatalf("expected nightly UpdateAvailable=true (commit), got %+v", nt)
+	}
+}
