@@ -3,6 +3,9 @@ name: Nightly WASM Browser Preview
 on:
   push:
     branches: [dev]
+  workflow_run:
+    workflows: ["Sync dev with main"]
+    types: [completed]
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -19,10 +22,12 @@ concurrency:
 jobs:
   build-wasm-pages:
     name: Build Pure-Browser WASM Site
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: dev
           fetch-depth: 12
       - uses: actions/setup-go@v5
         with:
@@ -40,8 +45,8 @@ jobs:
         run: ./kf validate
       - name: Build Go WASM engine & export banks bundle
         env:
-          KF_UPDATE_BRANCH: ${{ github.ref_name }}
-          KF_UPDATE_CHANNEL: ${{ github.ref_name == 'main' && 'stable' || 'nightly' }}
+          KF_UPDATE_BRANCH: dev
+          KF_UPDATE_CHANNEL: nightly
         run: |
           mkdir -p web/public/wasm
           python3 scripts/export_wasm_bundle.py
@@ -58,7 +63,7 @@ jobs:
         env:
           VITE_WASM_MODE: "1"
           VITE_BASE: "/kube-forge/"
-          KF_UPDATE_BRANCH: ${{ github.ref_name }}
+          KF_UPDATE_BRANCH: dev
         run: |
           npm ci
           npx tabernetes-assets public/tabernetes
