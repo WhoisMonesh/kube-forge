@@ -4,6 +4,7 @@ import { api, type FileDiff } from "../api";
 interface Props {
   open: boolean;
   path: string;
+  labLabel?: string;
   allFiles?: string[];
   onSelectPath?: (p: string) => void;
   onClose: () => void;
@@ -11,19 +12,26 @@ interface Props {
   onRecheck?: () => void;
 }
 
-export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClose, onSaved, onRecheck }: Props) {
+export function FileEditorModal({ open, path, labLabel, allFiles = [], onSelectPath, onClose, onSaved, onRecheck }: Props) {
   const [tab, setTab] = useState<"view" | "edit" | "diff">("view");
   const [content, setContent] = useState("");
   const [draft, setDraft] = useState("");
   const [diff, setDiff] = useState<FileDiff | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showAllFiles, setShowAllFiles] = useState(false);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    if (!open || !path) return;
+    if (!open || !path) {
+      setContent("");
+      setDraft("");
+      setDiff(null);
+      setLoading(false);
+      setErr("");
+      setMsg("");
+      return;
+    }
     let alive = true;
     setLoading(true);
     setErr("");
@@ -79,11 +87,13 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
           <div>
             <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-              File Inspector
+              File Inspector{labLabel ? ` · ${labLabel}` : ""}
               {dirty && <span className="pill pill-warn">unsaved</span>}
               {diff?.hasChange && <span className="pill pill-blue">+{diff.added} / -{diff.removed}</span>}
             </h3>
-            <div style={{ fontSize: 12, opacity: 0.75, fontFamily: "monospace" }}>{path}</div>
+            <div style={{ fontSize: 12, opacity: 0.75, fontFamily: "monospace" }}>
+              {path || "No staged files for this lab"}
+            </div>
           </div>
           <button className="btn btn-sm" onClick={onClose}>Close</button>
         </div>
@@ -111,18 +121,8 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
             }
           }
           const activeKey = canonicalKey(path);
-          const parentDir = (fp: string) => {
-            const idx = fp.lastIndexOf("/");
-            return idx > 0 ? fp.slice(0, idx) : "";
-          };
-          const activeDir = parentDir(activeKey);
-          const siblingFiles = activeDir
-            ? dedupedFiles.filter((fp) => parentDir(fp) === activeDir)
-            : dedupedFiles;
-          const canToggle = siblingFiles.length > 0 && siblingFiles.length < dedupedFiles.length;
-          const shownFiles = showAllFiles || !canToggle ? dedupedFiles : siblingFiles;
           const baseCounts = new Map<string, number>();
-          for (const fp of shownFiles) {
+          for (const fp of dedupedFiles) {
             const b = fp.split("/").pop() || fp;
             baseCounts.set(b, (baseCounts.get(b) || 0) + 1);
           }
@@ -136,7 +136,7 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
           };
           return (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
-              {shownFiles.map((fp) => {
+              {dedupedFiles.map((fp) => {
                 const active = canonicalKey(fp) === activeKey;
                 return (
                   <button
@@ -150,15 +150,6 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
                   </button>
                 );
               })}
-              {canToggle && (
-                <button
-                  className="btn btn-ghost btn-sm"
-                  style={{ fontSize: 11.5 }}
-                  onClick={() => setShowAllFiles((v) => !v)}
-                >
-                  {showAllFiles ? `This lab (${siblingFiles.length})` : `All files (${dedupedFiles.length})`}
-                </button>
-              )}
             </div>
           );
         })()}
@@ -167,7 +158,11 @@ export function FileEditorModal({ open, path, allFiles = [], onSelectPath, onClo
         {msg && <div style={{ color: "#34d399", marginBottom: 8, fontSize: 13 }}>{msg}</div>}
 
         <div style={{ flex: 1, overflow: "auto", background: "#0b1220", border: "1px solid #1e293b", borderRadius: 8, padding: 12 }}>
-          {loading ? (
+          {!path ? (
+            <div style={{ opacity: 0.78, fontSize: 13 }}>
+              No staged files are needed for this task — inspect and fix live resources directly in the Terminal or Cluster tab.
+            </div>
+          ) : loading ? (
             <div style={{ opacity: 0.7 }}>Loading file...</div>
           ) : tab === "view" ? (
             <pre style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: "#e2e8f0", whiteSpace: "pre-wrap" }}>{content || "(empty file)"}</pre>

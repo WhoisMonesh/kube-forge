@@ -167,28 +167,44 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
+  const extractQuestionFiles = (md?: string): string[] => {
+    if (!md) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const raw of md.match(/\/opt\/course\/[A-Za-z0-9_.\-/]+/g) || []) {
+      const clean = raw.replace(/[.,:;)`'"]+$/, "");
+      if (clean && !clean.endsWith("/") && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+      }
+    }
+    return out;
+  };
+
+  const canonicalLabKey = (fp: string) => {
+    const idx = fp.indexOf("/course/");
+    return idx >= 0 ? `/opt/course/${fp.slice(idx + 8)}` : fp;
+  };
+
   const openFirstStagedFile = () => {
-    const md = qDetail?.markdown || "";
-    const m = md.match(/(\/opt\/course\/[A-Za-z0-9_.\-/]+)/);
-    if (m?.[1]) {
-      setEditorPath(m[1]);
+    const files = extractQuestionFiles(qDetail?.markdown);
+    if (files.length > 0) {
+      setEditorPath(files[0]);
       setEditorOpen(true);
       return;
     }
-    api.systemDiffSummary()
-      .then((d) => {
-        const target = d.files?.[0]?.path || d.all?.[0] || "";
-        if (target) {
-          setEditorPath(target);
-          setEditorOpen(true);
-        } else {
-          setDiffModalOpen(true);
-        }
-      })
-      .catch(() => setDiffModalOpen(true));
+    setEditorPath("");
+    setEditorOpen(true);
   };
 
-  const renderGlobalModals = () => (
+  const renderGlobalModals = () => {
+    const activeLabFiles = extractQuestionFiles(qDetail?.markdown);
+    const activeLabKeySet = new Set(activeLabFiles.map(canonicalLabKey));
+    const labScopedDiffFiles =
+      session.state === "running" && qDetail
+        ? diffFiles.filter((f) => activeLabKeySet.has(canonicalLabKey(f.path)))
+        : diffFiles;
+    return (
     <>
       <CommandPaletteModal
         open={paletteOpen}
@@ -244,7 +260,8 @@ export function App() {
       <FileEditorModal
         open={editorOpen}
         path={editorPath}
-        allFiles={Array.from(new Set([...(qDetail?.markdown?.match(/\/opt\/course\/[A-Za-z0-9_.\-/]+/g) || []), ...allStagedFiles]))}
+        labLabel={session.state === "running" ? qDetail?.id : undefined}
+        allFiles={activeLabFiles}
         onSelectPath={(p) => setEditorPath(p)}
         onClose={() => setEditorOpen(false)}
         onSaved={(cnt) => { setDiffCount(cnt); refreshDiff(); }}
@@ -264,14 +281,20 @@ export function App() {
         <div className="modal-backdrop" onClick={() => setDiffModalOpen(false)}>
           <div className="modal" style={{ width: "min(620px, 94vw)", maxHeight: "82vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h3 style={{ margin: 0 }}>Modified Lab Files (Δ {diffCount})</h3>
+              <h3 style={{ margin: 0 }}>
+                {session.state === "running" && qDetail ? `Lab Files — ${qDetail.id}` : `Modified Lab Files (Δ ${diffCount})`}
+              </h3>
               <button className="btn btn-sm" onClick={() => setDiffModalOpen(false)}>Close</button>
             </div>
-            {diffFiles.length === 0 ? (
-              <div style={{ opacity: 0.72, fontSize: 13 }}>No files modified from initial staged baseline yet.</div>
+            {labScopedDiffFiles.length === 0 ? (
+              <div style={{ opacity: 0.72, fontSize: 13 }}>
+                {session.state === "running" && qDetail
+                  ? `No files for ${qDetail.id} modified from initial staged baseline yet.`
+                  : "No files modified from initial staged baseline yet."}
+              </div>
             ) : (
               <div style={{ display: "grid", gap: 6 }}>
-                {diffFiles.map((f) => (
+                {labScopedDiffFiles.map((f) => (
                   <div key={f.path} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-raised, #f8fafc)", border: "1px solid var(--border, #e2e8f0)", borderRadius: 8, padding: "8px 10px", gap: 10 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontFamily: "monospace", fontSize: 12, color: "var(--text)", wordBreak: "break-all" }}>{f.path}</div>
@@ -289,11 +312,15 @@ export function App() {
                 ))}
               </div>
             )}
-            {allStagedFiles.length > 0 && (
+            {(session.state === "running" && qDetail ? activeLabFiles : allStagedFiles).length > 0 && (
               <>
-                <h4 style={{ margin: "14px 0 6px", fontSize: 12.5, opacity: 0.8 }}>All Staged Files ({allStagedFiles.length})</h4>
+                <h4 style={{ margin: "14px 0 6px", fontSize: 12.5, opacity: 0.8 }}>
+                  {session.state === "running" && qDetail
+                    ? `Staged Files for ${qDetail.id} (${activeLabFiles.length})`
+                    : `All Staged Files (${allStagedFiles.length})`}
+                </h4>
                 <div style={{ display: "grid", gap: 5 }}>
-                  {allStagedFiles.map((fp) => (
+                  {(session.state === "running" && qDetail ? activeLabFiles : allStagedFiles).map((fp) => (
                     <div key={fp} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-raised, var(--bg))", border: "1px solid var(--border)", borderRadius: 8, padding: "6px 10px", gap: 10 }}>
                       <code style={{ fontSize: 11.5, color: "var(--text)", wordBreak: "break-all" }}>{fp}</code>
                       <button
@@ -312,6 +339,7 @@ export function App() {
       )}
     </>
   );
+  };
 
   // Mode screen controls
   const [pickedDomains, setPickedDomains] = useState<string[]>([]);
@@ -1028,9 +1056,9 @@ export function App() {
                           Solution
                         </button>
                       )}
-                      {uiSettings.showInspector && session.examType === "hands-on" && (
+                      {uiSettings.showInspector && session.examType === "hands-on" && extractQuestionFiles(qDetail?.markdown).length > 0 && (
                         <button className="btn btn-sm" onClick={openFirstStagedFile}>
-                          Inspect File
+                          Inspect File{extractQuestionFiles(qDetail?.markdown).length > 1 ? ` (${extractQuestionFiles(qDetail?.markdown).length})` : ""}
                         </button>
                       )}
                       {uiSettings.showVerify && (
@@ -1365,7 +1393,7 @@ export now="--force --grace-period=0"`}
                   qDetail={qDetail}
                   liveCheck={liveCheck}
                   overview={overview}
-                  stagedFiles={Array.from(new Set((qDetail.markdown || "").match(/\/opt\/course\/[A-Za-z0-9_.\-/]+/g) || []))}
+                  stagedFiles={extractQuestionFiles(qDetail?.markdown)}
                   onOpenFile={(fp) => { setEditorPath(fp); setEditorOpen(true); }}
                   onRefreshCluster={loadOverview}
                   onCheckTask={() => {
