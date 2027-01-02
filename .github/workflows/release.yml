@@ -76,11 +76,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          cat <<EOF > release-notes.md
-          # kube-forge ${TAG}
-
-          Full feature, grading, OTA, CI, and UX parity release with **6 original banks / 243 questions (163 hands-on labs + 80 MCQs)**, including **20 Capstone SEV-1 Multi-Fault Outages**.
-
+          python3 - "${TAG}" <<'PY' > changelog-section.md
+          import re, sys
+          tag = sys.argv[1]
+          txt = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"(^## {re.escape(tag)}\b.*?)(?=^## |\Z)", txt, re.M | re.S)
+          if m:
+              print(m.group(1).strip())
+          else:
+              print(f"See [CHANGELOG.md](https://github.com/WhoisMonesh/kube-forge/blob/{tag}/CHANGELOG.md) for full details.")
+          PY
+          {
+            echo "# kube-forge ${TAG}"
+            echo ""
+            cat changelog-section.md
+            echo ""
+            cat <<EOF
           ## Recommended One-Line Installers (Interactive Menus)
           - **macOS & Linux:**
             \`\`\`bash
@@ -113,6 +124,7 @@ jobs:
           codesign --force --sign - ./bin/kf-server
           \`\`\`
           EOF
+          } > release-notes.md
 
           gh release create "${TAG}" \
             dist/raw/* dist/bundles/* dist/SHA256SUMS.txt \

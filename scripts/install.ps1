@@ -173,7 +173,7 @@ if (-not $Ref) {
   Step "Step 1/4: Select kube-forge channel / branch"
   Write-Host "    1) main    — Stable (latest fixes & all 248 tasks) [default]" -ForegroundColor Green
   Write-Host "    2) dev     — Nightly (WASM + experimental features)"
-  Write-Host "    3) Custom  — Enter a specific branch or release tag (e.g. v0.7.1)"
+  Write-Host "    3) Custom  — Enter a specific branch or release tag (e.g. v0.8.0)"
   $pickRef = Read-Host "  Select [1-3] (default 1)"
   switch ($pickRef) {
     "2" { $Ref = "dev" }

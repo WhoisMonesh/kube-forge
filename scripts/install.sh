@@ -361,7 +361,7 @@ PY
       step "Step 1/4: Select kube-forge channel / branch"
       printf "    1) %bmain%b    — Stable (latest fixes & all 248 tasks) %b[default]%b\n" "${BOLD}" "${RESET}" "${GREEN}" "${RESET}"
       printf "    2) %bdev%b     — Nightly (WASM + experimental features)\n" "${BOLD}" "${RESET}"
-      printf "    3) %bCustom%b  — Enter a specific branch or release tag (e.g. v0.7.1)\n" "${BOLD}" "${RESET}"
+      printf "    3) %bCustom%b  — Enter a specific branch or release tag (e.g. v0.8.0)\n" "${BOLD}" "${RESET}"
       pick_ref="$(prompt_tty "  Select [1-3] (default 1): ")"
       case "${pick_ref:-1}" in
         2) REF="dev" ;;
