@@ -4,6 +4,7 @@ name: kube-forge
 services:
   k3s:
     image: rancher/k3s:v1.34.1-k3s1
+    hostname: k3s
     command:
       - server
       - --disable=traefik

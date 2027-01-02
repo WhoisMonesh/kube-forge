@@ -28,6 +28,17 @@ if [ -n "${KUBECONFIG:-}" ] && [ -f /etc/kube-forge/gateway-api.yaml ]; then
       fi
       sleep 2
     done
+    # Auto-heal stale NotReady duplicate node objects left by recreated k3s containers.
+    stale_nodes=$(kubectl --kubeconfig "$KUBECONFIG" get nodes --no-headers 2>/dev/null | awk '$2 ~ /NotReady/ {print $1}' || true)
+    if [ -n "$stale_nodes" ]; then
+      ready_count=$(kubectl --kubeconfig "$KUBECONFIG" get nodes --no-headers 2>/dev/null | awk '$2 == "Ready" {c++} END {print c+0}')
+      if [ "${ready_count:-0}" -ge 1 ]; then
+        for n in $stale_nodes; do
+          echo "[kf-server] pruning stale NotReady node: $n"
+          kubectl --kubeconfig "$KUBECONFIG" delete node "$n" >/dev/null 2>&1 || true
+        done
+      fi
+    fi
     crd_count=$(kubectl --kubeconfig "$KUBECONFIG" get crd -o name 2>/dev/null | grep -c 'gateway.networking.k8s.io' || true)
     if [ "${crd_count:-0}" -lt 5 ]; then
       echo "[kf-server] installing Gateway API CRDs (v1.2.1)..."

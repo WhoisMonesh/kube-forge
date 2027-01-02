@@ -108,14 +108,33 @@ ART
   }
 
   wire_homebrew_compose_plugin() {
-    local plugin_dir="/opt/homebrew/lib/docker/cli-plugins"
-    if [ -d "$plugin_dir" ] && ! docker compose version >/dev/null 2>&1; then
-      local cfg="$HOME/.docker/config.json"
-      mkdir -p "$HOME/.docker"
-      if [ ! -f "$cfg" ]; then
-        printf '{"cliPluginsExtraDirs":["%s"]}\n' "$plugin_dir" > "$cfg"
-        ok "Configured Homebrew docker-compose plugin in ~/.docker/config.json"
+    if docker compose version >/dev/null 2>&1; then
+      return 0
+    fi
+    local plugin_dir=""
+    for d in /opt/homebrew/lib/docker/cli-plugins /usr/local/lib/docker/cli-plugins; do
+      if [ -d "$d" ]; then
+        plugin_dir="$d"
+        break
       fi
+    done
+    [ -n "$plugin_dir" ] || return 0
+    local cfg="$HOME/.docker/config.json"
+    mkdir -p "$HOME/.docker"
+    if [ ! -f "$cfg" ]; then
+      printf '{"cliPluginsExtraDirs":["%s"]}\n' "$plugin_dir" > "$cfg"
+      ok "Configured Homebrew docker-compose plugin in ~/.docker/config.json"
+    elif command -v python3 >/dev/null 2>&1; then
+      python3 - "$cfg" "$plugin_dir" <<'PY' >/dev/null 2>&1 && ok "Added Homebrew docker-compose plugin to ~/.docker/config.json" || true
+import json, sys
+cfg, pdir = sys.argv[1], sys.argv[2]
+data = json.load(open(cfg))
+dirs = list(data.get("cliPluginsExtraDirs") or [])
+if pdir not in dirs:
+    dirs.append(pdir)
+    data["cliPluginsExtraDirs"] = dirs
+    json.dump(data, open(cfg, "w"), indent=2)
+PY
     fi
   }
 
