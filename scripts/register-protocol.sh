@@ -6,9 +6,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd)"
-KF_BIN="${KUBE_FORGE_BIN:-$HOME/.local/bin}/kube-forge"
-if [ ! -x "$KF_BIN" ]; then
+# Prefer this checkout's ./kf so symlinks under ~/.local/bin never redirect updates to a different clone.
+if [ -x "$REPO_ROOT/kf" ]; then
   KF_BIN="$REPO_ROOT/kf"
+else
+  KF_BIN="${KUBE_FORGE_BIN:-$HOME/.local/bin}/kube-forge"
 fi
 
 OS="$(uname -s)"
