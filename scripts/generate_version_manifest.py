@@ -34,7 +34,7 @@ def asset_sha256(rel: str) -> str:
 
 
 def main() -> int:
-    version = "0.5.0"
+    version = "0.8.0"
     vfile = ROOT / "VERSION"
     if vfile.exists():
         raw = vfile.read_text().strip()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live HTTP smoke check for kube-forge (starts kf-server on an ephemeral port, tests core & v0.7.1 routes)."""
+"""Live HTTP smoke check for kube-forge (starts kf-server on an ephemeral port, tests core & v0.8.0 routes)."""
 import json
 import os
 import socket

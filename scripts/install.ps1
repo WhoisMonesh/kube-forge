@@ -239,13 +239,17 @@ $shimContent = @"
 @echo off
 setlocal enabledelayedexpansion
 set "KF_HOME=$InstallDir"
+set "KF_COMPOSE=docker compose"
+docker compose version >nul 2>&1 || (
+  where docker-compose >nul 2>&1 && set "KF_COMPOSE=docker-compose"
+)
 if "%~1"=="up" (
   set "PROF=lite"
   if "%~2"=="--profile" if not "%~3"=="" set "PROF=%~3"
   if "!PROF!"=="full" (
-    docker compose -f "%KF_HOME%\deploy\full\compose.yaml" up -d --build
+    !KF_COMPOSE! -f "%KF_HOME%\deploy\full\compose.yaml" up -d --build
   ) else (
-    docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build
+    !KF_COMPOSE! -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build
   )
   echo kube-forge (!PROF!) is starting at http://localhost:8090
   exit /b %ERRORLEVEL%
@@ -265,12 +269,13 @@ if "%~1"=="dev" (
   exit /b %ERRORLEVEL%
 )
 if "%~1"=="down" (
-  docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" down --remove-orphans
-  docker compose -f "%KF_HOME%\deploy\full\compose.yaml" down --remove-orphans
+  !KF_COMPOSE! -f "%KF_HOME%\deploy\k3s\compose.yaml" down --remove-orphans
+  !KF_COMPOSE! -f "%KF_HOME%\deploy\full\compose.yaml" down --remove-orphans
+  !KF_COMPOSE! -f "%KF_HOME%\deploy\topology\docker-compose.yml" down --remove-orphans
   exit /b %ERRORLEVEL%
 )
 if "%~1"=="status" (
-  docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" ps
+  !KF_COMPOSE! -f "%KF_HOME%\deploy\k3s\compose.yaml" ps
   curl -sf http://127.0.0.1:8090/api/ready
   echo.
   exit /b 0
@@ -278,7 +283,7 @@ if "%~1"=="status" (
 if "%~1"=="logs" (
   set "SVC=%~2"
   if "%SVC%"=="" set "SVC=kf-server"
-  docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" logs -f --tail=100 "%SVC%"
+  !KF_COMPOSE! -f "%KF_HOME%\deploy\k3s\compose.yaml" logs -f --tail=100 "%SVC%"
   exit /b %ERRORLEVEL%
 )
 if "%~1"=="update" (
@@ -313,22 +318,27 @@ if "%~1"=="update" (
       exit /b 1
     )
   )
-  docker compose -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build kf-server
+  !KF_COMPOSE! -f "%KF_HOME%\deploy\k3s\compose.yaml" up -d --build kf-server
   echo   OTA update complete: !PREV_SHA! -^> !REMOTE_SHA!
   exit /b %ERRORLEVEL%
 )
+if "%~1"=="validate" (
+  python "%KF_HOME%\scripts\validate_banks.py"
+  exit /b %ERRORLEVEL%
+)
 if "%~1"=="uninstall" (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%KF_HOME%\scripts\uninstall.ps1" %2 %3
+  shift
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%KF_HOME%\scripts\uninstall.ps1" %1 %2 %3
   exit /b %ERRORLEVEL%
 )
 if "%~1"=="doctor" (
   echo kube-forge preflight (Windows)
   docker version --format "docker  : {{.Server.Version}}" 2>nul || echo docker  : NOT REACHABLE
-  docker compose version --short 2>nul || echo compose : MISSING
+  !KF_COMPOSE! version --short 2>nul || echo compose : MISSING
   python --version 2>nul || echo python  : optional
   exit /b 0
 )
-echo usage: kube-forge {doctor^|up [--profile lite^|full]^|dev^|down^|status^|logs [service]^|update [branch]^|uninstall [-DryRun] [-RemoveRuntime]}
+echo usage: kube-forge {doctor^|validate^|up [--profile lite^|full]^|dev^|down^|status^|logs [service]^|update [branch]^|uninstall [-DryRun] [-KeepRuntime^|-RemoveRuntime]}
 exit /b 1
 "@
 Set-Content -Path $shimPath -Value $shimContent -Encoding ASCII

@@ -42,11 +42,24 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
   docker info *> $null
   if ($LASTEXITCODE -eq 0) {
     Write-Host "==> Removing kube-forge Docker containers, volumes, network, and images" -ForegroundColor Cyan
-    foreach ($rel in @("deploy\k3s\compose.yaml", "deploy\full\compose.yaml", "deploy\topology\compose.yaml")) {
+    $composeArgs = $null
+    docker compose version *> $null
+    if ($LASTEXITCODE -eq 0) {
+      $composeExe = "docker"
+      $composePrefix = @("compose")
+    } elseif (Get-Command docker-compose -ErrorAction SilentlyContinue) {
+      $composeExe = "docker-compose"
+      $composePrefix = @()
+    } else {
+      $composeExe = $null
+      $composePrefix = @()
+    }
+    foreach ($rel in @("deploy\k3s\compose.yaml", "deploy\full\compose.yaml", "deploy\topology\docker-compose.yml")) {
       $cfg = Join-Path $InstallDir $rel
-      if (Test-Path $cfg) {
-        Invoke-Step "docker compose -f $cfg down -v --remove-orphans" {
-          docker compose -f $cfg down -v --remove-orphans 2>$null
+      if ((Test-Path $cfg) -and $composeExe) {
+        $label = ("$composeExe $($composePrefix -join ' ') -f $cfg down -v --remove-orphans").Trim()
+        Invoke-Step $label {
+          & $composeExe @composePrefix -f $cfg down -v --remove-orphans 2>$null
         }
       }
     }
@@ -89,8 +102,13 @@ if (Get-Command scoop -ErrorAction SilentlyContinue) {
   }
 }
 
-# 3. Remove CLI shim & install directory
+# 3. Remove kube-forge:// protocol handler, CLI shim & install directory
 Write-Host "==> Removing local installation files" -ForegroundColor Cyan
+$protoRoot = "HKCU:\Software\Classes\kube-forge"
+if (Test-Path $protoRoot) {
+  Invoke-Step "Remove-Item -Recurse -Force $protoRoot" { Remove-Item -Recurse -Force $protoRoot }
+  Write-Host "  ✓ Removed kube-forge://update protocol handler" -ForegroundColor Green
+}
 if (Test-Path $ShimPath) {
   Invoke-Step "Remove-Item -Force $ShimPath" { Remove-Item -Force $ShimPath }
   Write-Host "  ✓ Removed $ShimPath" -ForegroundColor Green

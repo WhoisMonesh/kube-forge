@@ -34,7 +34,15 @@ Every bank has domain weights summing to 100%, verified `docs[]` links, a built-
 | `kcsa-original` | **KCSA** | **40** MCQs | 40 | 60m / 30m | 75% | Multiple-choice |
 | **Total** | **6 banks** | **248 original** *(168 labs + 80 MCQs)* | — | — | — | **168 hands-on labs + 80 MCQs** |
 
-## What's New in `v0.7.1`
+## What's New in `v0.8.0`
+
+- **Strict Single-Lab Isolation on Local `k3s` & Fast Cleanup:** Sessions, sprints, and task switches wipe prior non-system namespaces (plus leftover cluster-scoped `PV`, custom `StorageClass`, and non-system `PriorityClass` objects) and seed **only the active lab**. Parallel pod force-deletion (`--grace-period=0 --force`) removes 30s stuck `Terminating` delays, and `savedQResults` keeps solved task grades credited across switches.
+- **148/148 Live Labs & 12 Capstone Workload Labs on Real `k3s`:** Removed all 46 `python3` dependencies from solutions, fixed real-cluster edge cases across CKA/CKAD/CKS (incl. `--subresource=log|exec` and strategic merge patches), added 5 new incident-style CKAD tasks (`q17–q21`), and wired live namespace + broken workload seeding for all 12 workload/namespace Capstone labs.
+- **Scoped File Inspector & Always-Visible GitHub Issue Reporting:** `FileEditorModal` and the `Δ` **Lab Files** modal show strictly the active lab's files (hiding `Inspect File` on pure live-`kubectl` tasks). Replaced `+ Create Lab` with **`Report Issue on GitHub`** (`ReportIssueModal.tsx`, `GET /api/issues/status`, `POST /api/issues/report`), placed right at the top of every lab and MCQ (`⚑ Report Issue`) in both training and exam modes.
+- **Unified Pure-Browser WASM Runtime (`dev`):** Lightweight built-in `tab-1` pod runtime in Tabernetes with Gateway API CRDs, unified `Terminal (Real K8s)` pane, hardened Cloudflare Worker CORS registry mirror v1.2, and zero GitHub OTA 403s.
+- **Installer & One-Click Updater Reliability:** Interactive menus on macOS/Linux/Windows, Colima auto-start & standalone `docker-compose` fallback, stable `hostname: k3s` with stale node pruning, active-checkout `register-protocol.sh`, and full protocol/topology cleanup in `uninstall.sh` & `uninstall.ps1`.
+
+### Also Included (since `v0.7.1`)
 
 - **20 Capstone SEV-1 Multi-Fault Outages (`banks/capstone-incidents/`):** Chained multi-file/multi-resource incidents covering Gateway API/TLS, CoreDNS loops, NetworkPolicy blackholes, static-pod/cert recovery, kubelet systemd units, etcd encryption, RBAC escalation, audit/Falco blindspots, container escape hardening, StatefulSet/PVC recovery, Helm/Kustomize drift, ResourceQuota/OOM, HPA thrash, and Prometheus/Alertmanager/Fluent Bit pipelines.
 - **Behavioral & Format-Aware Grading Engine (`internal/grader/behavioral.go`):** Pure Go stdlib checks for `regex_match`, `json_key`, `yaml_key` (indentation-aware dot paths with array indices), `ini_value` / `systemd_directive`, `command_exit`, and `tcp_listen` — with `absent: true` and `minLines` anti-stub integrity checks.
@@ -77,17 +85,17 @@ scoop install kube-forge
 <details>
 <summary>Standalone release bundles, checksums &amp; macOS Gatekeeper notice</summary>
 
-Download `kube-forge-v0.7.1-{os}-{arch}.tar.gz` (or `.zip` on Windows) from [GitHub Releases](https://github.com/WhoisMonesh/kube-forge/releases):
+Download `kube-forge-v0.8.0-{os}-{arch}.tar.gz` (or `.zip` on Windows) from [GitHub Releases](https://github.com/WhoisMonesh/kube-forge/releases):
 ```bash
-tar -xzf kube-forge-v0.7.1-darwin-arm64.tar.gz
-cd kube-forge-v0.7.1-darwin-arm64
+tar -xzf kube-forge-v0.8.0-darwin-arm64.tar.gz
+cd kube-forge-v0.8.0-darwin-arm64
 ./bin/kf-server
 ```
 
 **Verify SHA-256 checksums:**
 - macOS: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
 - Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`
-- Windows: `Get-FileHash .\kube-forge-v0.7.1-windows-amd64.zip -Algorithm SHA256`
+- Windows: `Get-FileHash .\kube-forge-v0.8.0-windows-amd64.zip -Algorithm SHA256`
 
 **macOS Gatekeeper notice:** For unsigned browser-downloaded binaries, clear the quarantine attribute and ad-hoc sign:
 ```bash
@@ -134,7 +142,7 @@ python3 scripts/smoke_check.py      # live HTTP smoke test (roadmaps, srs, topol
 
 ```text
 kube-forge/
-├── VERSION                     # Current version (0.7.1)
+├── VERSION                     # Current version (0.8.0)
 ├── CHANGELOG.md                # Release changelog
 ├── assets/                     # banner.svg & rendered 1280×420 banner.png
 ├── cmd/                        # kf-server, kf-proxy, kf-opener

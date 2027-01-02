@@ -73,14 +73,20 @@ ART
   fi
 
   # 1. Remove kube-forge Docker containers, volumes, networks, and images
+  COMPOSE_CMD=""
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    if docker compose version >/dev/null 2>&1; then
+      COMPOSE_CMD="docker compose"
+    elif command -v docker-compose >/dev/null 2>&1; then
+      COMPOSE_CMD="docker-compose"
+    fi
     step "Removing kube-forge Docker containers, volumes, network, and images"
     for cfg in \
       "$INSTALL_DIR/deploy/k3s/compose.yaml" \
       "$INSTALL_DIR/deploy/full/compose.yaml" \
-      "$INSTALL_DIR/deploy/topology/compose.yaml"; do
-      if [ -f "$cfg" ]; then
-        run docker compose -f "$cfg" down -v --remove-orphans || true
+      "$INSTALL_DIR/deploy/topology/docker-compose.yml"; do
+      if [ -f "$cfg" ] && [ -n "$COMPOSE_CMD" ]; then
+        run $COMPOSE_CMD -f "$cfg" down -v --remove-orphans || true
       fi
     done
 
@@ -139,8 +145,20 @@ ART
     fi
   fi
 
-  # 3. Remove CLI symlink & install directory
+  # 3. Remove CLI symlink, protocol handler, & install directory
   step "Removing local installation files"
+  if [ -d "$HOME/Applications/kube-forge Updater.app" ]; then
+    run rm -rf "$HOME/Applications/kube-forge Updater.app"
+    ok "Removed macOS kube-forge://update handler"
+  fi
+  if [ -f "$HOME/.local/share/applications/kube-forge-updater.desktop" ]; then
+    run rm -f "$HOME/.local/share/applications/kube-forge-updater.desktop"
+    command -v update-desktop-database >/dev/null 2>&1 && run update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+    ok "Removed Linux kube-forge://update desktop entry"
+  fi
+  if [ -f "$HOME/.local/share/kube-forge-open-updater.sh" ]; then
+    run rm -f "$HOME/.local/share/kube-forge-open-updater.sh"
+  fi
   if [ -e "$BIN_DIR/kube-forge" ] || [ -L "$BIN_DIR/kube-forge" ]; then
     run rm -f "$BIN_DIR/kube-forge"
     ok "Removed ${BIN_DIR}/kube-forge"
