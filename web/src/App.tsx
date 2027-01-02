@@ -936,6 +936,15 @@ export function App() {
                     {flagged.has(currentMeta.id) ? "★ Flagged" : "☆ Flag"}
                   </button>
                 )}
+                {currentMeta && (
+                  <button
+                    className="btn btn-sm"
+                    title="Report a bug or problem with this lab on GitHub"
+                    onClick={() => setReportOpen(true)}
+                  >
+                    ⚑ Report Issue
+                  </button>
+                )}
               </div>
 
               {qDetail && (
@@ -1093,13 +1102,6 @@ export function App() {
                           Reset Task
                         </button>
                       )}
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        title="Report a bug or problem with this lab directly on GitHub"
-                        onClick={() => setReportOpen(true)}
-                      >
-                        Report Issue
-                      </button>
                     </div>
                   )}
 
@@ -1678,6 +1680,15 @@ export now="--force --grace-period=0"`}
                   {flagged.has(currentMeta.id) ? "★ Flagged" : "☆ Flag"}
                 </button>
               )}
+              {currentMeta && (
+                <button
+                  className="btn btn-sm"
+                  title="Report a bug or problem with this question on GitHub"
+                  onClick={() => setReportOpen(true)}
+                >
+                  ⚑ Report Issue
+                </button>
+              )}
             </div>
 
             {qDetail && (
@@ -1706,9 +1717,6 @@ export now="--force --grace-period=0"`}
                   <div className="row">
                     <button className="btn btn-sm" onClick={() => api.solution(qDetail.id).then((s) => setSolution(s.markdown))}>
                       Show Explanation
-                    </button>
-                    <button className="btn btn-sm btn-ghost" onClick={() => setReportOpen(true)}>
-                      Report Issue
                     </button>
                   </div>
                 )}
